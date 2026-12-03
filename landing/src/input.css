@@ -1,0 +1,6 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Keep the standalone landing page styles in assets/css/landing.css. */
+@import url('../assets/css/landing.css');
