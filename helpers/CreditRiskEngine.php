@@ -67,7 +67,7 @@ final class CreditRiskEngine
         }
         $averageDelay = $delayDays ? (int) round(array_sum($delayDays) / count($delayDays)) : 0;
         $maxDelay = $delayDays ? max($delayDays) : 0;
-        $legal = Model::fetch("SELECT COUNT(*) AS total, SUM(CASE WHEN status != 'closed' THEN 1 ELSE 0 END) AS open_total FROM legal_cases WHERE customer_id = ?", [$customerId]) ?: [];
+        $legal = Model::fetch("SELECT COUNT(*) AS total, SUM(CASE WHEN status NOT IN ('closed', 'archived') AND archived_at IS NULL THEN 1 ELSE 0 END) AS open_total FROM legal_cases WHERE customer_id = ?", [$customerId]) ?: [];
         $broken = Model::fetch(
             "SELECT COUNT(*) AS total FROM operator_calls oc
              WHERE oc.customer_id = ? AND oc.promise_payment_date < CURDATE()

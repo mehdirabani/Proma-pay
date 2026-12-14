@@ -6,6 +6,14 @@ class ProfileController extends Controller
     {
         Auth::requireLogin();
         User::ensureProfileColumns();
+        $isStaff = Auth::role() !== 'customer';
+        $setup = $_SESSION['_mfa_setup'] ?? null;
+        if (is_array($setup) && time() - (int) ($setup['created_at'] ?? 0) > 600) {
+            unset($_SESSION['_mfa_setup']);
+            $setup = null;
+        }
+        $recoveryNotice = $_SESSION['_mfa_recovery_notice'] ?? [];
+        unset($_SESSION['_mfa_recovery_notice']);
         $this->render('profile/index', [
             'title' => 'پروفایل من',
             'user' => User::find(Auth::id()),
@@ -13,7 +21,66 @@ class ProfileController extends Controller
             'identityDocuments' => IdentityDocument::forUser(Auth::id()),
             'identityVerified' => IdentityDocument::isVerified(Auth::id()),
             'avatars' => avatar_options(),
+            'mfaEnabled' => $isStaff && MfaService::isEnabled((int) Auth::id()),
+            'mfaEncryptionReady' => $isStaff && MfaService::encryptionReady(),
+            'mfaSetupSecret' => $isStaff && is_array($setup) ? (string) ($setup['secret'] ?? '') : '',
+            'mfaRecoveryNotice' => is_array($recoveryNotice) ? $recoveryNotice : [],
         ]);
+    }
+
+    public function mfa()
+    {
+        Auth::requireLogin();
+        $this->onlyPost();
+        if (Auth::role() === 'customer') {
+            ErrorHandler::abort(403);
+        }
+        $userId = (int) Auth::id();
+        $user = Auth::user();
+        $action = trim((string) ($_POST['action'] ?? ''));
+
+        try {
+            if ($action === 'start') {
+                if (!MfaService::encryptionReady()) throw new InvalidArgumentException('کلید PROMA_MFA_ENCRYPTION_KEY روی سرور تنظیم نشده است.');
+                if (MfaService::isEnabled($userId)) throw new InvalidArgumentException('احراز هویت دومرحله‌ای از قبل فعال است.');
+                $_SESSION['_mfa_setup'] = ['secret' => MfaService::newSecret(), 'created_at' => time()];
+                set_flash('success', 'کلید راه‌اندازی ساخته شد. پس از ثبت کد برنامه، راه‌اندازی کامل می‌شود.');
+                redirect('profile');
+            }
+
+            $currentPassword = (string) ($_POST['current_password'] ?? '');
+            if (!$user || !Auth::verifyPasswordForUser($user, $currentPassword)) {
+                throw new InvalidArgumentException('رمز فعلی حساب صحیح نیست.');
+            }
+
+            if ($action === 'enable') {
+                $setup = $_SESSION['_mfa_setup'] ?? null;
+                if (!is_array($setup) || time() - (int) ($setup['created_at'] ?? 0) > 600) {
+                    unset($_SESSION['_mfa_setup']);
+                    throw new InvalidArgumentException('کلید راه‌اندازی منقضی شده است. دوباره شروع کنید.');
+                }
+                $codes = MfaService::enable($userId, (string) ($setup['secret'] ?? ''), (string) ($_POST['code'] ?? ''));
+                unset($_SESSION['_mfa_setup']);
+                $_SESSION['_mfa_recovery_notice'] = $codes;
+                AuditLog::record('auth', 'staff_mfa_enabled', 'user', $userId, ['actor_user_id' => $userId]);
+                set_flash('success', 'ورود دومرحله‌ای فعال شد. کدهای بازیابی فقط همین یک بار نمایش داده می‌شوند.');
+                redirect('profile');
+            }
+
+            if ($action === 'disable') {
+                if (!MfaService::isEnabled($userId) || !MfaService::verifyAndConsume($userId, (string) ($_POST['code'] ?? ''))) {
+                    throw new InvalidArgumentException('کد برنامه یا کد بازیابی معتبر نیست.');
+                }
+                MfaService::disable($userId);
+                AuditLog::record('auth', 'staff_mfa_disabled', 'user', $userId, ['actor_user_id' => $userId]);
+                set_flash('success', 'ورود دومرحله‌ای غیرفعال شد.');
+                redirect('profile');
+            }
+            throw new InvalidArgumentException('درخواست MFA معتبر نیست.');
+        } catch (Throwable $e) {
+            set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'به‌روزرسانی MFA انجام نشد.');
+            redirect('profile');
+        }
     }
 
     public function update()
@@ -127,6 +194,16 @@ class ProfileController extends Controller
     public function avatarFile($id)
     {
         Auth::requireLogin();
+        if (Auth::role() === 'customer' && (int) $id !== (int) Auth::id()) {
+            ErrorHandler::abort(404);
+        }
+        if (Auth::role() === 'operator' && (int) $id !== (int) Auth::id()) {
+            $assignedCustomer = Model::fetch(
+                "SELECT id FROM contracts WHERE customer_id = ? AND assigned_operator_id = ? AND status != 'cancelled' LIMIT 1",
+                [(int) $id, (int) Auth::id()]
+            );
+            if (!$assignedCustomer) ErrorHandler::abort(404);
+        }
         $user = User::find((int) $id);
         $path = $user ? UploadHelper::absolutePath($user['avatar_path'] ?? '') : null;
         if (!$path) {

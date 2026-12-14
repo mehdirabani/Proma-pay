@@ -185,6 +185,41 @@ class UsersController extends Controller
         Auth::requireLogin();
         $query = trim((string) ($_GET['q'] ?? ''));
         $roles = array_filter(array_map('trim', explode(',', (string) ($_GET['roles'] ?? ''))));
+        if (Auth::role() === 'operator') {
+            $needle = to_english_digits($query);
+            if (mb_strlen($needle, 'UTF-8') < 2) {
+                $this->json(['ok' => true, 'items' => []]);
+            }
+            $items = [];
+            foreach (Chat::contactsFor(Auth::id()) as $contact) {
+                if (($contact['kind'] ?? '') === 'channel' || empty($contact['id'])) {
+                    continue;
+                }
+                if ($roles && !in_array((string) ($contact['role'] ?? ''), $roles, true)) {
+                    continue;
+                }
+                $searchable = trim((string) ($contact['full_name'] ?? '') . ' ' . (string) ($contact['role'] ?? '') . ' ' . (string) ($contact['department'] ?? ''));
+                if (mb_stripos(to_english_digits($searchable), $needle, 0, 'UTF-8') === false) {
+                    continue;
+                }
+                $items[] = [
+                    'id' => (int) $contact['id'],
+                    'full_name' => $contact['full_name'] ?? '',
+                    'mobile' => '',
+                    'secondary_phone' => '',
+                    'national_id' => '',
+                    'role' => $contact['role'] ?? '',
+                    'role_label' => role_label($contact['role'] ?? ''),
+                    'department' => $contact['department'] ?? '',
+                    'department_label' => department_label($contact['department'] ?? ''),
+                    'status' => 'active',
+                ];
+                if (count($items) >= 12) {
+                    break;
+                }
+            }
+            $this->json(['ok' => true, 'items' => $items]);
+        }
         if (Auth::role() === 'customer') {
             $items = array_map(function ($unit) {
                 return [

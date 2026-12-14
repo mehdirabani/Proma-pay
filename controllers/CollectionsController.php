@@ -24,7 +24,7 @@ class CollectionsController extends Controller
         if (!$contract || ($operatorId && (int) ($contract['assigned_operator_id'] ?? 0) !== $operatorId)) ErrorHandler::abort(404);
         $this->render('collections/timeline', [
             'title' => 'خط زمانی وصول',
-            'timeline' => CollectionCommandCenter::timeline($contractId, max(1, (int) ($_GET['page'] ?? 1))),
+            'timeline' => CollectionCommandCenter::timeline($contractId, max(1, (int) ($_GET['page'] ?? 1)), Auth::role() === 'admin'),
         ]);
     }
 

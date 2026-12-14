@@ -38,6 +38,7 @@ $promiseLabels = ['active' => 'فعال', 'fulfilled' => 'محقق‌شده', 'p
       <section class="card collection-queue" aria-label="فیلتر پرونده‌های وصول">
         <div class="card-header"><h3>فیلتر پرونده‌ها</h3><span><?= to_persian_digits($criteria->activeFilterCount()) ?> فیلتر فعال</span></div>
         <div class="card-body"><form class="form-grid two" method="get" action="<?= e(url('collections')) ?>">
+          <input type="hidden" name="route" value="collections">
           <label>جست‌وجو<input name="q" value="<?= e($criteria->search) ?>" placeholder="نام مشتری یا شماره قرارداد"></label>
           <label>بازهٔ تأخیر<select name="bucket"><option value="">همهٔ معوقات</option><?php foreach (['1-7' => '۱ تا ۷ روز', '8-30' => '۸ تا ۳۰ روز', '30+' => 'بیش از ۳۰ روز'] as $value => $label): ?><option value="<?= e($value) ?>" <?= $criteria->bucket === $value ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></label>
           <label>مرتب‌سازی<select name="sort"><option value="oldest" <?= $criteria->sort === 'oldest' ? 'selected' : '' ?>>قدیمی‌ترین سررسید</option><option value="delay_desc" <?= $criteria->sort === 'delay_desc' ? 'selected' : '' ?>>بیشترین تأخیر</option><option value="overdue_count_desc" <?= $criteria->sort === 'overdue_count_desc' ? 'selected' : '' ?>>بیشترین تعداد قسط</option><option value="amount_desc" <?= $criteria->sort === 'amount_desc' ? 'selected' : '' ?>>بیشترین مبلغ برآوردی</option><option value="name_asc" <?= $criteria->sort === 'name_asc' ? 'selected' : '' ?>>نام مشتری</option></select></label>

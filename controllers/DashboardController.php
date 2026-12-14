@@ -46,6 +46,14 @@ class DashboardController extends Controller
         ) ?: ['total' => 0, 'amount' => 0];
         $pendingReceipts = PaymentReceipt::pendingCount();
         $pendingIdentity = IdentityDocument::pendingCount();
+        $pendingLegalCosts = 0;
+        try {
+            if (LegalCaseCostService::tableAvailable()) {
+                $pendingLegalCosts = (int) ((Model::fetch("SELECT COUNT(*) AS total FROM legal_case_costs WHERE approval_status = 'pending_approval' AND reversed_at IS NULL")['total'] ?? 0));
+            }
+        } catch (Throwable $ignored) {
+            $pendingLegalCosts = 0;
+        }
 
         $kpis = [
             'customers' => $this->countValue("SELECT COUNT(*) AS total FROM users WHERE role = 'customer' AND status = 'active'"),
@@ -64,7 +72,9 @@ class DashboardController extends Controller
             'pending_receipts' => $pendingReceipts,
             'pending_identity' => $pendingIdentity,
             'pending_reviews' => $pendingReceipts + $pendingIdentity,
-            'legal_open' => $this->countValue("SELECT COUNT(*) AS total FROM legal_cases WHERE status != 'closed'"),
+            'legal_open' => $this->countValue("SELECT COUNT(*) AS total FROM legal_cases WHERE status NOT IN ('closed', 'archived') AND archived_at IS NULL"),
+            'pending_legal_referrals' => LegalReferralRequestService::pendingCount(),
+            'pending_legal_costs' => $pendingLegalCosts,
             'collection_rate' => $portfolioKpis['current_month_cohort_rate'],
             'cohort_collected' => $portfolioKpis['current_month_cohort_collected'],
             'cohort_obligation' => $portfolioKpis['current_month_cohort_obligation'],
@@ -292,9 +302,9 @@ class DashboardController extends Controller
                 'overdue' => count(array_filter($activeInstallments, static fn ($item) => ($item['status'] ?? '') === 'overdue')),
                 'payable' => array_sum(array_map(static fn ($item) => (float) ($item['payable'] ?? 0), $activeInstallments)),
             ],
-            'givenGuarantees' => Contract::all(['guarantor_id' => $customerId]),
+            'givenGuarantees' => Contract::guaranteedForCustomer((int) $customerId, '', 1, 6)['items'],
             'receivedGuarantees' => Model::fetchAll(
-                "SELECT c.contract_number, c.id AS contract_id, u.full_name, u.mobile, u.national_id
+                "SELECT c.contract_number, c.id AS contract_id, u.full_name
                  FROM contracts c
                  JOIN contract_guarantors cg ON cg.contract_id = c.id
                  JOIN users u ON u.id = cg.guarantor_id

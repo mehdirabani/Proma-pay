@@ -9,7 +9,7 @@ $openCases = array_values(array_filter($cases, static fn ($case) => ($case['stat
   <?php if ($accountingBalance && is_array($accountingBalance)): ?><div class="v7-role-account-balance"><?php require dirname(__DIR__, 2) . '/plugins/PromaAccounting/views/components/account-balance.php'; ?></div><?php endif; ?>
   <section class="v7-role-hero v7-role-hero--lawyer">
     <div class="v7-role-hero__copy"><span class="v7-role-eyebrow">میز کار حقوقی</span><h1>پرونده‌های حقوقی</h1><p>پرونده‌های باز، ارجاع‌های تازه و قراردادهای آماده بررسی را در یک صف کاری ببینید.</p></div>
-    <div class="v7-role-hero__actions"><a class="btn primary" href="<?= e(url('legal')) ?>"><i data-feather="folder"></i> باز کردن پرونده‌ها</a><a class="btn secondary" href="<?= e(url('legal/eligible')) ?>"><i data-feather="scale"></i> بررسی واجد شرایط‌ها</a></div>
+    <div class="v7-role-hero__actions"><a class="btn primary" href="<?= e(url('legal')) ?>"><i data-feather="folder"></i> باز کردن پرونده‌ها</a><a class="btn secondary" href="<?= e(url('legal/eligible')) ?>"><i data-feather="briefcase"></i> بررسی واجد شرایط‌ها</a></div>
     <div class="v7-role-hero__focus"><span>هزینه ثبت‌شده پرونده‌ها</span><strong><?= money_toman($metrics['expenses'] ?? 0) ?></strong><small><?= to_persian_digits(count($cases)) ?> پرونده تخصیص‌یافته</small></div>
   </section>
 
@@ -17,7 +17,7 @@ $openCases = array_values(array_filter($cases, static fn ($case) => ($case['stat
     <?php foreach ([
       ['همه پرونده‌ها', $metrics['cases'] ?? count($cases), 'تخصیص‌یافته به شما', 'folder', 'violet'],
       ['پرونده‌های باز', $metrics['open_cases'] ?? count($openCases), 'در انتظار اقدام', 'activity', 'blue'],
-      ['آماده بررسی حقوقی', $metrics['eligible'] ?? count($eligible), 'قرارداد واجد شرایط', 'scale', 'rose'],
+      ['آماده بررسی حقوقی', $metrics['eligible'] ?? count($eligible), 'قرارداد واجد شرایط', 'briefcase', 'rose'],
       ['هزینه ثبت‌شده', money_toman($metrics['expenses'] ?? 0), 'جمع هزینه پرونده‌ها', 'credit-card', 'amber'],
     ] as $metric): ?>
       <article class="v7-role-metric v7-role-metric--<?= e($metric[4]) ?>"><span class="v7-role-metric__icon"><i data-feather="<?= e($metric[3]) ?>"></i></span><div><small><?= e($metric[0]) ?></small><strong><?= is_numeric($metric[1]) ? to_persian_digits($metric[1]) : $metric[1] ?></strong><em><?= e($metric[2]) ?></em></div></article>
@@ -26,7 +26,7 @@ $openCases = array_values(array_filter($cases, static fn ($case) => ($case['stat
 
   <nav class="v7-role-shortcuts" aria-label="دسترسی‌های حقوقی">
     <a href="<?= e(url('legal')) ?>"><i data-feather="folder"></i><span><b>پرونده‌های من</b><small>مرحله و وضعیت رسیدگی</small></span><i data-feather="chevron-left"></i></a>
-    <a href="<?= e(url('legal/eligible')) ?>"><i data-feather="scale"></i><span><b>آماده بررسی حقوقی</b><small><?= to_persian_digits(count($eligible)) ?> قرارداد در صف</small></span><i data-feather="chevron-left"></i></a>
+    <a href="<?= e(url('legal/eligible')) ?>"><i data-feather="briefcase"></i><span><b>آماده بررسی حقوقی</b><small><?= to_persian_digits(count($eligible)) ?> قرارداد در صف</small></span><i data-feather="chevron-left"></i></a>
     <a href="<?= e(url('legal/costs')) ?>"><i data-feather="credit-card"></i><span><b>هزینه‌های حقوقی</b><small>ثبت و بررسی هزینه پرونده</small></span><i data-feather="chevron-left"></i></a>
     <a href="<?= e(url('legal/lawyerPayments')) ?>"><i data-feather="dollar-sign"></i><span><b>صورت‌حساب من</b><small>مانده و پرداخت‌های ثبت‌شده</small></span><i data-feather="chevron-left"></i></a>
     <a href="<?= e(url('calendar')) ?>"><i data-feather="calendar"></i><span><b>تقویم جلسات</b><small>موعدهای پیش‌رو</small></span><i data-feather="chevron-left"></i></a>
@@ -34,7 +34,7 @@ $openCases = array_values(array_filter($cases, static fn ($case) => ($case['stat
 
   <div class="v7-role-columns v7-role-columns--lawyer">
     <section class="v7-role-panel v7-role-panel--legal-queue">
-      <header class="v7-role-panel__head"><div><span class="v7-role-section-mark is-rose"><i data-feather="scale"></i></span><div><h2>قراردادهای آماده بررسی</h2><p>پرونده‌های قابل ارجاع به واحد حقوقی</p></div></div><a href="<?= e(url('legal/eligible')) ?>">مشاهده همه <i data-feather="chevron-left"></i></a></header>
+      <header class="v7-role-panel__head"><div><span class="v7-role-section-mark is-rose"><i data-feather="briefcase"></i></span><div><h2>قراردادهای آماده بررسی</h2><p>پرونده‌های قابل ارجاع به واحد حقوقی</p></div></div><a href="<?= e(url('legal/eligible')) ?>">مشاهده همه <i data-feather="chevron-left"></i></a></header>
       <div class="v7-role-records">
         <?php foreach (array_slice($eligible, 0, 7) as $contract): ?>
           <a class="v7-role-record v7-role-record--linked" href="<?= e(url('contracts/show/' . (int) ($contract['id'] ?? 0))) ?>"><span class="v7-role-record__date"><i data-feather="file-text"></i><small><?= e($contract['contract_number'] ?? '—') ?></small></span><span class="v7-role-record__main"><strong><?= e($contract['customer_name'] ?? 'مشتری') ?></strong><small><?= to_persian_digits($contract['overdue_count'] ?? 0) ?> قسط معوق</small></span><b class="v7-role-record__amount"><?= money_toman($contract['debt'] ?? $contract['overdue_amount'] ?? 0) ?></b><i data-feather="chevron-left"></i></a>

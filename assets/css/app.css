@@ -4287,6 +4287,14 @@ label:has(> input[data-select-filter="customer-select"]) {
   background: var(--proma-primary-soft);
 }
 
+.jalali-day:disabled {
+  border-color: var(--proma-line);
+  color: var(--proma-muted);
+  background: #f7f8fc;
+  cursor: not-allowed;
+  opacity: .55;
+}
+
 .jalali-day.muted {
   border-style: dashed;
   background: #fafbfe;
@@ -6928,6 +6936,47 @@ tr[data-card-href]:hover td {
   .proma-health-service-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.proma-auth-content .proma-auth-title {
+  margin: 0 0 8px;
+  font-size: clamp(1.25rem, 3vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.proma-auth-content .form-input > button.show-hide {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  top: 50%;
+  right: 12px;
+  min-width: 52px;
+  min-height: 40px;
+  padding: 4px 8px;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 6px;
+  color: var(--theme-deafult, #6a1b9a);
+  background: transparent;
+  font: inherit;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.proma-auth-content .form-input > button.show-hide span {
+  color: inherit;
+  font-size: 12px;
+  cursor: inherit;
+}
+
+.proma-auth-content .form-input > button.show-hide span::before {
+  content: none !important;
+}
+
+.proma-auth-content .form-input > button.show-hide:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 
 @media (max-width: 767.98px) {

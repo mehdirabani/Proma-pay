@@ -4,6 +4,8 @@ $systemName = $settings['system_name'] ?? app_config('app_name', 'پروما');
 $logoText = $settings['logo_text'] ?? $systemName;
 $logoPath = trim((string) ($settings['logo_path'] ?? ''));
 $logoIconPath = trim((string) ($settings['logo_icon_path'] ?? ''));
+$authError = flash('error');
+$authSuccess = flash('success');
 ?>
 <div class="container-fluid p-0">
   <div class="row m-0">
@@ -17,29 +19,31 @@ $logoIconPath = trim((string) ($settings['logo_icon_path'] ?? ''));
             </a>
           </div>
           <div class="login-main">
-            <form method="post" class="theme-form auth-form active">
+            <form method="post" class="theme-form auth-form active" aria-labelledby="register-form-title">
               <?= csrf_field() ?>
               <input type="hidden" name="referral_code" value="<?= e($_POST['referral_code'] ?? $referralCode ?? '') ?>">
-              <h4>ثبت‌نام مشتری</h4>
+              <h1 class="proma-auth-title" id="register-form-title">ثبت‌نام مشتری</h1>
               <p>پس از ثبت‌نام با کد ملی و چهار رقم آخر شماره موبایل ثبت‌شده وارد شوید.</p>
-              <?php if ($success = flash('success')): ?><div class="alert alert-light-success" role="status" aria-live="polite" aria-atomic="true"><?= e($success) ?></div><?php endif; ?>
-              <?php if ($error = flash('error')): ?><div class="alert alert-light-danger" role="alert"><?= e($error) ?></div><?php endif; ?>
+              <?php if ($authSuccess): ?><div class="alert alert-light-success" role="status" aria-live="polite" aria-atomic="true"><?= e($authSuccess) ?></div><?php endif; ?>
+              <?php if ($authError): ?><div class="alert alert-light-danger" role="alert" aria-atomic="true" tabindex="-1" data-auth-error><?= e($authError) ?></div><?php endif; ?>
 
               <div class="form-group">
-                <label class="col-form-label">نام و نام خانوادگی</label>
-                <input class="form-control" name="full_name" required value="<?= e($_POST['full_name'] ?? '') ?>" autocomplete="name">
+                <label class="col-form-label" for="register-full-name">نام و نام خانوادگی</label>
+                <input class="form-control" id="register-full-name" name="full_name" required value="<?= e($_POST['full_name'] ?? '') ?>" autocomplete="name">
               </div>
               <div class="form-group">
-                <label class="col-form-label">کد ملی</label>
-                <input class="form-control" name="national_id" required inputmode="numeric" dir="ltr" value="<?= e(to_persian_digits($_POST['national_id'] ?? '')) ?>" autocomplete="username">
+                <label class="col-form-label" for="register-national-id">کد ملی</label>
+                <input class="form-control" id="register-national-id" name="national_id" required inputmode="numeric" dir="ltr" value="<?= e(to_persian_digits($_POST['national_id'] ?? '')) ?>" autocomplete="username" aria-describedby="register-national-id-help">
+                <small class="text-muted" id="register-national-id-help">کد را با ۸ تا ۱۲ رقم فارسی یا انگلیسی وارد کنید.</small>
               </div>
               <div class="form-group">
-                <label class="col-form-label">شماره تماس</label>
-                <input class="form-control" name="mobile" required inputmode="tel" dir="ltr" value="<?= e(to_persian_digits($_POST['mobile'] ?? '')) ?>" autocomplete="tel">
+                <label class="col-form-label" for="register-mobile">شماره تماس</label>
+                <input class="form-control" id="register-mobile" name="mobile" required inputmode="tel" dir="ltr" value="<?= e(to_persian_digits($_POST['mobile'] ?? '')) ?>" autocomplete="tel" aria-describedby="register-mobile-help">
+                <small class="text-muted" id="register-mobile-help">شماره را با قالب ۰۹xxxxxxxxx وارد کنید.</small>
               </div>
               <div class="form-group">
-                <label class="col-form-label">ایمیل</label>
-                <input class="form-control" name="email" type="email" dir="ltr" value="<?= e($_POST['email'] ?? '') ?>" autocomplete="email">
+                <label class="col-form-label" for="register-email">ایمیل</label>
+                <input class="form-control" id="register-email" name="email" type="email" dir="ltr" value="<?= e($_POST['email'] ?? '') ?>" autocomplete="email">
               </div>
               <div class="form-group mb-0">
                 <button class="btn btn-primary btn-block w-100" type="submit">ساخت حساب مشتری</button>

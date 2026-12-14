@@ -4,6 +4,8 @@ class LoginThrottle extends Model
 {
     const WINDOW_MINUTES = 15;
     const LOCK_MINUTES = 15;
+    const COMBINED_SCOPE_THRESHOLD = 5;
+    const IP_SCOPE_THRESHOLD = 30;
 
     public static function inspect($identifier, $ipAddress)
     {
@@ -20,10 +22,10 @@ class LoginThrottle extends Model
                     }
                 }
             }
-            return ['blocked' => $lockedUntil !== null, 'locked_until' => $lockedUntil, 'failures' => $failures];
+            return ['available' => true, 'blocked' => $lockedUntil !== null, 'locked_until' => $lockedUntil, 'failures' => $failures];
         } catch (Throwable $e) {
             self::logFailure('inspect', $e);
-            return ['blocked' => false, 'locked_until' => null, 'failures' => 0];
+            return ['available' => false, 'blocked' => false, 'locked_until' => null, 'failures' => 0];
         }
     }
 
@@ -48,7 +50,9 @@ class LoginThrottle extends Model
                     'SELECT id, failed_count, locked_until FROM auth_login_attempts WHERE scope_type = ? AND scope_hash = ? LIMIT 1',
                     [$scope['type'], $scope['hash']]
                 );
-                if ($row && (int) $row['failed_count'] >= self::threshold($scope['type']) && (empty($row['locked_until']) || strtotime((string) $row['locked_until']) <= time())) {
+                if ($row && self::threshold($scope['type']) < PHP_INT_MAX
+                    && (int) $row['failed_count'] >= self::threshold($scope['type'])
+                    && (empty($row['locked_until']) || strtotime((string) $row['locked_until']) <= time())) {
                     self::execute(
                         'UPDATE auth_login_attempts SET locked_until = DATE_ADD(NOW(), INTERVAL ' . self::LOCK_MINUTES . ' MINUTE), updated_at = NOW() WHERE id = ?',
                         [(int) $row['id']]
@@ -58,7 +62,7 @@ class LoginThrottle extends Model
             return self::inspect($identifier, $ipAddress);
         } catch (Throwable $e) {
             self::logFailure('record', $e);
-            return ['blocked' => false, 'locked_until' => null, 'failures' => 0];
+            return ['available' => false, 'blocked' => false, 'locked_until' => null, 'failures' => 0];
         }
     }
 
@@ -66,6 +70,9 @@ class LoginThrottle extends Model
     {
         try {
             foreach (self::scopes($identifier, $ipAddress) as $scope) {
+                if ($scope['type'] === 'ip') {
+                    continue;
+                }
                 self::execute('DELETE FROM auth_login_attempts WHERE scope_type = ? AND scope_hash = ?', [$scope['type'], $scope['hash']]);
             }
         } catch (Throwable $e) {
@@ -89,6 +96,7 @@ class LoginThrottle extends Model
         return [
             ['type' => 'identifier', 'hash' => hash('sha256', 'identifier|' . $identifier)],
             ['type' => 'combined', 'hash' => hash('sha256', 'combined|' . $identifier . '|' . $ipAddress)],
+            ['type' => 'ip', 'hash' => hash('sha256', 'ip|' . $ipAddress)],
         ];
     }
 
@@ -105,7 +113,11 @@ class LoginThrottle extends Model
 
     protected static function threshold($scopeType)
     {
-        return 5;
+        if ($scopeType === 'combined') return self::COMBINED_SCOPE_THRESHOLD;
+        if ($scopeType === 'ip') return self::IP_SCOPE_THRESHOLD;
+        // Keep per-identifier history for progressive delays without letting
+        // an attacker lock a victim out from unrelated network addresses.
+        return PHP_INT_MAX;
     }
 
     protected static function logFailure($action, Throwable $exception)

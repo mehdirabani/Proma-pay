@@ -54,7 +54,8 @@ $lastResult = min($pagination['total'], $pagination['page'] * $pagination['per_p
       <span class="customer-history-count"><?= to_persian_digits($contractCount) ?> قرارداد</span>
     </div>
 
-    <form class="customer-history-filters" method="get" action="<?= e(url('portal/history')) ?>">
+    <form class="customer-history-filters" method="get" action="<?= e(url()) ?>">
+      <input type="hidden" name="route" value="portal/history">
       <label class="customer-history-search">
         <span class="visually-hidden">جستجو در سوابق خرید</span>
         <i data-feather="search" aria-hidden="true"></i>

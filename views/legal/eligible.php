@@ -1,4 +1,4 @@
-<?php $isLawyer = Auth::role() === 'lawyer'; ?>
+<?php $isLawyer = Auth::role() === 'lawyer'; $canSelfInitiate = !empty($canSelfInitiate); ?>
 <section class="card">
   <div class="card-header card-no-border"><div class="header-top"><div><h2>قراردادهای واجد شرایط بررسی حقوقی</h2><small class="text-muted">قراردادهایی که طبق سیاست جاری شرایط بررسی حقوقی را دارند و هنوز پرونده فعال ندارند.</small></div><span class="badge badge-light-warning"><?= to_persian_digits(count($contracts ?? [])) ?> قرارداد</span></div></div>
   <div class="card-body pt-0">
@@ -10,7 +10,25 @@
         <td><?= e($contract['customer_name']) ?><br><a href="tel:<?= e(to_english_digits(preg_replace('/[^0-9۰-۹٠-٩+]/u', '', (string) ($contract['mobile'] ?? '')))) ?>"><?= e(to_persian_digits($contract['mobile'] ?? '')) ?></a></td>
         <td><?= !empty($contract['oldest_due_date']) ? e(jdate($contract['oldest_due_date'])) : '—' ?></td>
         <td><?= to_persian_digits($contract['delay_days'] ?? 0) ?></td><td><?= to_persian_digits($contract['overdue_count'] ?? 0) ?></td><td><?= money_toman($contract['overdue_amount'] ?? 0) ?></td>
-        <td><form method="post" action="<?= e(url($isLawyer ? 'lawyer/create' : 'legal/create')) ?>"><?= csrf_field() ?><input type="hidden" name="contract_id" value="<?= (int) $contract['id'] ?>"><?php if ($isLawyer): ?><input type="hidden" name="legal_case_request_uuid" value="<?= e(bin2hex(random_bytes(16))) ?>"><?php else: ?><input type="hidden" name="stage" value="ارجاع اولیه"><?php endif; ?><button class="btn small primary" type="submit"><?= $isLawyer ? 'ایجاد پرونده برای خودم' : 'ارجاع به حقوقی' ?></button></form></td>
+        <td>
+          <?php if ($isLawyer && $canSelfInitiate): ?>
+            <form method="post" action="<?= e(url('lawyer/create')) ?>" data-legal-case-initiation data-contract-number="<?= e($contract['contract_number'] ?? '') ?>">
+              <?= csrf_field() ?>
+              <input type="hidden" name="contract_id" value="<?= (int) $contract['id'] ?>">
+              <input type="hidden" name="legal_case_request_uuid" value="<?= e(bin2hex(random_bytes(16))) ?>">
+              <button class="btn small primary" type="submit">ایجاد پرونده برای خودم</button>
+            </form>
+          <?php elseif (!$isLawyer): ?>
+            <form method="post" action="<?= e(url('legal/create')) ?>" data-legal-referral-confirm data-contract-number="<?= e($contract['contract_number'] ?? '') ?>">
+              <?= csrf_field() ?>
+              <input type="hidden" name="contract_id" value="<?= (int) $contract['id'] ?>">
+              <input type="hidden" name="stage" value="ارجاع اولیه">
+              <button class="btn small primary" type="submit">ارجاع به حقوقی</button>
+            </form>
+          <?php else: ?>
+            <span class="muted">تشکیل پرونده مستقل در سیاست جاری مجاز نیست.</span>
+          <?php endif; ?>
+        </td>
       </tr><?php endforeach; ?>
       <?php if (empty($contracts)): ?><tr><td colspan="7" class="empty">قرارداد واجد شرایطِ بدون پروندهٔ فعال پیدا نشد.</td></tr><?php endif; ?>
     </tbody></table></div>

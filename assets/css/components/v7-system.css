@@ -452,3 +452,201 @@ body.proma-v2 .v7-customer-due-card .btn { grid-column: 1 / -1; justify-self: st
 }
 
 body.dark-only.proma-v2 .v7-role-dashboard :is(.v7-role-hero, .v7-role-metric, .v7-role-shortcuts > a, .v7-role-panel, .v7-role-hero__focus, .v7-customer-next-due, .v7-customer-due-card) { border-color: var(--pp-line); background-color: var(--pp-surface); }
+
+/* V7.1.1 shared extension skin: plugin screens follow the host tokens and interaction states. */
+body.proma-v2 :is(
+  .proma-accounting,
+  .proma-inventory-partners,
+  .proma-partnership-ledger,
+  .proma-repair,
+  .proma-zp-page,
+  .proma-settings-shell,
+  .psc-shell
+) {
+  --proma-primary: var(--pp-primary-600);
+  --proma-brand-700: var(--pp-primary-600);
+  --proma-brand-900: var(--pp-primary-700);
+  --proma-text: var(--pp-ink);
+  --proma-ink: var(--pp-ink);
+  --proma-muted: var(--pp-muted);
+  --proma-line: var(--pp-line);
+  --proma-border: var(--pp-line);
+  --proma-surface: var(--pp-surface);
+  --proma-canvas: var(--pp-canvas);
+  --proma-card-bg: var(--pp-surface);
+  --proma-card-radius: var(--pp-radius);
+  --proma-card-shadow: var(--pp-shadow-sm);
+  font-family: inherit;
+}
+
+body.proma-v2 .proma-accounting {
+  --pa-primary: var(--pp-primary-600);
+  --pa-primary-dark: var(--pp-primary-700);
+  --pa-page-bg: var(--pp-canvas);
+  --pa-surface: var(--pp-surface);
+  --pa-surface-soft: var(--pp-surface-subtle);
+  --pa-text: var(--pp-ink);
+  --pa-muted: var(--pp-muted);
+  --pa-border: var(--pp-line);
+  --pa-border-soft: var(--pp-line);
+  --pa-radius-sm: var(--pp-radius-sm);
+  --pa-radius-md: 12px;
+  --pa-radius-lg: var(--pp-radius);
+  --pa-control-height: var(--pp-control);
+  --pa-shadow: var(--pp-shadow-sm);
+}
+
+body.proma-v2 :is(.proma-inventory-partners, .proma-partnership-ledger) {
+  --pip-primary: var(--pp-primary-600);
+  --pip-primary-dark: var(--pp-primary-700);
+  --pip-page: var(--pp-canvas);
+  --pip-surface: var(--pp-surface);
+  --pip-soft: var(--pp-surface-subtle);
+  --pip-text: var(--pp-ink);
+  --pip-muted: var(--pp-muted);
+  --pip-border: var(--pp-line);
+  --pip-radius: var(--pp-radius);
+  --pip-shadow: var(--pp-shadow-sm);
+}
+
+body.proma-v2 .proma-repair {
+  --repair-accent: var(--pp-primary-600);
+  --proma-field-bg: var(--pp-surface-subtle);
+  --proma-field-bg-focus: var(--pp-surface);
+  --proma-field-radius: var(--control-radius);
+}
+
+body.proma-v2 :is(.proma-settings-shell, .psc-shell, .psc-center) {
+  --psc: var(--pp-primary-600);
+  --ink: var(--pp-ink);
+  --paper: var(--pp-surface-subtle);
+  --line: var(--pp-line);
+}
+
+body.proma-v2 .proma-zp-page {
+  --proma-zp-primary: var(--pp-primary-600);
+  --proma-zp-primary-dark: var(--pp-primary-700);
+}
+
+body.proma-v2 .psc-hero {
+  background: linear-gradient(135deg, var(--pp-primary-700), var(--pp-primary-600));
+}
+
+body.proma-v2 .psc-shell :is(.psc-stats strong, .psc-event-summary strong, .psc-settings-nav a.active, .psc-provider-card i) {
+  color: var(--pp-primary-700);
+}
+
+body.proma-v2 .psc-shell :is(.psc-settings-nav a.active, .psc-provider-card i) {
+  background: var(--pp-primary-50);
+}
+
+body.proma-v2 .psc-shell :is(.psc-card, .psc-provider-card, .psc-bot-card, .psc-event-group, .psc-capability-card, .psc-variable-grid article) {
+  border-color: var(--pp-line);
+  border-radius: var(--pp-radius);
+  box-shadow: var(--pp-shadow-sm);
+}
+
+body.proma-v2 .psc-public {
+  background: var(--pp-canvas);
+}
+
+body.proma-v2 .proma-zp-page :is(.proma-zp-hero span, .proma-zp-card-head > svg, .proma-zp-hero-icon) {
+  color: var(--pp-primary-700);
+}
+
+body.proma-v2 .proma-zp-page .proma-zp-hero-icon {
+  background: var(--pp-primary-50);
+}
+
+body.proma-v2 .proma-zp-page .proma-zp-toggle input:checked + span,
+body.proma-v2 .proma-zp-page .proma-zp-timeline i {
+  background: var(--pp-primary-600);
+}
+
+body.proma-v2 .proma-zp-page .proma-zp-timeline i {
+  border-color: var(--pp-primary-50);
+}
+
+body.proma-v2 .proma-repair :is(.pr-hero-icon, .pr-kpi-icon, .pr-intake-section-title > b, .pr-customer-repair-icon, .pr-device-thumb, .pr-tech-section-icon:not(.is-green):not(.is-amber), .pr-tech-device-icon) {
+  color: var(--pp-primary-700);
+  background: var(--pp-primary-50);
+}
+
+body.proma-v2 .proma-repair .pr-tech-shortcuts > a {
+  color: var(--pp-primary-700);
+}
+
+body.proma-v2 .proma-repair .pr-tech-metric {
+  --tech-accent: var(--pp-primary-600);
+  --tech-wash: var(--pp-primary-50);
+}
+
+body.proma-v2.proma-zp-callback-body {
+  background: var(--pp-canvas);
+}
+
+body.proma-v2 .proma-zp-result {
+  border-color: var(--pp-line);
+  border-radius: var(--pp-radius);
+  box-shadow: var(--pp-shadow);
+}
+
+body.proma-v2 .proma-zp-result .btn {
+  min-height: var(--pp-control);
+  border-radius: var(--control-radius);
+  background: var(--pp-primary-600);
+}
+
+body.proma-v2 :is(.proma-accounting, .proma-inventory-partners, .proma-partnership-ledger, .proma-repair, .proma-zp-page, .proma-settings-shell, .psc-shell)
+  :is(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+  outline: 3px solid var(--pp-primary-600);
+  outline-offset: 3px;
+}
+
+body.proma-v2 :is(.proma-accounting, .proma-inventory-partners, .proma-partnership-ledger, .proma-repair, .proma-zp-page, .proma-settings-shell, .psc-shell)
+  :is(.btn, button, input[type="button"], input[type="submit"]):not(.btn-sm):not(.btn.small):not(.icon-btn) {
+  min-height: var(--pp-control-touch, 44px);
+}
+
+body.proma-v2 :is(.proma-accounting-page-header, .pip-page-header, .pr-hero, .proma-zp-hero, .psc-hero) {
+  border-radius: var(--pp-radius);
+  box-shadow: var(--pp-shadow-sm);
+}
+
+body.proma-v2 :is(.proma-accounting, .proma-inventory-partners, .proma-partnership-ledger, .proma-repair, .proma-zp-page, .proma-settings-shell, .psc-shell)
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  min-height: var(--pp-control);
+  border-color: var(--pp-line);
+  border-radius: var(--control-radius);
+  color: var(--pp-ink);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+body.proma-v2 :is(.proma-accounting, .proma-inventory-partners, .proma-partnership-ledger, .proma-repair, .proma-zp-page, .proma-settings-shell, .psc-shell)
+  :is(.table-wrap, .table-responsive, .pip-table-wrap, .pr-table-wrap, .proma-zp-table-wrap, .psc-table-wrap) {
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 767.98px) {
+  body.proma-v2 :is(.proma-accounting, .proma-inventory-partners, .proma-partnership-ledger, .proma-repair, .proma-zp-page, .proma-settings-shell, .psc-shell) {
+    gap: 12px;
+  }
+
+  body.proma-v2 :is(.proma-accounting, .proma-inventory-partners, .proma-partnership-ledger, .proma-repair, .proma-zp-page) {
+    padding-inline: 12px;
+  }
+
+  body.proma-v2 :is(.proma-accounting-page-header, .pip-page-header, .pr-hero, .proma-zp-hero, .psc-hero) {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  body.proma-v2 :is(.proma-accounting-page-header, .pip-page-header, .pr-hero, .proma-zp-hero, .psc-hero) :is(h1, h2, h3) {
+    font-size: clamp(18px, 5vw, 22px);
+  }
+}

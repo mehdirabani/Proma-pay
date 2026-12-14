@@ -38,6 +38,7 @@ $pageUrl = static function ($page) use ($filters) {
   </div>
   <div class="card-body">
     <form method="get" action="<?= e(url('profile-reviews')) ?>" class="proma-review-filter form-grid four">
+      <input type="hidden" name="route" value="profile-reviews">
       <label>جست‌وجوی حساب<input name="q" value="<?= e($filters['q'] ?? '') ?>" placeholder="نام، کد ملی، موبایل یا نام کاربری"></label>
       <label>نقش<select name="role"><option value="">همه نقش‌ها</option><?php foreach (($roleOptions ?? PluginManager::availableRoles()) as $role => $label): ?><option value="<?= e($role) ?>"<?= selected($filters['role'] ?? '', $role) ?>><?= e($label) ?></option><?php endforeach; ?></select></label>
       <label>وضعیت<select name="status"><option value="">همه وضعیت‌ها</option><?php foreach (['pending', 'approved', 'partial', 'rejected'] as $status): ?><option value="<?= e($status) ?>"<?= selected($filters['status'] ?? '', $status) ?>><?= e(ProfileRequest::statusLabel($status)) ?></option><?php endforeach; ?></select></label>

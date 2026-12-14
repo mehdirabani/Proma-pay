@@ -64,6 +64,50 @@
   </div>
 </div>
 
+<?php if (Auth::role() !== 'customer'): ?>
+  <section class="card" aria-labelledby="staff-mfa-title">
+    <div class="card-header card-no-border"><h5 id="staff-mfa-title">ورود دومرحله‌ای کارکنان</h5></div>
+    <div class="card-body">
+      <?php if ($success = flash('success')): ?><div class="notice success" role="status" aria-live="polite"><?= e($success) ?></div><?php endif; ?>
+      <?php if ($error = flash('error')): ?><div class="notice danger" role="alert"><?= e($error) ?></div><?php endif; ?>
+      <?php if (!empty($mfaRecoveryNotice)): ?>
+        <div class="notice warning" role="alert"><strong>کدهای بازیابی فقط همین یک بار نمایش داده می‌شوند.</strong> آن‌ها را در جای امن ذخیره کنید.</div>
+        <ul class="proma-mfa-recovery-codes" dir="ltr"><?php foreach ($mfaRecoveryNotice as $recoveryCode): ?><li><code><?= e($recoveryCode) ?></code></li><?php endforeach; ?></ul>
+      <?php endif; ?>
+      <?php if (!empty($mfaEnabled)): ?>
+        <div class="notice success" role="status">ورود دومرحله‌ای برای حساب شما فعال است.</div>
+        <form method="post" action="<?= e(url('profile/mfa')) ?>" class="form-grid two" autocomplete="off">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="disable">
+          <label>رمز فعلی<input type="password" name="current_password" autocomplete="current-password" required></label>
+          <label>کد برنامه یا بازیابی<input name="code" inputmode="numeric" autocomplete="one-time-code" dir="ltr" required></label>
+          <div class="full"><button class="btn danger" type="submit">غیرفعال‌کردن MFA</button></div>
+        </form>
+      <?php elseif (!empty($mfaSetupSecret)): ?>
+        <div class="notice info">این کلید را در برنامهٔ احراز هویت وارد کنید، سپس کد شش‌رقمی را برای تأیید ثبت کنید.</div>
+        <code class="proma-mfa-secret" dir="ltr"><?= e($mfaSetupSecret) ?></code>
+        <form method="post" action="<?= e(url('profile/mfa')) ?>" class="form-grid two" autocomplete="off">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="enable">
+          <label>رمز فعلی<input type="password" name="current_password" autocomplete="current-password" required></label>
+          <label>کد برنامه<input name="code" inputmode="numeric" autocomplete="one-time-code" dir="ltr" pattern="[0-9۰-۹٠-٩]{6}" minlength="6" maxlength="6" required></label>
+          <div class="full"><button class="btn" type="submit">تأیید و فعال‌سازی</button></div>
+        </form>
+      <?php else: ?>
+        <p>با فعال‌سازی، ورود بعد از رمز عبور به کد یک‌بارمصرف برنامه یا کد بازیابی نیاز خواهد داشت.</p>
+        <?php if (empty($mfaEncryptionReady)): ?>
+          <div class="notice warning">کلید رمزنگاری MFA هنوز روی سرور تنظیم نشده است؛ مدیر سرور باید PROMA_MFA_ENCRYPTION_KEY را پیکربندی کند.</div>
+        <?php endif; ?>
+        <form method="post" action="<?= e(url('profile/mfa')) ?>">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="start">
+          <button class="btn" type="submit"<?= empty($mfaEncryptionReady) ? ' disabled' : '' ?>>راه‌اندازی MFA</button>
+        </form>
+      <?php endif; ?>
+    </div>
+  </section>
+<?php endif; ?>
+
 <?php if (Auth::role() === 'customer'): ?>
   <section class="card">
     <div class="card-header card-no-border"><h5>تغییر رمز عبور</h5></div>

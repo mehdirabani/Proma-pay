@@ -79,6 +79,7 @@ $pageUrl = function ($page) use ($filters) {
     <div class="card-header"><div><h3>فهرست فایل‌ها</h3><p>مسیر داخلی فایل نمایش داده نمی‌شود. عملیات حذف، نرم و قابل ممیزی است.</p></div><span class="badge info"><?= to_persian_digits($filesPage['total'] ?? 0) ?> فایل</span></div>
     <div class="card-body">
       <form method="get" action="<?= e(url('file-manager')) ?>" class="proma-filter-bar">
+        <input type="hidden" name="route" value="file-manager">
         <div class="proma-filter-bar__fields">
           <label class="proma-filter-bar__search">جستجو
             <input name="q" value="<?= e($filters['q'] ?? '') ?>" placeholder="نام، پسوند یا توضیح فایل">

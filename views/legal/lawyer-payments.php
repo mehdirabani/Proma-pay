@@ -25,6 +25,7 @@ $signedBalance = (int) ($selectedSummary['balance_toman'] ?? 0);
       <div class="notice warning">ساختار دفتر تسویه وکلا نصب نشده است. بستهٔ بروزرسانی نسخهٔ 7.0.4 را اجرا کنید.</div>
     <?php elseif ($isAdmin): ?>
       <form method="get" action="<?= e(url('legal/lawyerPayments')) ?>" class="proma-filter-bar">
+        <input type="hidden" name="route" value="legal/lawyerPayments">
         <div class="proma-filter-bar__fields">
           <label>انتخاب وکیل
             <select name="lawyer_id" required>

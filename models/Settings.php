@@ -90,6 +90,8 @@ class Settings extends Model
             'legal_eligibility_operator' => 'delay_only',
             'legal_warning_before_days' => '0',
             'legal_allow_self_initiation' => '1',
+            'legal_operator_referral_enabled' => '0',
+            'staff_mfa_required' => '0',
             'legal_contractual_warning_template' => "این سند «اخطار قراردادی داخلی» است و ابلاغ قضایی رسمی محسوب نمی‌شود.\n\nطرف قرارداد: {{customer_name}}\nشماره قرارداد: {{contract_number}}\nمبلغ معوق فعلی: {{overdue_amount}}\nمهلت پیشنهادی اقدام: {{deadline_date}}",
             'legal_petition_draft_template' => "این متن صرفاً پیش‌نویس داخلی دادخواست است و تا ثبت واقعی در مرجع صالح، دادخواست ثبت‌شده محسوب نمی‌شود.\n\nخواهان: {{company_name}}\nخوانده: {{customer_name}}\nشماره قرارداد: {{contract_number}}\nمبلغ معوق فعلی: {{overdue_amount}}\nخواسته و شرح: {{legal_notes}}",
             'legal_complaint_draft_template' => "این متن صرفاً پیش‌نویس داخلی شکواییه/درخواست حقوقی است و تا ثبت واقعی در مرجع صالح، ثبت رسمی محسوب نمی‌شود.\n\nمتقاضی: {{company_name}}\nطرف قرارداد: {{customer_name}}\nشماره قرارداد: {{contract_number}}\nشرح اولیه: {{legal_notes}}",

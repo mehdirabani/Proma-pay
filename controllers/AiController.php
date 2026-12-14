@@ -112,7 +112,7 @@ class AiController extends Controller
                 'customers' => Model::fetch("SELECT COUNT(*) AS total FROM users WHERE role = 'customer'")['total'] ?? 0,
                 'active_contracts' => Model::fetch("SELECT COUNT(*) AS total FROM contracts WHERE status = 'active'")['total'] ?? 0,
                 'overdue_installments' => Model::fetch("SELECT COUNT(*) AS total FROM installments i JOIN contracts c ON c.id = i.contract_id WHERE c.status != 'cancelled' AND i.status NOT IN ('paid', 'cancelled') AND i.due_date < CURDATE()")['total'] ?? 0,
-                'open_legal_cases' => Model::fetch("SELECT COUNT(*) AS total FROM legal_cases WHERE status != 'closed'")['total'] ?? 0,
+                'open_legal_cases' => Model::fetch("SELECT COUNT(*) AS total FROM legal_cases WHERE status NOT IN ('closed', 'archived') AND archived_at IS NULL")['total'] ?? 0,
             ],
             'matching_customers' => Model::fetchAll(
                 "SELECT id, full_name, national_id, mobile FROM users

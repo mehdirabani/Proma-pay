@@ -14,6 +14,8 @@ class ChatController extends Controller
             $selectedChannel = Chat::channelBySlug($channelSlug);
             if (!$selectedChannel) {
                 $channelSlug = '';
+            } elseif (!Chat::canViewChannel(Auth::id(), $selectedChannel)) {
+                ErrorHandler::abort(404);
             }
         }
         if (!$selectedChannel && !$contactId && $contacts) {
@@ -39,12 +41,6 @@ class ChatController extends Controller
                 }
             }
         }
-        if ($contactId) {
-            Chat::markRead(Auth::id(), $contactId);
-        }
-        if ($selectedChannel) {
-            Chat::markChannelRead(Auth::id(), (int) $selectedChannel['id']);
-        }
         $selectedContact = null;
         if (!$selectedChannel && $contactId) {
             foreach ($contacts as $contact) {
@@ -59,8 +55,11 @@ class ChatController extends Controller
         }
         $contactProfile = null;
         if ($selectedContact && (int) ($selectedContact['id'] ?? 0) > 0) {
+            $profileColumns = Auth::role() === 'operator'
+                ? 'id, full_name, department, role'
+                : 'id, full_name, mobile, email, department, role';
             $contactProfile = Model::fetch(
-                'SELECT id, full_name, mobile, email, department, role FROM users WHERE id = ? LIMIT 1',
+                'SELECT ' . $profileColumns . ' FROM users WHERE id = ? LIMIT 1',
                 [(int) $selectedContact['id']]
             );
         }
@@ -121,14 +120,10 @@ class ChatController extends Controller
         $after = (int) ($_GET['after'] ?? 0);
         if ($channelSlug !== '') {
             $channel = Chat::channelBySlug($channelSlug);
-            if (!$channel) {
+            if (!$channel || !Chat::canViewChannel(Auth::id(), $channel)) {
                 $this->json(['ok' => false, 'message' => 'کانال پیدا نشد.'], 404);
             }
             $messages = Chat::channelMessages((int) $channel['id'], $after);
-            if ($messages) {
-                $lastMessage = end($messages);
-                Chat::markChannelRead(Auth::id(), (int) $channel['id'], (int) ($lastMessage['id'] ?? 0));
-            }
             $this->json([
                 'ok' => true,
                 'messages' => $messages,
@@ -141,10 +136,37 @@ class ChatController extends Controller
             $this->json(['ok' => true, 'messages' => []]);
         }
         $messages = Chat::messages(Auth::id(), $contactId, $after);
-        if ($messages) {
-            Chat::markRead(Auth::id(), $contactId);
-        }
         $this->json(['ok' => true, 'messages' => $messages]);
+    }
+
+    public function markRead()
+    {
+        Auth::requireLogin();
+        $this->onlyPost();
+
+        $channelId = (int) ($_POST['channel_id'] ?? 0);
+        if ($channelId > 0) {
+            $channel = Chat::channelById($channelId);
+            if (!$channel || !Chat::canViewChannel(Auth::id(), $channel)) {
+                $this->json(['ok' => false, 'message' => 'کانال پیدا نشد.'], 404);
+            }
+            $messageId = max(0, (int) ($_POST['message_id'] ?? 0));
+            if ($messageId > 0 && !Model::fetch(
+                'SELECT id FROM messages WHERE id = ? AND channel_id = ? LIMIT 1',
+                [$messageId, $channelId]
+            )) {
+                $this->json(['ok' => false, 'message' => 'پیام انتخاب‌شده در این کانال پیدا نشد.'], 422);
+            }
+            Chat::markChannelRead(Auth::id(), $channelId, $messageId);
+            $this->json(['ok' => true]);
+        }
+
+        $contactId = (int) ($_POST['contact_id'] ?? 0);
+        if ($contactId <= 0 || !Chat::allowed(Auth::id(), $contactId)) {
+            $this->json(['ok' => false, 'message' => 'دسترسی به این گفت‌وگو مجاز نیست.'], 403);
+        }
+        Chat::markRead(Auth::id(), $contactId);
+        $this->json(['ok' => true]);
     }
 
     public function attachment($id)

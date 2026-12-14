@@ -1,9 +1,11 @@
 <?php
+$canReferLegal = !empty($canReferLegal);
 /** @var OverdueFilterCriteria $criteria */
 $criteria = $criteria ?? OverdueFilterCriteria::fromRequest($_GET);
 $overdueContracts = $overdueContracts ?? [];
 $contractContacts = $contractContacts ?? [];
 $followupHistoryByContract = $followupHistoryByContract ?? [];
+$isOperator = Auth::role() === 'operator';
 $pagination = $pagination ?? ['total' => 0, 'page' => 1, 'pages' => 1, 'per_page' => 25, 'from' => 0, 'to' => 0, 'summary' => []];
 $summary = $pagination['summary'] ?? [];
 $pageUrl = static function (int $page) use ($criteria): string {
@@ -95,7 +97,7 @@ foreach ([
             <label><span>وعده پرداخت</span><select name="promise_state"><option value="">همه</option><option value="active"<?= selected($criteria->promiseState, 'active') ?>>فعال</option><option value="expired"<?= selected($criteria->promiseState, 'expired') ?>>منقضی</option><option value="none"<?= selected($criteria->promiseState, 'none') ?>>ندارد</option></select></label>
             <label><span>بدون تماس در</span><input name="no_contact_days" value="<?= e($criteria->noContactDays ?? '') ?>" inputmode="numeric" placeholder="روز"></label>
             <?php if (Auth::role() === 'admin'): ?><label><span>اپراتور</span><select name="operator_id"><option value="">همه اپراتورها</option><?php foreach (($operators ?? []) as $operator): ?><option value="<?= (int) $operator['id'] ?>"<?= selected($criteria->operatorId, $operator['id']) ?>><?= e($operator['full_name']) ?></option><?php endforeach; ?></select></label><?php endif; ?>
-            <label><span>وکیل</span><select name="lawyer_id"><option value="">همه وکلا</option><?php foreach (($lawyers ?? []) as $lawyer): ?><option value="<?= (int) $lawyer['id'] ?>"<?= selected($criteria->lawyerId, $lawyer['id']) ?>><?= e($lawyer['full_name']) ?></option><?php endforeach; ?></select></label>
+            <?php if (Auth::role() === 'admin'): ?><label><span>وکیل</span><select name="lawyer_id"><option value="">همه وکلا</option><?php foreach (($lawyers ?? []) as $lawyer): ?><option value="<?= (int) $lawyer['id'] ?>"<?= selected($criteria->lawyerId, $lawyer['id']) ?>><?= e($lawyer['full_name']) ?></option><?php endforeach; ?></select></label><?php endif; ?>
             <label><span>تعداد در صفحه</span><select name="per_page"><?php foreach ([25, 50, 100] as $size): ?><option value="<?= $size ?>"<?= selected($criteria->perPage, $size) ?>><?= to_persian_digits($size) ?></option><?php endforeach; ?></select></label>
           </div>
         </details>
@@ -130,9 +132,9 @@ foreach ([
                 <tr>
                   <td><strong><?= e($item['customer_name']) ?></strong><small><?= e($item['contract_number']) ?> · <?php if ($phone !== ''): ?><button class="proma-phone-link" type="button" data-open-modal="contact-directory" data-contact-directory="<?= e($contactDirectoryJson) ?>" data-contact-title="تماس‌های قرارداد <?= e($item['contract_number']) ?>" aria-label="انتخاب شماره برای تماس با <?= e($item['customer_name']) ?>"><?= to_persian_digits(format_iran_phone($phone)) ?></button><?php else: ?><?= to_persian_digits(format_iran_phone($phone)) ?><?php endif; ?></small></td>
                   <td><div class="proma-metric-pair"><strong><?= to_persian_digits($item['overdue_count']) ?> قسط</strong><span><?= to_persian_digits($item['max_overdue_days']) ?> روز بیشترین تاخیر</span><small>قدیمی‌ترین: <?= e(jdate($item['oldest_due_date'])) ?></small></div></td>
-                  <td><div class="proma-metric-pair"><strong><?= money_toman($item['total_overdue_amount'] ?? $item['estimated_payable']) ?></strong><span>اقساط <?= money_toman($item['overdue_installments_total'] ?? $item['remaining_principal']) ?> · جریمه <?= money_toman($item['total_penalty'] ?? $item['estimated_penalty']) ?></span><small>هزینه حقوقی <?= money_toman($item['outstanding_legal_costs'] ?? 0) ?></small></div></td>
+                  <td><div class="proma-metric-pair"><strong><?= money_toman($item['total_overdue_amount'] ?? $item['estimated_payable']) ?></strong><span>اقساط <?= money_toman($item['overdue_installments_total'] ?? $item['remaining_principal']) ?> · جریمه <?= money_toman($item['total_penalty'] ?? $item['estimated_penalty']) ?></span><?php if (!$isOperator): ?><small>هزینه حقوقی <?= money_toman($item['outstanding_legal_costs'] ?? 0) ?></small><?php endif; ?></div></td>
                   <td><span class="badge <?= e($legalClass) ?>"><?= e($legalLabel) ?></span><small><?= !empty($item['last_contact_at']) ? 'آخرین پیگیری: ' . e(jdatetime($item['last_contact_at'])) : 'پیگیری ثبت نشده' ?></small></td>
-                  <td><div class="proma-row-actions"><?php if ($contactDirectory): ?><button class="btn small success proma-call-action" type="button" data-open-modal="contact-directory" data-contact-directory="<?= e($contactDirectoryJson) ?>" data-contact-title="تماس‌های قرارداد <?= e($item['contract_number']) ?>" aria-label="انتخاب شماره برای تماس با <?= e($item['customer_name']) ?>"><?= proma_icon('phone') ?><span>تماس</span></button><?php endif; ?><button class="btn small secondary" type="button" data-open-modal="overdue-debt-<?= $contractId ?>">جزئیات بدهی</button><a class="btn small" href="<?= e(url('contracts/show/' . $contractId . '#contract-summary')) ?>">مشاهده قرارداد</a><?php if ($primaryInstallmentId): ?><button class="btn small <?= $hasRecordedFollowup ? 'success proma-followup-recorded' : 'secondary' ?><?= $hasActivePromise ? ' proma-followup-active' : '' ?>" type="button" data-open-modal="overdue-followup-<?= $primaryInstallmentId ?>" aria-label="<?= $hasRecordedFollowup ? 'پیگیری ثبت‌شده' : 'ثبت پیگیری' ?> <?= e($item['contract_number']) ?>" title="<?= e($followupButtonTitle) ?>"><?= proma_icon($hasRecordedFollowup ? 'check-circle' : 'history') ?><span><?= $hasRecordedFollowup ? 'پیگیری ثبت شد' : 'ثبت پیگیری' ?></span></button><?php endif; ?><?php if ($primaryInstallmentId && empty($item['legal_case_count'])): ?><button class="icon-btn" type="button" data-open-modal="overdue-legal-<?= $primaryInstallmentId ?>" aria-label="ارجاع مستقیم به حقوقی" title="ارجاع به حقوقی"><?= proma_icon('file') ?></button><?php endif; ?><a class="icon-btn" href="<?= e(url('chat', ['contact' => $item['customer_id']])) ?>" aria-label="گفت‌وگو با <?= e($item['customer_name']) ?>" title="گفت‌وگو"><?= proma_icon('history') ?></a><details class="proma-action-menu"><summary aria-label="عملیات بیشتر <?= e($item['contract_number']) ?>"><?= proma_icon('more') ?></summary><div><a href="<?= e($installmentUrl) ?>">اقساط معوق</a><a href="<?= e(url('contracts/show/' . $contractId . '#contract-installments')) ?>">ثبت پرداخت</a><a href="<?= e(url('contracts/booklet/' . $contractId)) ?>" target="_blank" rel="noopener">دفترچه اقساط</a></div></details></div></td>
+                  <td><div class="proma-row-actions"><?php if ($contactDirectory): ?><button class="btn small success proma-call-action" type="button" data-open-modal="contact-directory" data-contact-directory="<?= e($contactDirectoryJson) ?>" data-contact-title="تماس‌های قرارداد <?= e($item['contract_number']) ?>" aria-label="انتخاب شماره برای تماس با <?= e($item['customer_name']) ?>"><?= proma_icon('phone') ?><span>تماس</span></button><?php endif; ?><button class="btn small secondary" type="button" data-open-modal="overdue-debt-<?= $contractId ?>">جزئیات بدهی</button><a class="btn small" href="<?= e(url('contracts/show/' . $contractId . '#contract-summary')) ?>">مشاهده قرارداد</a><?php if ($primaryInstallmentId): ?><button class="btn small <?= $hasRecordedFollowup ? 'success proma-followup-recorded' : 'secondary' ?><?= $hasActivePromise ? ' proma-followup-active' : '' ?>" type="button" data-open-modal="overdue-followup-<?= $primaryInstallmentId ?>" aria-label="<?= $hasRecordedFollowup ? 'پیگیری ثبت‌شده' : 'ثبت پیگیری' ?> <?= e($item['contract_number']) ?>" title="<?= e($followupButtonTitle) ?>"><?= proma_icon($hasRecordedFollowup ? 'check-circle' : 'history') ?><span><?= $hasRecordedFollowup ? 'پیگیری ثبت شد' : 'ثبت پیگیری' ?></span></button><?php endif; ?><?php if ($canReferLegal && $primaryInstallmentId && empty($item['legal_case_count'])): ?><button class="icon-btn" type="button" data-open-modal="overdue-legal-<?= $primaryInstallmentId ?>" aria-label="<?= $isOperator ? 'درخواست ارجاع برای تأیید مدیر' : 'ارجاع مستقیم به حقوقی' ?>" title="<?= $isOperator ? 'درخواست ارجاع' : 'ارجاع به حقوقی' ?>"><?= proma_icon('file') ?></button><?php endif; ?><a class="icon-btn" href="<?= e(url('chat', ['contact' => $item['customer_id']])) ?>" aria-label="گفت‌وگو با <?= e($item['customer_name']) ?>" title="گفت‌وگو"><?= proma_icon('history') ?></a><details class="proma-action-menu"><summary aria-label="عملیات بیشتر <?= e($item['contract_number']) ?>"><?= proma_icon('more') ?></summary><div><a href="<?= e($installmentUrl) ?>">اقساط معوق</a><a href="<?= e(url('contracts/show/' . $contractId . '#contract-installments')) ?>">ثبت پرداخت</a><a href="<?= e(url('contracts/booklet/' . $contractId)) ?>" target="_blank" rel="noopener">دفترچه اقساط</a></div></details></div></td>
                 </tr>
               <?php endforeach; ?></tbody>
             </table>
@@ -159,11 +161,13 @@ foreach ([
         <dl class="proma-overdue-debt-breakdown">
           <div><dt>ماندهٔ اصل اقساط معوق</dt><dd><?= money_toman($breakdown['overdue_installments_total'] ?? $item['overdue_installments_total'] ?? 0) ?></dd></div>
           <div><dt>ماندهٔ جریمهٔ دیرکرد عادی</dt><dd><?= money_toman($breakdown['outstanding_normal_late_fees'] ?? 0) ?></dd></div>
-          <div><dt>ماندهٔ جریمهٔ دیرکرد حقوقی</dt><dd><?= money_toman($breakdown['outstanding_legal_late_fees'] ?? 0) ?></dd></div>
-          <div><dt>ماندهٔ هزینه‌های حقوقی قابل وصول</dt><dd><?= money_toman($breakdown['outstanding_legal_costs'] ?? 0) ?></dd></div>
+          <?php if (!$isOperator): ?>
+            <div><dt>ماندهٔ جریمهٔ دیرکرد حقوقی</dt><dd><?= money_toman($breakdown['outstanding_legal_late_fees'] ?? 0) ?></dd></div>
+            <div><dt>ماندهٔ هزینه‌های حقوقی قابل وصول</dt><dd><?= money_toman($breakdown['outstanding_legal_costs'] ?? 0) ?></dd></div>
+          <?php endif; ?>
           <div class="total"><dt>مجموع بدهی سررسیدشده</dt><dd><?= money_toman($breakdown['total_overdue_debt'] ?? $item['total_overdue_amount'] ?? 0) ?></dd></div>
         </dl>
-        <div class="notice info">هزینهٔ حقوقی در این جمع فقط یک بار برای قرارداد محاسبه شده است. بدهی اقساط آینده در این مبلغ نیست.</div>
+        <div class="notice info"><?= $isOperator ? 'مبلغ بالا فقط بدهی سررسیدشده را نشان می‌دهد و بدهی اقساط آینده در آن نیست.' : 'هزینهٔ حقوقی در این جمع فقط یک بار برای قرارداد محاسبه شده است. بدهی اقساط آینده در این مبلغ نیست.' ?></div>
       </div>
       <div class="modal-footer"><a class="btn" href="<?= e(url('contracts/show/' . $contractId . '#contract-summary')) ?>">سابقه و جزئیات قرارداد</a><button class="btn secondary" type="button" data-close-modal>بستن</button></div>
     </div>
@@ -224,11 +228,11 @@ foreach ([
       </form>
     </div>
   </div>
-  <?php if (empty($item['legal_case_count'])): ?>
+  <?php if ($canReferLegal && empty($item['legal_case_count'])): ?>
     <div class="modal" id="overdue-legal-<?= $primaryInstallmentId ?>">
       <div class="modal-content">
         <div class="modal-header">
-          <h3><?= proma_icon('file') ?> ارجاع مستقیم به حقوقی</h3>
+          <h3><?= proma_icon('file') ?> <?= $isOperator ? 'درخواست ارجاع به حقوقی' : 'ارجاع قرارداد به حقوقی' ?></h3>
           <button class="icon-btn" type="button" data-close-modal aria-label="بستن"><?= proma_icon('close') ?></button>
         </div>
         <form method="post" action="<?= e(url('overdue/sendLawyer/' . $primaryInstallmentId)) ?>">
@@ -237,21 +241,21 @@ foreach ([
             <label>مرحله / دلیل ارجاع
               <input name="reason" required maxlength="190" value="ارجاع اپراتور به واحد حقوقی">
             </label>
-            <label>وکیل مسئول
+            <?php if (Auth::role() === 'admin'): ?><label>وکیل مسئول
               <select name="lawyer_id">
                 <option value="">انتخاب خودکار / بعداً تعیین شود</option>
                 <?php foreach (($lawyers ?? []) as $lawyer): ?>
                   <option value="<?= (int) $lawyer['id'] ?>"><?= e($lawyer['full_name']) ?></option>
                 <?php endforeach; ?>
               </select>
-            </label>
+            </label><?php endif; ?>
             <label class="full">یادداشت داخلی
               <textarea name="notes" rows="4" placeholder="علت ارجاع، خلاصه پیگیری‌های قبلی و مدارک موجود"></textarea>
             </label>
-            <div class="notice warning full">این عملیات بدون ورود به تب پرونده حقوقی، برای قرارداد <?= e($item['contract_number']) ?> پرونده حقوقی داخلی ایجاد می‌کند.</div>
+            <div class="notice warning full"><?php if ($isOperator): ?>این درخواست برای مدیر ارسال می‌شود و تا زمان تأیید، پرونده حقوقی ایجاد نمی‌شود.<?php else: ?>این عملیات برای قرارداد <?= e($item['contract_number']) ?> پرونده حقوقی داخلی ایجاد می‌کند.<?php endif; ?></div>
           </div>
           <div class="modal-footer">
-            <button class="btn danger" type="submit">ارجاع به حقوقی</button>
+            <button class="btn danger" type="submit"><?= $isOperator ? 'ارسال برای تأیید مدیر' : 'ارجاع به حقوقی' ?></button>
             <button class="btn secondary" type="button" data-close-modal>انصراف</button>
           </div>
         </form>

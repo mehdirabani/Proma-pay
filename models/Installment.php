@@ -189,7 +189,7 @@ class Installment extends Model
             $where[] = 'i.due_date = CURDATE()';
         }
         if (!empty($filters['exclude_legal_cases'])) {
-            $where[] = "NOT EXISTS (SELECT 1 FROM legal_cases lc_filter WHERE lc_filter.contract_id = c.id AND lc_filter.status != 'closed')";
+            $where[] = "NOT EXISTS (SELECT 1 FROM legal_cases lc_filter WHERE lc_filter.contract_id = c.id AND lc_filter.status NOT IN ('closed', 'archived') AND lc_filter.archived_at IS NULL)";
         }
     }
 

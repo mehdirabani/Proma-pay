@@ -2,6 +2,7 @@
 $readOnly = $readOnly ?? false;
 $contractsRoute = $contractsRoute ?? ($readOnly ? 'portal/guaranteed' : 'contracts');
 $pageTitle = $readOnlyTitle ?? ($readOnly ? 'قراردادهای ضمانت شده' : 'فهرست قراردادها');
+$contactButtonLabel = $readOnly ? 'تماس با مشتری' : 'تماس با مشتری و ضامن‌ها';
 $singleOperator = !$readOnly && count($operators ?? []) === 1 ? $operators[0] : null;
 $contractStats = $contractStats ?? [];
 $contractTrends = $contractTrends ?? [];
@@ -12,6 +13,8 @@ $contractGuarantees = $contractGuarantees ?? [];
 $contractGuarantorPeople = $contractGuarantorPeople ?? [];
 $contractContacts = $contractContacts ?? [];
 $viewMode = in_array($_GET['view'] ?? '', ['cards', 'list'], true) ? $_GET['view'] : 'cards';
+$contractSearch = trim((string) ($_GET['q'] ?? ''));
+$contractClearSearchUrl = url($contractsRoute, array_filter(['view' => $viewMode]));
 $pagination = $pagination ?? ['total' => count($contracts ?? []), 'page' => 1, 'pages' => 1, 'per_page' => count($contracts ?? []) ?: 24];
 $pageUrl = function ($page) use ($contractsRoute, $viewMode) {
     $params = [
@@ -123,10 +126,10 @@ foreach (($contracts ?? []) as $summaryContract) {
             <div class="proma-contract-card-footer">
               <span class="proma-contract-card-balance">مانده: <?= money_toman($stats['outstanding']) ?></span>
               <div class="proma-contract-card-actions" aria-label="عملیات قرارداد">
-                <button class="proma-icon-button info" type="button" data-open-modal="contact-directory" data-contact-directory="<?= e($cardContactJson) ?>" data-contact-title="تماس‌های قرارداد <?= e($cardContract['contract_number']) ?>" title="تماس با مشتری و ضامن‌ها" aria-label="تماس با مشتری و ضامن‌های قرارداد <?= e($cardContract['contract_number']) ?>"><?= proma_icon('phone') ?></button>
+                <button class="proma-icon-button info" type="button" data-open-modal="contact-directory" data-contact-directory="<?= e($cardContactJson) ?>" data-contact-title="تماس‌های قرارداد <?= e($cardContract['contract_number']) ?>" title="<?= e($contactButtonLabel) ?>" aria-label="<?= e($contactButtonLabel) ?> قرارداد <?= e($cardContract['contract_number']) ?>"><?= proma_icon('phone') ?></button>
                 <button class="proma-icon-button info" type="button" data-open-modal="contract-chart-<?= (int) $cardContract['id'] ?>" title="مشاهده نمودار قرارداد" aria-label="مشاهده نمودار قرارداد"><?= proma_icon('chart') ?></button>
                 <button class="proma-icon-button warning" type="button" data-open-modal="contract-timeline-<?= (int) $cardContract['id'] ?>" title="مشاهده تایم‌لاین قرارداد" aria-label="مشاهده تایم‌لاین قرارداد"><?= proma_icon('history') ?></button>
-                <a class="proma-icon-button success" href="<?= e(url('contracts/printDocument/' . $cardContract['id'])) ?>" target="_blank" rel="noopener" title="چاپ قرارداد" aria-label="چاپ قرارداد"><?= proma_icon('printer') ?></a>
+                <?php if (!$readOnly): ?><a class="proma-icon-button success" href="<?= e(url('contracts/printDocument/' . $cardContract['id'])) ?>" target="_blank" rel="noopener" title="چاپ قرارداد" aria-label="چاپ قرارداد"><?= proma_icon('printer') ?></a><?php endif; ?>
                 <a class="proma-icon-button success" href="<?= e(url('contracts/booklet/' . $cardContract['id'])) ?>" target="_blank" title="چاپ دفترچه اقساط" aria-label="چاپ دفترچه اقساط"><?= proma_icon('book') ?></a>
                   <?php if (!$readOnly): ?>
                   <?php if (($cardContract['status'] ?? '') !== 'cancelled'): ?><button class="proma-icon-button danger" type="button" data-open-modal="cancel-contract-<?= (int) $cardContract['id'] ?>" title="لغو قرارداد" aria-label="لغو قرارداد"><?= proma_icon('slash') ?></button><?php endif; ?>
@@ -138,10 +141,23 @@ foreach (($contracts ?? []) as $summaryContract) {
       </div>
     </div>
   <?php endif; ?>
+  <?php if (!$contracts && $viewMode === 'cards'): ?>
+    <div class="card-body pt-0">
+      <div class="empty proma-contracts-empty-state" role="status" aria-live="polite" aria-atomic="true">
+        <?php if ($contractSearch !== ''): ?>
+          <strong>قراردادی با این عبارت پیدا نشد.</strong>
+          <p>عبارت جستجو: <bdi><?= e($contractSearch) ?></bdi></p>
+          <a class="btn small secondary" href="<?= e($contractClearSearchUrl) ?>">پاک‌کردن جستجو</a>
+        <?php else: ?>
+          <strong>قراردادی برای نمایش ثبت نشده است.</strong>
+        <?php endif; ?>
+      </div>
+    </div>
+  <?php endif; ?>
   <?php if ($viewMode === 'list'): ?>
   <div class="table-wrap">
     <table>
-      <thead><tr><th scope="col">شماره</th><th scope="col">مشتری</th><th scope="col">مبالغ قرارداد</th><th scope="col">سود</th><th scope="col">اقساط</th><th scope="col">ضامنان</th><th scope="col">وضعیت</th><th scope="col">عملیات</th></tr></thead>
+      <thead><tr><th scope="col">شماره</th><th scope="col">مشتری</th><th scope="col">مبالغ قرارداد</th><?php if (!$readOnly): ?><th scope="col">سود</th><?php endif; ?><th scope="col">اقساط</th><?php if (!$readOnly): ?><th scope="col">ضامنان</th><?php endif; ?><th scope="col">وضعیت</th><th scope="col">عملیات</th></tr></thead>
       <tbody>
       <?php foreach ($contracts as $contract): ?>
         <?php $guarantors = $contractGuarantors[(int) $contract['id']] ?? []; $contractContactJson = json_encode($contractContacts[(int) $contract['id']] ?? [], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>
@@ -154,16 +170,16 @@ foreach (($contracts ?? []) as $summaryContract) {
             <small>پیش‌پرداخت: <?= money_toman($contract['down_payment_amount'] ?? 0) ?></small><br>
             <small>قابل تقسیط: <?= money_toman($financedAmount) ?></small>
           </td>
-          <td><?= percent_label($contract['monthly_interest_rate']) ?>، <?= $contract['interest_type'] === 'compound' ? 'مرکب' : 'ساده' ?></td>
+          <?php if (!$readOnly): ?><td><?= percent_label($contract['monthly_interest_rate']) ?>، <?= $contract['interest_type'] === 'compound' ? 'مرکب' : 'ساده' ?></td><?php endif; ?>
           <td><?= to_persian_digits($contract['months']) ?></td>
-          <td><?= $guarantors ? e(implode('، ', array_column($guarantors, 'full_name'))) : 'ندارد' ?></td>
+          <?php if (!$readOnly): ?><td><?= $guarantors ? e(implode('، ', array_column($guarantors, 'full_name'))) : 'ندارد' ?></td><?php endif; ?>
           <td><span class="badge <?= e(badge_class($contract['status'])) ?>"><?= e(status_label($contract['status'])) ?></span></td>
           <td class="actions">
-            <button class="proma-icon-button info" type="button" data-open-modal="contact-directory" data-contact-directory="<?= e($contractContactJson) ?>" data-contact-title="تماس‌های قرارداد <?= e($contract['contract_number']) ?>" title="تماس با مشتری و ضامن‌ها" aria-label="تماس با مشتری و ضامن‌های قرارداد <?= e($contract['contract_number']) ?>"><?= proma_icon('phone') ?></button>
+            <button class="proma-icon-button info" type="button" data-open-modal="contact-directory" data-contact-directory="<?= e($contractContactJson) ?>" data-contact-title="تماس‌های قرارداد <?= e($contract['contract_number']) ?>" title="<?= e($contactButtonLabel) ?>" aria-label="<?= e($contactButtonLabel) ?> قرارداد <?= e($contract['contract_number']) ?>"><?= proma_icon('phone') ?></button>
             <?php if (!$readOnly): ?><button class="btn small secondary icon-only" type="button" data-open-modal="edit-contract-<?= (int) $contract['id'] ?>" title="ویرایش" aria-label="ویرایش"><i data-feather="edit-2"></i></button><?php endif; ?>
             <button class="btn small info" type="button" data-open-modal="contract-chart-<?= (int) $contract['id'] ?>">نمودار</button>
             <button class="btn small warning" type="button" data-open-modal="contract-timeline-<?= (int) $contract['id'] ?>">تایم‌لاین</button>
-            <a class="btn small success" href="<?= e(url('contracts/printDocument/' . $contract['id'])) ?>" target="_blank" rel="noopener"><i data-feather="printer"></i> چاپ قرارداد</a>
+            <?php if (!$readOnly): ?><a class="btn small success" href="<?= e(url('contracts/printDocument/' . $contract['id'])) ?>" target="_blank" rel="noopener"><i data-feather="printer"></i> چاپ قرارداد</a><?php endif; ?>
             <?php if (!$readOnly): ?><a class="btn small info" href="<?= e(url('contracts/show/' . (int) $contract['id'] . '#contract-amendments')) ?>">درخواست اصلاح اقساط</a><?php endif; ?>
             <a class="btn small success" href="<?= e(url('contracts/booklet/' . $contract['id'])) ?>" target="_blank">چاپ دفترچه</a>
             <?php if (!$readOnly && ($contract['status'] ?? '') !== 'cancelled'): ?><button class="btn small danger" type="button" data-open-modal="cancel-contract-<?= (int) $contract['id'] ?>"><i data-feather="slash"></i> لغو</button><?php endif; ?>
@@ -171,7 +187,15 @@ foreach (($contracts ?? []) as $summaryContract) {
           </td>
         </tr>
       <?php endforeach; ?>
-      <?php if (!$contracts): ?><tr><td colspan="8" class="empty">قراردادی ثبت نشده است.</td></tr><?php endif; ?>
+       <?php if (!$contracts): ?><tr><td colspan="<?= $readOnly ? 6 : 8 ?>" class="empty" role="status" aria-live="polite" aria-atomic="true">
+         <?php if ($contractSearch !== ''): ?>
+           <strong>قراردادی با این عبارت پیدا نشد.</strong>
+           <p>عبارت جستجو: <bdi><?= e($contractSearch) ?></bdi></p>
+           <a class="btn small secondary" href="<?= e($contractClearSearchUrl) ?>">پاک‌کردن جستجو</a>
+         <?php else: ?>
+           <strong>قراردادی برای نمایش ثبت نشده است.</strong>
+         <?php endif; ?>
+       </td></tr><?php endif; ?>
       </tbody>
     </table>
   </div>

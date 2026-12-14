@@ -4,6 +4,8 @@ $systemName = $settings['system_name'] ?? app_config('app_name', 'پروما');
 $logoText = $settings['logo_text'] ?? $systemName;
 $logoPath = trim((string) ($settings['logo_path'] ?? ''));
 $logoIconPath = trim((string) ($settings['logo_icon_path'] ?? ''));
+$authError = flash('error');
+$authSuccess = flash('success');
 ?>
 <div class="container-fluid p-0">
   <div class="row m-0">
@@ -17,12 +19,12 @@ $logoIconPath = trim((string) ($settings['logo_icon_path'] ?? ''));
             </a>
           </div>
           <div class="login-main">
-            <form method="post" class="theme-form auth-form active">
+            <form method="post" class="theme-form auth-form active" aria-labelledby="upgrade-password-title">
               <?= csrf_field() ?>
-              <h4>ثبت رمز عبور جدید</h4>
+              <h1 class="proma-auth-title" id="upgrade-password-title">ثبت رمز عبور جدید</h1>
               <p>برای ادامهٔ استفاده از حساب، یک رمز شخصی حداقل ۸ نویسه‌ای انتخاب کنید.</p>
-              <?php if ($success = flash('success')): ?><div class="alert alert-light-success" role="status" aria-live="polite" aria-atomic="true"><?= e($success) ?></div><?php endif; ?>
-              <?php if ($error = flash('error')): ?><div class="alert alert-light-danger" role="alert"><?= e($error) ?></div><?php endif; ?>
+              <?php if ($authSuccess): ?><div class="alert alert-light-success" role="status" aria-live="polite" aria-atomic="true"><?= e($authSuccess) ?></div><?php endif; ?>
+              <?php if ($authError): ?><div class="alert alert-light-danger" role="alert" aria-atomic="true" tabindex="-1" data-auth-error><?= e($authError) ?></div><?php endif; ?>
 
               <div class="form-group">
                 <label class="col-form-label" for="customer-new-password">رمز عبور جدید</label>

@@ -8,11 +8,10 @@
 
 -----------------------------------------------------------------------------------
 
-        01. password show hide
-        02. Background Image js
-        03. sidebar filter
-        04. Language js
-        05. Translate js
+        01. Background Image js
+        02. sidebar filter
+        03. Language js
+        04. Translate js
 
  --------------------------------------------------------------------------------- */
 
@@ -49,29 +48,6 @@
       }
     });
   }
-
-  /*----------------------------------------
-     password show hide
-     ----------------------------------------*/
-  $(".show-hide").show();
-  $(".show-hide span").addClass("show");
-
-  $(".show-hide span").click(function () {
-    if ($(this).hasClass("show")) {
-      $('input[name="login[password]"]').attr("type", "text");
-      $(this).removeClass("show");
-    } else {
-      $('input[name="login[password]"]').attr("type", "password");
-      $(this).addClass("show");
-    }
-  });
-  $('form button[type="submit"]').on("click", function () {
-    $(".show-hide span").addClass("show");
-    $(".show-hide")
-      .parent()
-      .find('input[name="login[password]"]')
-      .attr("type", "password");
-  });
 
   /*=====================
       02. Background Image js

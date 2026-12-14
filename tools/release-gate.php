@@ -218,6 +218,17 @@ foreach ($staticTests as $test) {
     $run($test);
 }
 
+echo "[PHASE] Desktop package source integrity\n";
+$nodeTest = $root . '/tests/Security/electron_build_allowlist.cjs';
+$nodeBinary = trim((string) getenv('NODE_BINARY')) ?: 'node';
+if (!is_file($nodeTest)) {
+    $failed[] = 'tests/Security/electron_build_allowlist.cjs (missing)';
+} else {
+    echo "[RUN] tests/Security/electron_build_allowlist.cjs\n";
+    passthru(escapeshellarg($nodeBinary) . ' ' . escapeshellarg($nodeTest), $nodeCode);
+    if ($nodeCode !== 0) $failed[] = 'tests/Security/electron_build_allowlist.cjs (exit ' . $nodeCode . ')';
+}
+
 if ($staticOnly) {
     if ($failed) {
         fwrite(STDERR, "RELEASE_GATE_FAILED\n" . implode("\n", $failed) . "\n");

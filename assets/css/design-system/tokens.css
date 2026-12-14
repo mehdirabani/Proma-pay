@@ -45,6 +45,7 @@
   --pp-header: 72px;
   --pp-control: 48px;
   --pp-control-small: 44px;
+  --pp-control-touch: 44px;
   --pp-text-body: 14px;
   --pp-text-label: 13px;
   --pp-text-title: 24px;
@@ -292,5 +293,35 @@ body.dark-only,
   }
   :where(.form-group, .form-field) {
     margin-block-end: 16px;
+  }
+}
+
+/* Shared keyboard, validation and touch behavior for core and plugin forms. */
+:where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+  outline: 3px solid var(--pp-primary-600, #5b2fe8);
+  outline-offset: 3px;
+}
+
+:where(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--pp-danger, #ef4444) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pp-danger, #ef4444) 14%, transparent);
+}
+
+:where(button, input[type="button"], input[type="submit"], .btn):disabled,
+:where(button, input[type="button"], input[type="submit"], .btn)[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: .62;
+}
+
+:where(.btn:not(.btn-sm), button:not(.icon-btn), input[type="button"], input[type="submit"]) {
+  min-height: var(--pp-control-touch, 44px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(*, *::before, *::after) {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
   }
 }

@@ -217,6 +217,8 @@ if (!isset($tabs[$activeTab])) {
       <label class="proma-feature-toggle"><span>فعال‌بودن حد مبلغ</span><input type="checkbox" name="legal_overdue_amount_enabled" value="1"<?= checked($settings['legal_overdue_amount_enabled'] ?? '0', '1') ?>></label>
       <label>مهلت پیشنهادی اخطار داخلی (روز)<input name="legal_warning_before_days" value="<?= e(to_persian_digits($settings['legal_warning_before_days'] ?? '0')) ?>" inputmode="numeric"></label>
       <label class="proma-feature-toggle"><span>ایجاد مستقل پرونده توسط واحد حقوقی</span><input type="checkbox" name="legal_allow_self_initiation" value="1"<?= checked($settings['legal_allow_self_initiation'] ?? '1', '1') ?>></label>
+      <label class="proma-feature-toggle"><span>اجازهٔ ثبت درخواست ارجاع حقوقی برای اپراتورها</span><input type="checkbox" name="legal_operator_referral_enabled" value="1"<?= checked($settings['legal_operator_referral_enabled'] ?? '0', '1') ?>></label>
+      <div class="full notice warning">این مجوز به‌صورت پیش‌فرض خاموش است. با فعال‌سازی، اپراتور فقط برای قرارداد تخصیص‌یافته و واجد شرایط درخواست ثبت می‌کند؛ پرونده پس از تأیید مدیر ایجاد می‌شود. انتخاب وکیل و مشاهده جزئیات حقوقی همچنان در اختیار نقش‌های مجاز باقی می‌ماند.</div>
       <label class="full">متن تأیید جریمه حقوقی در قرارداد<textarea name="contract_legal_penalty_clause" rows="4"><?= e($settings['contract_legal_penalty_clause'] ?? '') ?></textarea></label>
       <div class="full notice info">قالب‌های حقوقی فقط پیش‌نویس داخلی تولید می‌کنند. متغیرهای قابل استفاده: <code>{{company_name}}</code>، <code>{{customer_name}}</code>، <code>{{customer_mobile}}</code>، <code>{{contract_number}}</code>، <code>{{overdue_amount}}</code>، <code>{{deadline_date}}</code> و <code>{{legal_notes}}</code>.</div>
       <label class="full">قالب پیش‌فرض اخطار قراردادی داخلی<textarea name="legal_contractual_warning_template" rows="7"><?= e($settings['legal_contractual_warning_template'] ?? Settings::defaults()['legal_contractual_warning_template']) ?></textarea></label>
@@ -617,6 +619,8 @@ if (!isset($tabs[$activeTab])) {
     <div class="card-header"><h2>امنیت</h2></div>
     <div class="card-body">
       <p class="text-muted mt-0">نشست‌ها با کوکی امن، بررسی نقش و محافظت ضد جعل درخواست کنترل می‌شوند. بکاپ و بازیابی فقط برای مدیر فعال است.</p>
+      <label class="proma-feature-toggle"><span>اجباری‌کردن احراز هویت دومرحله‌ای برای کارکنان</span><input type="checkbox" name="staff_mfa_required" value="1"<?= checked($settings['staff_mfa_required'] ?? '0', '1') ?>></label>
+      <div class="notice info">کارکنان می‌توانند MFA را از پروفایل خود فعال کنند. برای اجباری‌کردن آن، ابتدا متغیر محیطی PROMA_MFA_ENCRYPTION_KEY را با یک کلید تصادفی حداقل ۳۲ نویسه‌ای روی سرور تنظیم و نگهداری کنید؛ کلید را در دیتابیس یا کد قرار ندهید. هنگام فعال‌سازی اجباری، حساب‌های کارکنان بدون MFA در نخستین ورود راه‌اندازی آن را انجام می‌دهند.</div>
       <button class="btn" type="submit">ذخیره تنظیمات</button>
     </div>
   </section>

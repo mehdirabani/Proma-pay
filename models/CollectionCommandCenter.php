@@ -788,7 +788,7 @@ final class CollectionCommandCenter
         }
     }
 
-    public static function timeline(int $contractId, int $page = 1): array
+    public static function timeline(int $contractId, int $page = 1, bool $includeLegalDetails = true): array
     {
         $contract = Model::fetch('SELECT c.*, u.full_name AS customer_name, u.mobile, u.secondary_phone FROM contracts c JOIN users u ON u.id = c.customer_id WHERE c.id = ?', [$contractId]);
         if (!$contract) throw new InvalidArgumentException('قرارداد پیدا نشد.', 404);
@@ -799,12 +799,14 @@ final class CollectionCommandCenter
             "SELECT CONCAT(i.due_date,' 00:00:00') AS at,i.id,'installment_due' AS kind,CONCAT('سررسید قسط ',i.installment_number) AS title,CONCAT('ماندهٔ ثبت‌شده: ',FORMAT(GREATEST(0,COALESCE(i.base_amount,0)-COALESCE(i.paid_amount,0)),0),' تومان') AS detail,CONCAT('contracts/show/',i.contract_id) AS url,i.status AS status FROM installments i WHERE i.contract_id=?",
             "SELECT COALESCE(p.paid_at,CONCAT(COALESCE(p.payment_date,DATE(p.created_at)),' 00:00:00')) AS at,p.id,'payment' AS kind,IF(p.status='corrected','اصلاح پرداخت','پرداخت') AS title,CONCAT(FORMAT(COALESCE(p.amount,0),0),' تومان — ',COALESCE(p.payment_type,'installment')) AS detail,'payments' AS url,p.status AS status FROM payments p WHERE p.contract_id=?",
             "SELECT oc.created_at AS at,oc.id,'operator_call' AS kind,CONCAT('پیگیری: ',oc.call_result) AS title,CONCAT(COALESCE(oc.notes,''),IF(oc.promise_payment_date IS NOT NULL,CONCAT(' | وعده: ',oc.promise_payment_date),''),IF(oc.result_code IS NULL,' | Legacy / طبقه‌بندی‌نشده','')) AS detail,'overdue' AS url,COALESCE(oc.result_code,'legacy_unclassified') AS status FROM operator_calls oc WHERE oc.contract_id=?",
-            "SELECT COALESCE(lc.legal_referred_at,lc.updated_at) AS at,lc.id,'legal_stage' AS kind,CONCAT('پرونده حقوقی: ',lc.stage) AS title,CONCAT('وضعیت: ',lc.status,IF(lc.complaint_number IS NOT NULL,CONCAT(' | شماره پرونده: ',lc.complaint_number),'')) AS detail,CONCAT('legal/show/',lc.id) AS url,lc.status AS status FROM legal_cases lc WHERE lc.contract_id=?",
-            "SELECT CONCAT(l.action_date,' ',COALESCE(l.action_time,'00:00:00')) AS at,l.id,'legal_action' AS kind,l.action_title AS title,CONCAT(COALESCE(l.description,''),IF(COALESCE(l.cost_amount,0)>0,CONCAT(' | هزینهٔ ثبت‌شده: ',FORMAT(l.cost_amount,0),' تومان'),'')) AS detail,NULL AS url,'logged' AS status FROM legal_case_logs l WHERE l.contract_id=?",
             "SELECT t.created_at AS at,t.id,'collection_task' AS kind,CONCAT('اقدام وصول: ',COALESCE(t.action_type,t.stage)) AS title,CONCAT('وضعیت: ',t.status,IF(t.due_at IS NOT NULL,CONCAT(' | موعد: ',t.due_at),''),IF(t.completion_note IS NOT NULL,CONCAT(' | ',t.completion_note),'')) AS detail,CONCAT('collections/timeline/',t.contract_id) AS url,t.status AS status FROM collection_tasks t WHERE t.contract_id=?",
             "SELECT a.created_at AS at,a.id,'collection_audit' AS kind,CONCAT('رویداد وصول: ',a.event_action) AS title,COALESCE(a.description,CONCAT(COALESCE(a.old_values,''),' → ',COALESCE(a.new_values,''))) AS detail,NULL AS url,a.event_result AS status FROM audit_logs a WHERE a.contract_id=? AND a.event_type IN ('collection','collection_task','collection_assignment','collection_promise')",
         ];
-        if (SchemaGuard::tableExists('financial_ledger_events') && SchemaGuard::tableExists('financial_ledger_lines')) {
+        if ($includeLegalDetails) {
+            $sources[] = "SELECT COALESCE(lc.legal_referred_at,lc.updated_at) AS at,lc.id,'legal_stage' AS kind,CONCAT('پرونده حقوقی: ',lc.stage) AS title,CONCAT('وضعیت: ',lc.status,IF(lc.complaint_number IS NOT NULL,CONCAT(' | شماره پرونده: ',lc.complaint_number),'')) AS detail,CONCAT('legal/show/',lc.id) AS url,lc.status AS status FROM legal_cases lc WHERE lc.contract_id=?";
+            $sources[] = "SELECT CONCAT(l.action_date,' ',COALESCE(l.action_time,'00:00:00')) AS at,l.id,'legal_action' AS kind,l.action_title AS title,CONCAT(COALESCE(l.description,''),IF(COALESCE(l.cost_amount,0)>0,CONCAT(' | هزینهٔ ثبت‌شده: ',FORMAT(l.cost_amount,0),' تومان'),'')) AS detail,NULL AS url,'logged' AS status FROM legal_case_logs l WHERE l.contract_id=?";
+        }
+        if ($includeLegalDetails && SchemaGuard::tableExists('financial_ledger_events') && SchemaGuard::tableExists('financial_ledger_lines')) {
             $sources[] = "SELECT e.effective_at AS at,l.id,'ledger' AS kind,CONCAT('دفترکل: ',e.event_type,' / ',l.component) AS title,CONCAT(l.delta_toman,' تومان — ',COALESCE(l.description,e.description,'')) AS detail,NULL AS url,'posted' AS status FROM financial_ledger_events e JOIN financial_ledger_lines l ON l.event_id=e.id WHERE e.contract_id=?";
         }
         $union = implode(' UNION ALL ', $sources);
@@ -819,7 +821,13 @@ final class CollectionCommandCenter
             $promise['eligible_paid_toman'] = (int) ($paid[(int) $promise['id']] ?? 0);
             $promise['derived_status'] = self::derivePromiseStatus($promise, $promise['eligible_paid_toman'], date('Y-m-d'));
         }
-        return ['contract' => $contract, 'items' => $items, 'page' => ['page' => $page, 'per_page' => $pageSize, 'total' => $total, 'pages' => max(1, (int) ceil($total / $pageSize))], 'financial_summary' => FinancialDebtEngine::summarize($contractId), 'active_promise' => $promise];
+        $financialSummary = FinancialDebtEngine::summarize($contractId);
+        if (!$includeLegalDetails) {
+            $financialSummary = array_intersect_key($financialSummary, array_flip([
+                'final_collectable_amount', 'unpaid_installments_total', 'late_penalty_total', 'calculation_status',
+            ]));
+        }
+        return ['contract' => $contract, 'items' => $items, 'page' => ['page' => $page, 'per_page' => $pageSize, 'total' => $total, 'pages' => max(1, (int) ceil($total / $pageSize))], 'financial_summary' => $financialSummary, 'active_promise' => $promise];
     }
 
     private static function countOverdue(int $days, ?int $operatorId): int

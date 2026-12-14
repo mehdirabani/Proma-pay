@@ -15,6 +15,7 @@ $publicHomeRoute = 'auth/login';
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <title><?= e($title ?? $systemName) ?></title>
   <link rel="manifest" href="<?= e(url('manifest')) ?>">
   <link rel="icon" href="<?= e($faviconPath ? asset_url($faviconPath) : template_asset_url('images/favicon.png')) ?>">
@@ -30,6 +31,7 @@ $publicHomeRoute = 'auth/login';
    <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/forms.css')) ?>">
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/layout.css')) ?>">
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/responsive.css')) ?>">
+  <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/accessibility.css')) ?>">
 </head>
 <body class="proma-public-body">
   <header class="proma-public-header">

@@ -3,11 +3,11 @@
 /** Single source for only approved, chargeable, outstanding legal costs. */
 final class ContractLegalCostSummaryService
 {
-    public static function forContract(int $contractId): array
+    public static function forContract(int $contractId, ?int $legalCaseId = null): array
     {
         if (!LegalCaseCostService::tableAvailable()) {
-            $legacy = normalize_money(LegalCaseLog::costTotalForContract($contractId))
-                + normalize_money(LegalCase::expenseTotalForContract($contractId));
+            $legacy = normalize_money(LegalCaseLog::costTotalForContract($contractId, $legalCaseId))
+                + normalize_money(LegalCase::expenseTotalForContract($contractId, $legalCaseId));
             return [
                 'total_legal_costs' => $legacy,
                 'approved_legal_costs' => $legacy,
@@ -23,6 +23,12 @@ final class ContractLegalCostSummaryService
                 'calculation_status' => 'legacy_import_required',
             ];
         }
+        $where = 'contract_id = ?';
+        $params = [$contractId];
+        if ($legalCaseId !== null) {
+            $where .= ' AND legal_case_id = ?';
+            $params[] = $legalCaseId;
+        }
         $row = Model::fetch(
             "SELECT
                 COALESCE(SUM(amount_toman), 0) AS total_legal_costs,
@@ -34,17 +40,33 @@ final class ContractLegalCostSummaryService
                     THEN GREATEST(0, amount_toman - COALESCE(paid_amount_toman, 0)) ELSE 0 END), 0) AS outstanding_chargeable_legal_costs,
                 COALESCE(SUM(CASE WHEN payment_status = 'reimbursed' THEN amount_toman ELSE 0 END), 0) AS reimbursed_legal_costs,
                 COALESCE(SUM(CASE WHEN approval_status = 'reversed' OR reversed_at IS NOT NULL THEN amount_toman ELSE 0 END), 0) AS reversed_legal_costs
-             FROM legal_case_costs WHERE contract_id = ?",
-            [$contractId]
+             FROM legal_case_costs WHERE {$where}",
+            $params
         ) ?: [];
         // Keep this compatible with MariaDB versions commonly found on shared hosting.
         $companyPaid = 0;
         if (LegalCaseCostService::disbursementTableAvailable()) {
-            $disbursement = Model::fetch('SELECT COALESCE(SUM(amount_toman), 0) AS total FROM legal_cost_disbursements WHERE contract_id = ?', [$contractId]);
+            if ($legalCaseId !== null) {
+                $disbursement = Model::fetch(
+                    'SELECT COALESCE(SUM(d.amount_toman), 0) AS total
+                     FROM legal_cost_disbursements d
+                     JOIN legal_case_costs c ON c.id = d.legal_case_cost_id
+                     WHERE c.contract_id = ? AND c.legal_case_id = ?',
+                    [$contractId, $legalCaseId]
+                );
+            } else {
+                $disbursement = Model::fetch('SELECT COALESCE(SUM(amount_toman), 0) AS total FROM legal_cost_disbursements WHERE contract_id = ?', [$contractId]);
+            }
             $companyPaid = normalize_money($disbursement['total'] ?? 0);
         }
-        $case = Model::fetch('SELECT status FROM legal_cases WHERE contract_id = ? ORDER BY id DESC LIMIT 1', [$contractId]);
-        $caseCount = Model::fetch('SELECT COUNT(*) AS total FROM legal_cases WHERE contract_id = ?', [$contractId]);
+        $caseWhere = 'contract_id = ?';
+        $caseParams = [$contractId];
+        if ($legalCaseId !== null) {
+            $caseWhere .= ' AND id = ?';
+            $caseParams[] = $legalCaseId;
+        }
+        $case = Model::fetch('SELECT status FROM legal_cases WHERE ' . $caseWhere . ' ORDER BY id DESC LIMIT 1', $caseParams);
+        $caseCount = Model::fetch('SELECT COUNT(*) AS total FROM legal_cases WHERE ' . $caseWhere, $caseParams);
         return [
             'total_legal_costs' => normalize_money($row['total_legal_costs'] ?? 0),
             'approved_legal_costs' => normalize_money($row['approved_legal_costs'] ?? 0),

@@ -1,5 +1,6 @@
 <?php
 $lastDueDate = '';
+$isOperator = Auth::role() === 'operator';
 foreach ($installments as $item) {
     if (!empty($item['due_date']) && $item['due_date'] > $lastDueDate) {
         $lastDueDate = $item['due_date'];
@@ -27,14 +28,14 @@ foreach ($installments as $item) {
       <div class="meta-grid">
         <div><span>شماره قرارداد</span><strong><?= e($contract['contract_number']) ?></strong></div>
         <div><span>مشتری</span><strong><?= e($contract['customer_name']) ?></strong></div>
-        <div><span>کد ملی</span><strong><?= to_persian_digits($contract['national_id']) ?></strong></div>
+        <?php if (!$isOperator): ?><div><span>کد ملی</span><strong><?= to_persian_digits($contract['national_id']) ?></strong></div><?php endif; ?>
         <div><span>موبایل</span><strong><?= to_persian_digits($contract['mobile']) ?></strong></div>
         <div><span>تاریخ قرارداد</span><strong><?= e(jdate($contract['start_date'])) ?></strong></div>
         <div><span>اولین سررسید</span><strong><?= e(jdate($contract['first_due_date'])) ?></strong></div>
         <div><span>تعداد اقساط</span><strong><?= to_persian_digits(count($installments)) ?></strong></div>
         <div><span>آخرین سررسید</span><strong><?= $lastDueDate ? e(jdate($lastDueDate)) : '-' ?></strong></div>
       </div>
-      <?php if ($guarantors): ?><p><strong>ضامنان:</strong> <?= e(implode('، ', array_column($guarantors, 'full_name'))) ?></p><?php endif; ?>
+      <?php if (!$isOperator && $guarantors): ?><p><strong>ضامنان:</strong> <?= e(implode('، ', array_column($guarantors, 'full_name'))) ?></p><?php endif; ?>
     </section>
 
     <section class="coupon-grid" aria-label="برگه‌های اقساط">
@@ -43,7 +44,7 @@ foreach ($installments as $item) {
           <header class="coupon-header"><div><small>قرارداد</small><strong><?= e($contract['contract_number']) ?></strong></div><div class="coupon-number">قسط <?= to_persian_digits($item['installment_number']) ?></div></header>
           <div class="coupon-body">
             <div><small>نام مشتری</small><strong><?= e($contract['customer_name']) ?></strong></div>
-            <div><small>کد ملی</small><strong><?= to_persian_digits($contract['national_id']) ?></strong></div>
+            <?php if (!$isOperator): ?><div><small>کد ملی</small><strong><?= to_persian_digits($contract['national_id']) ?></strong></div><?php endif; ?>
             <div><small>تاریخ سررسید</small><strong><?= e(jdate($item['due_date'])) ?></strong></div>
             <div><small>مبلغ قسط</small><strong><?= money_toman($item['base_amount']) ?></strong></div>
             <div><small>وضعیت</small><strong><?= e(status_label($item['status'])) ?></strong></div>

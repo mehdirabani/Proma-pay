@@ -27,6 +27,7 @@ $pageUrl = function ($page) use ($legalQueueRoute) {
         <a class="<?= $legalQueue === 'main' ? 'active' : '' ?>" href="<?= e(url('legal')) ?>">پرونده‌های حقوقی</a>
         <a class="<?= $legalQueue === 'referred' ? 'active' : '' ?>" href="<?= e(url('legal/referred')) ?>">پرونده‌های ارجاع‌شده</a>
         <a href="<?= e(url('legal/eligible')) ?>">واجد شرایط بررسی حقوقی</a>
+        <?php if (Auth::role() === 'admin'): ?><a href="<?= e(url('legal/referralRequests')) ?>">درخواست‌های اپراتورها<?= !empty($pendingReferralCount) ? ' (' . to_persian_digits($pendingReferralCount) . ')' : '' ?></a><?php endif; ?>
       </nav>
       <div class="proma-legal-summary" aria-label="خلاصه پرونده‌های حقوقی">
         <article class="is-open"><span>پرونده‌های باز</span><strong><?= to_persian_digits($legalSummary['open_count'] ?? 0) ?></strong></article>
@@ -56,7 +57,7 @@ $pageUrl = function ($page) use ($legalQueueRoute) {
         <table>
           <thead><tr><th scope="col">قرارداد</th><th scope="col">مشتری</th><th scope="col">وکیل</th><th scope="col">مرحله</th><th scope="col">شماره شکایت</th><th scope="col">هزینه</th><th scope="col">وضعیت</th><th scope="col">عملیات</th></tr></thead>
           <tbody>
-          <?php foreach ($cases as $case): ?>
+          <?php foreach ($cases as $case): $caseWritable = LegalCase::canMutate($case, Auth::user()); ?>
             <tr>
               <td><?= e($case['contract_number']) ?></td>
               <td><?= e($case['customer_name']) ?><br><span class="badge muted"><?= to_persian_digits($case['mobile']) ?></span></td>
@@ -67,8 +68,8 @@ $pageUrl = function ($page) use ($legalQueueRoute) {
               <td><span class="badge <?= e(badge_class($case['status'])) ?>"><?= e(status_label($case['status'])) ?></span></td>
               <td class="actions proma-legal-row-actions">
                 <a class="btn small info icon-only" href="<?= e(url('legal/show/' . (int) $case['id'])) ?>" title="جزئیات و تاریخچه" aria-label="جزئیات و تاریخچه"><i data-feather="eye"></i></a>
-                <button class="btn small icon-only" type="button" data-open-modal="legal-quick-update-<?= (int) $case['id'] ?>" title="اقدام سریع" aria-label="اقدام سریع"><i data-feather="activity"></i></button>
-                <?php if (!$isLawyer): ?>
+                <?php if ($caseWritable): ?><button class="btn small icon-only" type="button" data-open-modal="legal-quick-update-<?= (int) $case['id'] ?>" title="اقدام سریع" aria-label="اقدام سریع"><i data-feather="activity"></i></button><?php endif; ?>
+                <?php if (!$isLawyer && $caseWritable): ?>
                   <button class="btn small secondary icon-only" type="button" data-open-modal="legal-case-<?= (int) $case['id'] ?>" title="ویرایش پرونده" aria-label="ویرایش پرونده"><i data-feather="edit-3"></i></button>
                   <button class="btn small danger icon-only" type="button" data-open-modal="delete-legal-case-<?= (int) $case['id'] ?>" title="حذف پرونده" aria-label="حذف پرونده"><i data-feather="trash-2"></i></button>
                 <?php endif; ?>
@@ -84,7 +85,8 @@ $pageUrl = function ($page) use ($legalQueueRoute) {
   </div>
 </div>
 
-<?php foreach ($cases as $case): ?>
+<?php foreach ($cases as $case): $caseWritable = LegalCase::canMutate($case, Auth::user()); ?>
+  <?php if ($caseWritable): ?>
   <div class="modal" id="legal-quick-update-<?= (int) $case['id'] ?>">
     <div class="modal-content proma-modal-lg">
       <div class="modal-header"><h3>اقدام سریع پرونده <?= e($case['contract_number']) ?></h3><button class="icon-btn" type="button" data-close-modal>×</button></div>
@@ -149,6 +151,7 @@ $pageUrl = function ($page) use ($legalQueueRoute) {
       <div class="modal-footer"><button class="btn secondary" type="button" data-close-modal>بستن</button></div>
     </div>
   </div>
+  <?php endif; ?>
 
   <div class="modal" id="legal-details-<?= (int) $case['id'] ?>">
     <div class="modal-content">
@@ -182,7 +185,7 @@ $pageUrl = function ($page) use ($legalQueueRoute) {
     </div>
   </div>
 
-  <?php if (!$isLawyer): ?><div class="modal" id="legal-case-<?= (int) $case['id'] ?>">
+  <?php if (!$isLawyer && $caseWritable): ?><div class="modal" id="legal-case-<?= (int) $case['id'] ?>">
     <div class="modal-content proma-modal-lg">
       <div class="modal-header"><h3>به‌روزرسانی پرونده</h3><button class="icon-btn" type="button" data-close-modal>×</button></div>
       <form method="post" action="<?= e(url('legal/update/' . $case['id'])) ?>">

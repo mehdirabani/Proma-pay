@@ -43,6 +43,14 @@ class Chat extends Model
         if ($user['role'] === 'customer') {
             return array_merge($contacts, self::customerUnits((int) $userId));
         }
+        if ($user['role'] === 'operator') {
+            return array_merge(
+                $contacts,
+                $botContact ? [$botContact] : [],
+                self::operatorAssignedCustomers((int) $userId),
+                self::operatorExistingStaffContacts((int) $userId)
+            );
+        }
         return array_merge($contacts, self::fetchAll(
             "SELECT u.id, u.full_name, u.role,
              NULL AS kind, NULL AS slug, NULL AS target_unit,
@@ -119,10 +127,77 @@ class Chat extends Model
         if (self::isBotUser((int) $senderId) || self::isBotUser((int) $receiverId)) {
             return true;
         }
+        if (($sender['role'] ?? '') === 'operator') {
+            if (($receiver['role'] ?? '') === 'customer') {
+                return self::operatorHasAssignedCustomer((int) $senderId, (int) $receiverId);
+            }
+            return self::hasDirectConversation((int) $senderId, (int) $receiverId);
+        }
+        if (($receiver['role'] ?? '') === 'operator' && ($sender['role'] ?? '') === 'customer') {
+            // Operators may start a conversation with an assigned customer.
+            // A customer may reply only after that conversation exists; this
+            // keeps the unit-based customer initiation policy intact.
+            return self::hasDirectConversation((int) $senderId, (int) $receiverId)
+                && self::operatorHasAssignedCustomer((int) $receiverId, (int) $senderId);
+        }
         if ($sender['role'] === 'customer') {
             return in_array((int) $receiverId, self::customerUnitReceiverIds(), true);
         }
         return !($sender['role'] === 'customer' && $receiver['role'] === 'customer');
+    }
+
+    private static function operatorAssignedCustomers(int $operatorId): array
+    {
+        return self::fetchAll(
+            "SELECT u.id, u.full_name, u.role, u.department, NULL AS kind, NULL AS slug, NULL AS target_unit,
+                    (SELECT COUNT(*) FROM messages m WHERE m.sender_id = u.id AND m.receiver_id = ? AND m.is_read = 0) AS unread_count
+             FROM users u
+             JOIN contracts c ON c.customer_id = u.id
+             WHERE c.assigned_operator_id = ? AND c.status != 'cancelled'
+               AND u.role = 'customer' AND u.status = 'active' AND u.archived_at IS NULL
+             GROUP BY u.id, u.full_name, u.role, u.department
+             ORDER BY u.full_name",
+            [$operatorId, $operatorId]
+        );
+    }
+
+    private static function operatorExistingStaffContacts(int $operatorId): array
+    {
+        return self::fetchAll(
+            "SELECT u.id, u.full_name, u.role, u.department, NULL AS kind, NULL AS slug, NULL AS target_unit,
+                    (SELECT COUNT(*) FROM messages m WHERE m.sender_id = u.id AND m.receiver_id = ? AND m.is_read = 0) AS unread_count
+             FROM users u
+             WHERE u.id != ? AND u.role != 'customer' AND u.status = 'active'
+               AND (u.username IS NULL OR u.username != ?)
+               AND EXISTS (
+                   SELECT 1 FROM messages m
+                   WHERE (m.sender_id = u.id AND m.receiver_id = ?)
+                      OR (m.sender_id = ? AND m.receiver_id = u.id)
+               )
+             ORDER BY u.role, u.full_name",
+            [$operatorId, $operatorId, self::BOT_USERNAME, $operatorId, $operatorId]
+        );
+    }
+
+    private static function operatorHasAssignedCustomer(int $operatorId, int $customerId): bool
+    {
+        return (bool) self::fetch(
+            "SELECT c.id FROM contracts c
+             JOIN users u ON u.id = c.customer_id AND u.role = 'customer' AND u.status = 'active' AND u.archived_at IS NULL
+             WHERE c.assigned_operator_id = ? AND c.customer_id = ? AND c.status != 'cancelled'
+             LIMIT 1",
+            [$operatorId, $customerId]
+        );
+    }
+
+    private static function hasDirectConversation(int $firstUserId, int $secondUserId): bool
+    {
+        return (bool) self::fetch(
+            'SELECT id FROM messages
+             WHERE (sender_id = ? AND receiver_id = ?) OR (sender_id = ? AND receiver_id = ?)
+             LIMIT 1',
+            [$firstUserId, $secondUserId, $secondUserId, $firstUserId]
+        );
     }
 
     public static function customerUnits($userId = null)

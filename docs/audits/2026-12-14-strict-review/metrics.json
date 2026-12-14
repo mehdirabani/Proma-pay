@@ -1,0 +1,238 @@
+{
+  "github": {
+    "counts": {
+      "text": 3584,
+      "bytes": 158600214,
+      "ext:": 19,
+      "ext:.ini": 1,
+      "ext:.md": 612,
+      "ext:.txt": 16,
+      "ext:.css": 125,
+      "binary": 723,
+      "ext:.woff": 15,
+      "ext:.woff2": 9,
+      "ext:.png": 428,
+      "ext:.js": 594,
+      "ext:.php": 773,
+      "ext:.sql": 89,
+      "ext:.json": 341,
+      "ext:.ogg": 1,
+      "ext:.map": 46,
+      "ext:.gif": 48,
+      "ext:.eot": 7,
+      "ext:.svg": 630,
+      "ext:.ttf": 7,
+      "ext:.otf": 1,
+      "ext:.jpg": 205,
+      "ext:.html": 14,
+      "ext:.pdf": 1,
+      "ext:.pug": 208,
+      "ext:.scss": 106,
+      "ext:.mp4": 1,
+      "ext:.example": 1,
+      "ext:.lock": 1,
+      "ext:.xml": 2,
+      "ext:.ico": 1,
+      "ext:.yaml": 2,
+      "ext:.cjs": 3
+    },
+    "largest_code": [
+      [
+        7992,
+        "assets/css/app.css"
+      ],
+      [
+        3728,
+        "assets/js/app.js"
+      ],
+      [
+        2298,
+        "plugins/PromaRepair/assets/js/qrcode-generator.js"
+      ],
+      [
+        1578,
+        "helpers/BackupService.php"
+      ],
+      [
+        1439,
+        "core/PluginManager.php"
+      ],
+      [
+        1401,
+        "models/Contract.php"
+      ],
+      [
+        1256,
+        "controllers/ContractsController.php"
+      ],
+      [
+        1207,
+        "install.php"
+      ],
+      [
+        1071,
+        "assets/css/components/forms.css"
+      ],
+      [
+        1070,
+        "plugins/PromaRepair/src/Controllers/RepairController.php"
+      ],
+      [
+        1066,
+        "assets/css/components/role-redesign.css"
+      ],
+      [
+        1057,
+        "models/User.php"
+      ],
+      [
+        1053,
+        "helpers/ScriptUpdateService.php"
+      ],
+      [
+        1035,
+        "assets/css/components/v2-system.css"
+      ],
+      [
+        981,
+        "models/Payment.php"
+      ],
+      [
+        975,
+        "plugins/PromaRepair/src/Repositories/RepairRepository.php"
+      ],
+      [
+        925,
+        "views/contracts/show.php"
+      ],
+      [
+        862,
+        "models/ContractDocument.php"
+      ],
+      [
+        850,
+        "assets/css/components/panels.css"
+      ],
+      [
+        840,
+        "views/settings/index.php"
+      ]
+    ]
+  },
+  "local": {
+    "counts": {
+      "text": 3583,
+      "bytes": 159168454,
+      "ext:": 2,
+      "ext:.ini": 1,
+      "ext:.md": 654,
+      "ext:.txt": 20,
+      "ext:.php": 727,
+      "ext:.css": 131,
+      "binary": 723,
+      "ext:.woff": 15,
+      "ext:.woff2": 9,
+      "ext:.png": 428,
+      "ext:.js": 596,
+      "ext:.sql": 104,
+      "ext:.json": 339,
+      "ext:.ogg": 1,
+      "ext:.map": 46,
+      "ext:.gif": 48,
+      "ext:.eot": 7,
+      "ext:.svg": 630,
+      "ext:.ttf": 7,
+      "ext:.otf": 1,
+      "ext:.jpg": 205,
+      "ext:.html": 14,
+      "ext:.pdf": 1,
+      "ext:.pug": 208,
+      "ext:.scss": 106,
+      "ext:.mp4": 1,
+      "ext:.yaml": 2,
+      "ext:.cjs": 3
+    },
+    "largest_code": [
+      [
+        6997,
+        "assets/css/app.css"
+      ],
+      [
+        4006,
+        "assets/js/app.js"
+      ],
+      [
+        2298,
+        "plugins/PromaRepair/assets/js/qrcode-generator.js"
+      ],
+      [
+        1642,
+        "models/Contract.php"
+      ],
+      [
+        1578,
+        "helpers/BackupService.php"
+      ],
+      [
+        1568,
+        "core/PluginManager.php"
+      ],
+      [
+        1488,
+        "controllers/ContractsController.php"
+      ],
+      [
+        1319,
+        "models/User.php"
+      ],
+      [
+        1318,
+        "helpers/ScriptUpdateService.php"
+      ],
+      [
+        1256,
+        "models/MerchantSettlementRepository.php"
+      ],
+      [
+        1201,
+        "install.php"
+      ],
+      [
+        1077,
+        "assets/css/components/role-redesign.css"
+      ],
+      [
+        1077,
+        "assets/css/components/forms.css"
+      ],
+      [
+        1070,
+        "plugins/PromaRepair/src/Controllers/RepairController.php"
+      ],
+      [
+        1035,
+        "assets/css/components/v2-system.css"
+      ],
+      [
+        981,
+        "models/Payment.php"
+      ],
+      [
+        975,
+        "plugins/PromaRepair/src/Repositories/RepairRepository.php"
+      ],
+      [
+        939,
+        "models/ContractDocument.php"
+      ],
+      [
+        913,
+        "views/contracts/show.php"
+      ],
+      [
+        884,
+        "models/CollectionCommandCenter.php"
+      ]
+    ]
+  }
+}

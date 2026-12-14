@@ -12,18 +12,27 @@ class AuthController extends Controller
             $identifier = $_POST['identifier'] ?? '';
             $ipAddress = $_SERVER['REMOTE_ADDR'] ?? '';
             $throttle = LoginThrottle::inspect($identifier, $ipAddress);
+            if (empty($throttle['available'])) {
+                ErrorHandler::respond(503, 'ورود موقتاً در دسترس نیست. چند دقیقه دیگر دوباره تلاش کنید.');
+            }
             if (!empty($throttle['blocked'])) {
                 LoginThrottle::progressiveDelay($throttle['failures'] ?? 0);
                 ErrorHandler::respond(429, 'اطلاعات ورود صحیح نیست یا امکان ورود موقتاً محدود شده است.', [], ['Retry-After' => (string) (LoginThrottle::LOCK_MINUTES * 60)]);
             }
             if (Auth::unifiedLogin($identifier, $_POST['password'] ?? '')) {
                 LoginThrottle::clearSuccessful($identifier, $ipAddress);
+                if (Auth::mfaPending()) {
+                    redirect('auth/mfa');
+                }
                 if (Auth::role() === 'operator') {
                     redirect('overdue');
                 }
                 redirect('dashboard');
             }
             $throttle = LoginThrottle::recordFailure($identifier, $ipAddress);
+            if (empty($throttle['available'])) {
+                ErrorHandler::respond(503, 'ورود موقتاً در دسترس نیست. چند دقیقه دیگر دوباره تلاش کنید.');
+            }
             LoginThrottle::progressiveDelay($throttle['failures'] ?? 1);
             if (!empty($throttle['blocked'])) {
                 ErrorHandler::respond(429, 'اطلاعات ورود صحیح نیست یا امکان ورود موقتاً محدود شده است.', [], ['Retry-After' => (string) (LoginThrottle::LOCK_MINUTES * 60)]);
@@ -32,6 +41,79 @@ class AuthController extends Controller
             redirect('auth/login');
         }
         $this->render('auth/login', ['title' => 'ورود به سامانه'], 'auth');
+    }
+
+    public function mfa()
+    {
+        if (Auth::check()) redirect('dashboard');
+        $pending = Auth::mfaPending();
+        if (!$pending) {
+            set_flash('error', 'مهلت تأیید دومرحله‌ای تمام شده است. دوباره وارد شوید.');
+            redirect('auth/login');
+        }
+        $user = User::find((int) $pending['user_id']);
+        if (!$user || ($user['role'] ?? '') === 'customer' || ($user['status'] ?? '') !== 'active'
+            || !empty($user['archived_at']) || !PluginManager::roleCanLogin($user['role'] ?? '', $user)) {
+            Auth::logout();
+            redirect('auth/login');
+        }
+        $enrollmentRequired = !empty($pending['enrollment_required']) && !MfaService::isEnabled((int) $user['id']);
+        if ($enrollmentRequired && !MfaService::encryptionReady()) {
+            ErrorHandler::respond(503, 'ورود کارکنان نیازمند MFA است، اما کلید رمزنگاری سرور در دسترس نیست. مدیر سامانه باید PROMA_MFA_ENCRYPTION_KEY را تنظیم کند.');
+        }
+        $setup = $_SESSION['_mfa_setup'] ?? null;
+        if ($enrollmentRequired && (!is_array($setup) || time() - (int) ($setup['created_at'] ?? 0) > 600)) {
+            $setup = ['secret' => MfaService::newSecret(), 'created_at' => time()];
+            $_SESSION['_mfa_setup'] = $setup;
+        }
+
+        if (is_post()) {
+            Csrf::verify();
+            $identifier = (string) ($user['username'] ?? $user['mobile'] ?? $user['id']);
+            $ipAddress = $_SERVER['REMOTE_ADDR'] ?? '';
+            $throttle = LoginThrottle::inspect($identifier, $ipAddress);
+            if (empty($throttle['available'])) ErrorHandler::respond(503, 'تأیید ورود موقتاً در دسترس نیست. دوباره تلاش کنید.');
+            if (!empty($throttle['blocked'])) {
+                ErrorHandler::respond(429, 'تلاش‌های ورود موقتاً محدود شده است.', [], ['Retry-After' => (string) (LoginThrottle::LOCK_MINUTES * 60)]);
+            }
+
+            $code = (string) ($_POST['code'] ?? '');
+            $recoveryCodes = [];
+            $accepted = false;
+            if ($enrollmentRequired) {
+                $accepted = MfaService::verifyTotp((string) ($setup['secret'] ?? ''), $code);
+                if ($accepted) $recoveryCodes = MfaService::enable((int) $user['id'], (string) $setup['secret'], $code);
+            } else {
+                $accepted = MfaService::verifyAndConsume((int) $user['id'], $code);
+            }
+            if ($accepted && Auth::completeMfaLogin((int) $user['id'], $recoveryCodes)) {
+                LoginThrottle::clearSuccessful($identifier, $ipAddress);
+                if ($enrollmentRequired) {
+                    AuditLog::record('auth', 'staff_mfa_enabled', 'user', (int) $user['id'], ['actor_user_id' => (int) $user['id']]);
+                    set_flash('success', 'احراز هویت دومرحله‌ای فعال شد. کدهای بازیابی را در پروفایل ذخیره کنید.');
+                    redirect('profile');
+                }
+                if (($user['role'] ?? '') === 'operator') redirect('overdue');
+                redirect('dashboard');
+            }
+
+            $failure = LoginThrottle::recordFailure($identifier, $ipAddress);
+            if (empty($failure['available'])) ErrorHandler::respond(503, 'تأیید ورود موقتاً در دسترس نیست. دوباره تلاش کنید.');
+            LoginThrottle::progressiveDelay($failure['failures'] ?? 1);
+            if (!empty($failure['blocked'])) {
+                ErrorHandler::respond(429, 'تلاش‌های ورود موقتاً محدود شده است.', [], ['Retry-After' => (string) (LoginThrottle::LOCK_MINUTES * 60)]);
+            }
+            set_flash('error', 'کد تأیید معتبر نیست یا منقضی شده است.');
+            redirect('auth/mfa');
+        }
+
+        $this->render('auth/mfa', [
+            'title' => $enrollmentRequired ? 'راه‌اندازی ورود دومرحله‌ای' : 'تأیید ورود دومرحله‌ای',
+            'user' => $user,
+            'enrollmentRequired' => $enrollmentRequired,
+            'setupSecret' => $enrollmentRequired ? (string) ($setup['secret'] ?? '') : '',
+            'provisioningUri' => $enrollmentRequired ? MfaService::provisioningUri((string) ($setup['secret'] ?? ''), $user) : '',
+        ], 'auth');
     }
 
     public function register()

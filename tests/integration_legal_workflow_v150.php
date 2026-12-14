@@ -26,6 +26,7 @@ $number = static function (string $prefix) use ($suffix): string { return substr
 
 $adminId = User::create(['role' => 'admin', 'username' => 'qa-legal-admin-' . $suffix, 'full_name' => 'مدیر آزمون حقوقی', 'national_id' => $number('a'), 'mobile' => '0912' . substr($number('am'), 0, 7), 'email' => 'qa-legal-admin-' . $suffix . '@example.test', 'password' => 'Admin#Legal150', 'status' => 'active']);
 $lawyerId = User::create(['role' => 'lawyer', 'username' => 'qa-legal-lawyer-' . $suffix, 'full_name' => 'وکیل آزمون حقوقی', 'national_id' => $number('l'), 'mobile' => '0935' . substr($number('lm'), 0, 7), 'email' => 'qa-legal-lawyer-' . $suffix . '@example.test', 'password' => 'Lawyer#Legal150', 'status' => 'active']);
+$otherLawyerId = User::create(['role' => 'lawyer', 'username' => 'qa-legal-lawyer-b-' . $suffix, 'full_name' => 'وکیل دوم آزمون حقوقی', 'national_id' => $number('lb'), 'mobile' => '0936' . substr($number('lbm'), 0, 7), 'email' => 'qa-legal-lawyer-b-' . $suffix . '@example.test', 'password' => 'Lawyer#Legal150B', 'status' => 'active']);
 $customerMobile = '0991' . substr($number('cm'), 0, 7);
 $customerId = User::create(['role' => 'customer', 'username' => $number('c'), 'full_name' => 'مشتری آزمون حقوقی', 'national_id' => $number('c'), 'mobile' => $customerMobile, 'email' => 'qa-legal-customer-' . $suffix . '@example.test', 'password' => substr($customerMobile, -4), 'status' => 'active']);
 
@@ -64,7 +65,14 @@ $caseId = LegalCase::createSelfInitiated($lawyerId, $firstContract, 'QA internal
 $assert($caseId > 0, 'Eligible lawyer could not create an internal legal case.');
 $sameCaseId = LegalCase::createSelfInitiated($lawyerId, $firstContract, 'QA internal review', $requestUuid);
 $assert($sameCaseId === $caseId, 'Legal case request idempotency created a duplicate.');
+$wrongActorRejected = false;
+try { LegalCase::createSelfInitiated($otherLawyerId, $firstContract, 'QA internal review', $requestUuid); } catch (InvalidArgumentException $e) { $wrongActorRejected = true; }
+$assert($wrongActorRejected, 'A different lawyer reused another actor\'s legal-case request key.');
+$wrongPayloadRejected = false;
+try { LegalCase::createSelfInitiated($lawyerId, $firstContract, 'Changed payload', $requestUuid); } catch (InvalidArgumentException $e) { $wrongPayloadRejected = true; }
+$assert($wrongPayloadRejected, 'A legal-case request key was reused with a different payload.');
 $case = LegalCase::find($caseId);
+$assert(LegalCase::canAccess($case, User::find($lawyerId)) && !LegalCase::canAccess($case, User::find($otherLawyerId)), 'Legal-case read access did not follow the exact lawyer assignment.');
 $document = LegalDocumentService::createInternal($case, 'contractual_warning', $lawyerId, ['request_uuid' => bin2hex(random_bytes(16))]);
 $assert(($document['document_status'] ?? '') === 'internal_draft', 'Internal legal warning was incorrectly marked official.');
 $rejected = false;
@@ -74,5 +82,23 @@ $confirmed = LegalDocumentService::confirmExternal((int) $document['id'], $lawye
     'confirm_external_submission' => '1', 'external_authority' => 'مرجع آزمون', 'external_reference' => 'QA-' . $suffix, 'external_submitted_at' => '1405/05/04',
 ]);
 $assert(($confirmed['document_status'] ?? '') === 'external_submission_confirmed' && !empty($confirmed['external_reference']), 'Confirmed external registration evidence was not stored.');
+$confirmedAgain = LegalDocumentService::confirmExternal((int) $document['id'], $lawyerId, [
+    'confirm_external_submission' => '1', 'external_authority' => 'مرجع آزمون', 'external_reference' => 'QA-' . $suffix, 'external_submitted_at' => '1405/05/04',
+]);
+$assert((int) $confirmedAgain['id'] === (int) $confirmed['id'], 'An identical external-registration confirmation was not idempotent.');
+$mismatchedConfirmationRejected = false;
+try {
+    LegalDocumentService::confirmExternal((int) $document['id'], $lawyerId, [
+        'confirm_external_submission' => '1', 'external_authority' => 'مرجع آزمون', 'external_reference' => 'QA-OTHER-' . $suffix, 'external_submitted_at' => '1405/05/04',
+    ]);
+} catch (InvalidArgumentException $e) { $mismatchedConfirmationRejected = true; }
+$assert($mismatchedConfirmationRejected, 'An already-confirmed external reference was overwritten without a correction workflow.');
+$archivedStatusRejected = false;
+try { LegalCase::updateCase($caseId, ['status' => 'archived']); } catch (InvalidArgumentException $e) { $archivedStatusRejected = true; }
+$assert($archivedStatusRejected, 'Generic case update accepted the archive status.');
+$externalStatusRejected = false;
+try { LegalCase::updateCase($caseId, ['status' => 'external_submission_confirmed']); } catch (InvalidArgumentException $e) { $externalStatusRejected = true; }
+$assert($externalStatusRejected, 'Generic case update accepted the external-confirmation status.');
+$assert(!LegalCase::canMutate(['status' => 'archived'], User::find($adminId)), 'An administrator could mutate a case after archival.');
 
 echo "INTEGRATION_LEGAL_WORKFLOW_V150_OK\n";

@@ -27,6 +27,7 @@ $merchantId = (int) $dashboard['merchant']['merchant_id'];
         </div>
         <?php if (count($merchants) > 1): ?>
             <form method="get" action="<?= $escape(url('merchant-portal')) ?>" class="merchant-portal__switcher">
+                <input type="hidden" name="route" value="merchant-portal">
                 <label for="merchant-id">فروشگاه</label>
                 <select id="merchant-id" name="merchant_id" onchange="this.form.submit()">
                     <?php foreach ($merchants as $merchant): ?>

@@ -33,7 +33,7 @@ class CalendarController extends Controller
             'prevMonth' => $jm === 1 ? sprintf('%04d/%02d', $jy - 1, 12) : sprintf('%04d/%02d', $jy, $jm - 1),
             'nextMonth' => $jm === 12 ? sprintf('%04d/%02d', $jy + 1, 1) : sprintf('%04d/%02d', $jy, $jm + 1),
             'events' => $events,
-            'users' => in_array(Auth::role(), ['admin', 'operator', 'lawyer'], true) ? User::all(null) : [],
+            'users' => Auth::role() === 'admin' ? User::all(null) : [],
             'reminderOptions' => Event::reminderOptions(),
             'eventTypeOptions' => Event::eventTypeOptions(),
             'settings' => Settings::allKeyed(),
@@ -52,8 +52,11 @@ class CalendarController extends Controller
             redirect('calendar', ['j_month' => $_POST['j_month'] ?? '']);
         }
         try {
+            $assignedUserId = Auth::role() === 'admin'
+                ? ($_POST['assigned_user_id'] ?? ($_POST['user_id'] ?? null))
+                : (int) Auth::id();
             Event::createEvent([
-                'assigned_user_id' => $_POST['assigned_user_id'] ?? ($_POST['user_id'] ?? null),
+                'assigned_user_id' => $assignedUserId,
                 'created_by' => Auth::id(),
                 'title' => $_POST['title'],
                 'event_date' => $date,
@@ -80,6 +83,20 @@ class CalendarController extends Controller
     {
         $this->requireRole(['admin', 'operator', 'lawyer']);
         $this->onlyPost();
+        Event::ensureSchema();
+        $event = Model::fetch('SELECT id, user_id, assigned_user_id, created_by FROM events WHERE id = ? LIMIT 1', [(int) $id]);
+        if (!$event) {
+            ErrorHandler::abort(404);
+        }
+        $actorId = (int) Auth::id();
+        $ownsEvent = in_array($actorId, array_map('intval', [
+            $event['user_id'] ?? 0,
+            $event['assigned_user_id'] ?? 0,
+            $event['created_by'] ?? 0,
+        ]), true);
+        if (Auth::role() !== 'admin' && !$ownsEvent) {
+            ErrorHandler::abort(404);
+        }
         if (!ConfirmationCode::verify('calendar_delete_' . (int) $id, $_POST['confirm_text'] ?? '')) {
             set_flash('error', 'عدد تأیید حذف رویداد درست وارد نشده است.');
             redirect('calendar', ['j_month' => $_POST['j_month'] ?? '']);

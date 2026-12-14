@@ -20,7 +20,7 @@ assert.match(main, /nodeIntegration:\s*false/);
 assert.match(main, /contextIsolation:\s*true/);
 assert.match(main, /sandbox:\s*true/);
 assert.match(main, /webSecurity:\s*true/);
-assert.match(auth, /SELECT role, status, password_hash FROM users WHERE id = \? LIMIT 1/);
+assert.match(auth, /SELECT role, status, archived_at, password_hash FROM users WHERE id = \? LIMIT 1/);
 assert.match(auth, /hash_equals\(hash\('sha256', \$passwordHash\), \$sessionFingerprint\)/);
 assert.match(auth, /\$_SESSION\['auth_password_fingerprint'\] = hash\('sha256'/);
 const cronGuard = cron.indexOf("if (PHP_SAPI !== 'cli')");

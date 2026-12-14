@@ -23,6 +23,7 @@ class LegalController extends Controller
             'legalQueue' => 'main',
             'legalQueueRoute' => 'legal',
             'legalSummary' => $this->caseSummary(),
+            'pendingReferralCount' => Auth::role() === 'admin' ? LegalReferralRequestService::pendingCount() : 0,
             'legalStageOptions' => LegalCaseLog::stageOptions(),
             'legalCostTypeOptions' => LegalCaseLog::costTypeOptions(),
         ], is_ajax_request() ? null : 'app');
@@ -40,6 +41,7 @@ class LegalController extends Controller
             'title' => 'پرونده‌های ارجاع‌شده', 'cases' => $result['items'], 'pagination' => $result,
             'legalQueue' => 'referred', 'legalQueueRoute' => 'legal/referred',
             'legalSummary' => $this->caseSummary(),
+            'pendingReferralCount' => Auth::role() === 'admin' ? LegalReferralRequestService::pendingCount() : 0,
             'legalStageOptions' => LegalCaseLog::stageOptions(), 'legalCostTypeOptions' => LegalCaseLog::costTypeOptions(),
         ], is_ajax_request() ? null : 'app');
     }
@@ -101,10 +103,65 @@ class LegalController extends Controller
     {
         $this->requireRole(['admin', 'lawyer']);
         $contracts = LegalCase::eligibleContracts(trim((string) ($_GET['q'] ?? '')));
-        $existingCases = Model::fetchAll("SELECT contract_id FROM legal_cases WHERE status NOT IN ('closed', 'archived')");
+        $existingCases = Model::fetchAll("SELECT contract_id FROM legal_cases WHERE status NOT IN ('closed', 'archived') AND archived_at IS NULL");
         $activeContractIds = array_fill_keys(array_map(static fn ($row) => (int) $row['contract_id'], $existingCases), true);
         $contracts = array_values(array_filter($contracts, static fn ($contract) => empty($activeContractIds[(int) ($contract['id'] ?? 0)])));
-        $this->render('legal/eligible', ['title' => 'قراردادهای واجد شرایط بررسی حقوقی', 'contracts' => $contracts, 'search' => trim((string) ($_GET['q'] ?? ''))]);
+        $policy = LegalEligibilityService::activePolicy();
+        $this->render('legal/eligible', [
+            'title' => 'قراردادهای واجد شرایط بررسی حقوقی',
+            'contracts' => $contracts,
+            'search' => trim((string) ($_GET['q'] ?? '')),
+            'canSelfInitiate' => !empty($policy['policy']['allow_self_initiation']),
+        ]);
+    }
+
+    public function referralRequests()
+    {
+        $this->requireRole('admin');
+        $requests = LegalReferralRequestService::pending();
+        $this->render('legal/referral_requests', [
+            'title' => 'درخواست‌های ارجاع حقوقی',
+            'requests' => $requests,
+        ], is_ajax_request() ? null : 'app');
+    }
+
+    public function approveReferralRequest($id)
+    {
+        $this->requireRole('admin');
+        $this->onlyPost();
+        try {
+            $caseId = LegalReferralRequestService::approve((int) $id, (int) Auth::id());
+            set_flash('success', 'درخواست تأیید و پرونده حقوقی ثبت شد.');
+        } catch (Throwable $e) {
+            set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'تأیید درخواست انجام نشد.');
+        }
+        redirect('legal/referralRequests');
+    }
+
+    public function rejectReferralRequest($id)
+    {
+        $this->requireRole('admin');
+        $this->onlyPost();
+        try {
+            LegalReferralRequestService::reject((int) $id, (string) ($_POST['reason'] ?? ''), (int) Auth::id());
+            set_flash('success', 'درخواست با ثبت دلیل رد شد.');
+        } catch (Throwable $e) {
+            set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'رد درخواست انجام نشد.');
+        }
+        redirect('legal/referralRequests');
+    }
+
+    public function reopenArchived($id)
+    {
+        $this->requireRole('admin');
+        $this->onlyPost();
+        try {
+            LegalCase::reopenArchived((int) $id, (string) ($_POST['reason'] ?? ''), (int) Auth::id());
+            set_flash('success', 'پرونده بازگشایی شد و سابقه بایگانی حفظ شد.');
+        } catch (Throwable $e) {
+            set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'بازگشایی پرونده انجام نشد.');
+        }
+        redirect('legal/show/' . (int) $id);
     }
 
     public function create()
@@ -154,21 +211,32 @@ class LegalController extends Controller
             array_push($params, $needle, $needle, $needle, $needle);
         }
         $orderBy = $companyPayment === 'all' ? 'c.cost_date DESC, c.id DESC' : 'c.cost_date ASC, c.id ASC';
-        $costs = LegalCaseCostService::tableAvailable() ? Model::fetchAll(
-            "SELECT c.*, co.contract_number, cu.full_name AS customer_name, u.full_name AS created_by_name, a.full_name AS approved_by_name,
-                    reimbursement_lawyer.full_name AS reimbursement_lawyer_name,
-                    lc.lawyer_id AS assigned_lawyer_id, case_lawyer.full_name AS assigned_lawyer_name, lc.legal_referred_at
-             FROM legal_case_costs c
+        $from = "FROM legal_case_costs c
              LEFT JOIN contracts co ON co.id = c.contract_id
              LEFT JOIN users cu ON cu.id = co.customer_id
              LEFT JOIN users u ON u.id = c.created_by
              LEFT JOIN users a ON a.id = c.approved_by
              LEFT JOIN users reimbursement_lawyer ON reimbursement_lawyer.id = c.reimburse_lawyer_id
              LEFT JOIN legal_cases lc ON lc.id = c.legal_case_id AND lc.contract_id = c.contract_id
-             LEFT JOIN users case_lawyer ON case_lawyer.id = lc.lawyer_id
+             LEFT JOIN users case_lawyer ON case_lawyer.id = lc.lawyer_id";
+        $perPage = 25;
+        $page = max(1, (int) to_english_digits($_GET['page'] ?? 1));
+        $total = 0;
+        if (LegalCaseCostService::tableAvailable()) {
+            $countRow = Model::fetch("SELECT COUNT(*) AS total {$from} {$where}", $params) ?: [];
+            $total = (int) ($countRow['total'] ?? 0);
+        }
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min($page, $pages);
+        $offset = ($page - 1) * $perPage;
+        $costs = LegalCaseCostService::tableAvailable() ? Model::fetchAll(
+            "SELECT c.*, co.contract_number, cu.full_name AS customer_name, u.full_name AS created_by_name, a.full_name AS approved_by_name,
+                    reimbursement_lawyer.full_name AS reimbursement_lawyer_name,
+                    lc.lawyer_id AS assigned_lawyer_id, case_lawyer.full_name AS assigned_lawyer_name, lc.legal_referred_at
+             {$from}
              {$where}
              ORDER BY {$orderBy}
-             LIMIT 200",
+             LIMIT {$perPage} OFFSET {$offset}",
             $params
         ) : [];
         $thirdPartyByCost = LegalCaseCostService::thirdPartyPaymentsByCost(array_column($costs, 'id'));
@@ -205,6 +273,7 @@ class LegalController extends Controller
             'status' => $status,
             'companyPayment' => $companyPayment,
             'search' => $search,
+            'pagination' => ['total' => $total, 'page' => $page, 'pages' => $pages, 'per_page' => $perPage],
             'registryReady' => LegalCaseCostService::tableAvailable(),
             'thirdPartyLedgerReady' => $thirdPartyLedgerReady,
             'canManageCosts' => $isAdmin,
@@ -412,8 +481,8 @@ class LegalController extends Controller
         // an N+1 pattern on a shared host.
         $batch = ContractInstallmentFinancialBatchService::load((int) $case['contract_id']);
         $installments = $batch['items'];
-        $legalCostSummary = ContractLegalCostSummaryService::forContract((int) $case['contract_id']);
-        $legalCosts = LegalCaseCostService::forContract((int) $case['contract_id']);
+        $legalCostSummary = ContractLegalCostSummaryService::forContract((int) $case['contract_id'], (int) $case['id']);
+        $legalCosts = LegalCaseCostService::forContract((int) $case['contract_id'], (int) $case['id']);
         $disbursementsByCost = LegalCaseCostService::thirdPartyPaymentsByCost(array_column($legalCosts, 'id'));
         foreach ($legalCosts as &$legalCost) {
             $legalCost['company_paid_amount_toman'] = normalize_money($disbursementsByCost[(int) $legalCost['id']]['total'] ?? 0);
@@ -446,10 +515,10 @@ class LegalController extends Controller
             'eligibility' => LegalEligibilityService::forContract((int) $case['contract_id']),
             'overdueCount' => LegalCase::overdueCountForCase((int) $id),
             'canViewCosts' => in_array(Auth::role(), ['admin', 'lawyer'], true),
-            'canAttachLegalFile' => in_array(Auth::role(), ['admin', 'lawyer'], true),
-            'canRegisterLegalCost' => in_array(Auth::role(), ['admin', 'lawyer'], true),
+            'canAttachLegalFile' => in_array(Auth::role(), ['admin', 'lawyer'], true) && LegalCase::canMutate($case, Auth::user()),
+            'canRegisterLegalCost' => in_array(Auth::role(), ['admin', 'lawyer'], true) && LegalCase::canMutate($case, Auth::user()),
             'legalCostTypeOptions' => LegalCaseLog::costTypeOptions(),
-            'canDeleteCase' => Auth::role() === 'admin',
+            'canDeleteCase' => Auth::role() === 'admin' && LegalCase::canMutate($case, Auth::user()),
             'legalStageOptions' => LegalCaseLog::stageOptions(),
             'canOpenContract' => Auth::role() === 'admin'
                 || (Auth::role() === 'lawyer' && (int) ($case['lawyer_id'] ?? 0) === (int) Auth::id()),
@@ -461,7 +530,7 @@ class LegalController extends Controller
         Auth::requireLogin();
         $this->onlyPost();
         $case = LegalCase::find((int) $id);
-        if (!$case || !LegalCase::canAccess($case, Auth::user())) {
+        if (!$case || !LegalCase::canMutate($case, Auth::user())) {
             http_response_code(403);
             $this->render('errors/403', ['title' => 'دسترسی غیرمجاز'], 'app');
             return;
@@ -496,7 +565,7 @@ class LegalController extends Controller
         Auth::requireLogin();
         $this->onlyPost();
         $case = LegalCase::find((int) $id);
-        if (!$case || !LegalCase::canAccess($case, Auth::user())) {
+        if (!$case || !LegalCase::canMutate($case, Auth::user())) {
             ErrorHandler::abort(403);
         }
         try {
@@ -532,7 +601,7 @@ class LegalController extends Controller
         Auth::requireLogin();
         $this->onlyPost();
         $case = LegalCase::find((int) $id);
-        if (!$case || !LegalCase::canAccess($case, Auth::user())) {
+        if (!$case || !LegalCase::canMutate($case, Auth::user())) {
             ErrorHandler::abort(403);
         }
         try {
@@ -575,7 +644,7 @@ class LegalController extends Controller
         Auth::requireLogin();
         $this->onlyPost();
         $case = LegalCase::find((int) $id);
-        if (!$case || !LegalCase::canAccess($case, Auth::user())) {
+        if (!$case || !LegalCase::canMutate($case, Auth::user())) {
             ErrorHandler::abort(403);
         }
         try {
@@ -593,7 +662,7 @@ class LegalController extends Controller
         $this->onlyPost();
         $document = LegalDocumentService::find((int) $id);
         $case = $document ? LegalCase::find((int) $document['legal_case_id']) : null;
-        if (!$case || !LegalCase::canAccess($case, Auth::user())) {
+        if (!$case || !LegalCase::canMutate($case, Auth::user())) {
             ErrorHandler::abort(403);
         }
         try {

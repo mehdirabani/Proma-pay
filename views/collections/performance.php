@@ -18,6 +18,7 @@ $paymentEvidenceLabel = static function (array $payments): string {
   <header class="proma-page-intro"><div><span class="proma-eyebrow">نظارت مدیریتی</span><h1>گزارش عملکرد وصول</h1><p>این گزارش هم‌زمانی پیگیری و پرداخت را اندازه می‌گیرد؛ رابطهٔ علّی را اثبات نمی‌کند.</p></div><div class="proma-contracts-intro__actions"><a class="btn secondary" href="<?= e(url('collections')) ?>">بازگشت به میزکار</a></div></header>
   <section class="card"><div class="card-body">
     <form method="get" action="<?= e(url('collections/performance')) ?>" class="form-grid two">
+      <input type="hidden" name="route" value="collections/performance">
       <label>از تاریخ<input type="date" name="from" value="<?= e($filters['from'] ?? '') ?>" required></label>
       <label>تا تاریخ<input type="date" name="to" value="<?= e($filters['to'] ?? '') ?>" max="<?= e(date('Y-m-d')) ?>" required></label>
       <label>اپراتور<select name="operator_id"><option value="0">همهٔ اپراتورها</option><?php foreach (($operators ?? []) as $operator): ?><option value="<?= (int) $operator['id'] ?>" <?= (int) ($filters['operator_id'] ?? 0) === (int) $operator['id'] ? 'selected' : '' ?>><?= e($operator['full_name']) ?></option><?php endforeach; ?></select></label>
@@ -41,6 +42,7 @@ $paymentEvidenceLabel = static function (array $payments): string {
     </div>
     <section class="card collection-queue"><div class="card-header"><h3>شواهد تشکیل‌دهندهٔ KPI</h3><small><?= to_persian_digits($evidence['total'] ?? 0) ?> ردیف · هر صفحه حداکثر ۵۰ ردیف</small></div><div class="card-body">
       <form method="get" action="<?= e(url('collections/performance')) ?>" class="form-grid two">
+        <input type="hidden" name="route" value="collections/performance">
         <input type="hidden" name="from" value="<?= e($filters['from'] ?? '') ?>"><input type="hidden" name="to" value="<?= e($filters['to'] ?? '') ?>"><input type="hidden" name="operator_id" value="<?= (int) ($filters['operator_id'] ?? 0) ?>"><input type="hidden" name="window_days" value="<?= (int) ($filters['window_days'] ?? 7) ?>">
         <label>گروه شواهد<select name="evidence_type"><option value="collection" <?= ($evidence['type'] ?? '') === 'collection' ? 'selected' : '' ?>>K4–K6 · وصول پس از پیگیری</option><option value="promise" <?= ($evidence['type'] ?? '') === 'promise' ? 'selected' : '' ?>>K7 · تحقق وعده</option></select></label><button class="btn secondary" type="submit">نمایش شواهد</button>
       </form>

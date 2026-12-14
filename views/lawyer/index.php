@@ -14,7 +14,7 @@ $eligible = $eligible ?? [];
       <label>وضعیت
         <select name="status">
           <option value="">همه</option>
-          <?php foreach (['open', 'referred', 'under_legal_review', 'warning_prepared', 'draft_prepared', 'external_submission_confirmed', 'closed', 'archived'] as $status): ?>
+          <?php foreach (['open', 'referred', 'under_legal_review', 'warning_prepared', 'draft_prepared', 'closed'] as $status): ?>
             <option value="<?= e($status) ?>"<?= selected($_GET['status'] ?? '', $status) ?>><?= e(status_label($status)) ?></option>
           <?php endforeach; ?>
         </select>
@@ -85,7 +85,7 @@ $eligible = $eligible ?? [];
           <td>نسخه <?= to_persian_digits($item['policy_version'] ?? 0) ?></td>
           <td><button class="btn small warning" type="button" data-open-modal="legal-initiate-<?= (int) $item['id'] ?>">تشکیل پرونده داخلی</button></td>
         </tr>
-        <div class="modal" id="legal-initiate-<?= (int) $item['id'] ?>"><div class="modal-content"><div class="modal-header"><h3>تشکیل پرونده داخلی</h3><button class="icon-btn" type="button" data-close-modal>×</button></div><form method="post" action="<?= e(url('lawyer/create')) ?>"><div class="modal-body form-grid"><?= csrf_field() ?><input type="hidden" name="contract_id" value="<?= (int) $item['id'] ?>"><input type="hidden" name="legal_case_request_uuid" value="<?= e(bin2hex(random_bytes(16))) ?>"><div class="full notice warning">این عمل پرونده داخلی ایجاد می‌کند و به معنای ثبت رسمی قضایی یا ابلاغ رسمی نیست.</div><label class="full">یادداشت بررسی اولیه<textarea name="notes" rows="4" placeholder="علت بررسی و اقدامات داخلی"></textarea></label></div><div class="modal-footer"><button class="btn warning" type="submit">ایجاد پرونده داخلی</button><button class="btn secondary" type="button" data-close-modal>بستن</button></div></form></div></div>
+        <div class="modal" id="legal-initiate-<?= (int) $item['id'] ?>"><div class="modal-content"><div class="modal-header"><h3>تشکیل پرونده داخلی</h3><button class="icon-btn" type="button" data-close-modal>×</button></div><form method="post" action="<?= e(url('lawyer/create')) ?>" data-legal-case-initiation data-contract-number="<?= e($item['contract_number'] ?? '') ?>"><div class="modal-body form-grid"><?= csrf_field() ?><input type="hidden" name="contract_id" value="<?= (int) $item['id'] ?>"><input type="hidden" name="legal_case_request_uuid" value="<?= e(bin2hex(random_bytes(16))) ?>"><div class="full notice warning">این عمل پرونده داخلی ایجاد می‌کند و به معنای ثبت رسمی قضایی یا ابلاغ رسمی نیست.</div><label class="full">یادداشت بررسی اولیه<textarea name="notes" rows="4" placeholder="علت بررسی و اقدامات داخلی"></textarea></label></div><div class="modal-footer"><button class="btn warning" type="submit">ایجاد پرونده داخلی</button><button class="btn secondary" type="button" data-close-modal>بستن</button></div></form></div></div>
       <?php endforeach; ?>
       <?php if (!$eligible): ?><tr><td colspan="8" class="empty">در محدوده بررسی فعلی، قرارداد واجد شرایطی یافت نشد.</td></tr><?php endif; ?>
       </tbody>
@@ -118,7 +118,6 @@ $eligible = $eligible ?? [];
             <form method="post" action="<?= e(url('lawyer/update/' . $case['id'])) ?>">
               <div class="modal-body form-grid">
                 <?= csrf_field() ?>
-                <input type="hidden" name="lawyer_id" value="<?= (int) ($case['lawyer_id'] ?? Auth::id()) ?>">
                 <label>مرحله
                   <select name="stage" required>
                     <?php foreach ($legalStages as $stage): ?><option value="<?= e($stage) ?>"<?= selected($case['stage'], $stage) ?>><?= e($stage) ?></option><?php endforeach; ?>
@@ -129,8 +128,6 @@ $eligible = $eligible ?? [];
                 <label>تاریخ ابلاغ<input name="notice_date" value="<?= e(!empty($case['notice_date']) ? jdate($case['notice_date']) : '') ?>" placeholder="۱۴۰۳/۰۱/۰۱"></label>
                 <label>تاریخ دادگاه<input name="court_date" value="<?= e(!empty($case['court_date']) ? jdate($case['court_date']) : '') ?>" placeholder="۱۴۰۳/۰۱/۰۱"></label>
                 <label>تاریخ جلسه رسیدگی<input name="hearing_date" value="<?= e(!empty($case['hearing_date']) ? jdate($case['hearing_date']) : '') ?>" placeholder="۱۴۰۳/۰۱/۰۱"></label>
-                <label>هزینه حقوقی<input name="expense_amount" data-money value="<?= e(number_format((float) $case['expense_amount'], 0)) ?>"></label>
-                <label class="full">علت هزینه<input name="expense_reason" value="<?= e($case['expense_reason'] ?? '') ?>" placeholder="برای هر هزینه، علت را ثبت کنید"></label>
                 <label class="full">یادداشت<textarea name="notes"><?= e($case['notes']) ?></textarea></label>
               </div>
               <div class="modal-footer"><button class="btn" type="submit">ثبت تغییرات</button><button class="btn secondary" type="button" data-close-modal>بستن</button></div>

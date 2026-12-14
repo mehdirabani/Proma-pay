@@ -3,8 +3,18 @@ $costs = $costs ?? [];
 $status = $status ?? 'pending_approval';
 $companyPayment = $companyPayment ?? 'all';
 $search = $search ?? '';
+$pagination = $pagination ?? ['total' => count($costs), 'page' => 1, 'pages' => 1, 'per_page' => count($costs) ?: 25];
 $canManageCosts = !empty($canManageCosts);
 $thirdPartyLedgerReady = !empty($thirdPartyLedgerReady);
+$costsPageUrl = static function ($page) use ($status, $companyPayment, $search, $canManageCosts) {
+    $params = [
+        'page' => (int) $page > 1 ? (int) $page : null,
+        'status' => $status,
+        'q' => $search !== '' ? $search : null,
+    ];
+    if ($canManageCosts && $companyPayment !== 'all') $params['company_payment'] = $companyPayment;
+    return url('legal/costs', array_filter($params, static fn ($value) => $value !== null && $value !== ''));
+};
 $statusLabels = [
     'pending_approval' => 'در انتظار تأیید',
     'approved' => 'تأییدشده',
@@ -31,11 +41,12 @@ $companyStatusLabels = [
       <div>
         <h2><?= $canManageCosts ? 'تأیید هزینه‌های حقوقی و پرداخت به مرجع' : 'هزینه‌های حقوقی پرونده‌های من' ?></h2>
         <p><?= $canManageCosts ? 'هزینه را ابتدا تأیید کنید؛ سپس پرداخت انجام‌شده به مرجع را با تاریخ و شناسه پیگیری ثبت کنید. ثبت پرداخت مرجع، بدهی یا دریافتی مشتری را تغییر نمی‌دهد.' : 'هزینه‌های ثبت‌شده تا زمان تأیید مدیریت وارد مبلغ قابل مطالبه مشتری نمی‌شوند.' ?></p>
+        <?php if ($canManageCosts): ?><small class="proma-form-help">ثبت‌کنندهٔ هزینه نمی‌تواند همان هزینه را تأیید کند؛ تأیید باید توسط مدیر دیگری انجام شود.</small><?php endif; ?>
       </div>
       <span class="badge <?= e($statusClass[$status] ?? 'info') ?>"><?= e($statusLabels[$status] ?? $status) ?></span>
     </div>
   </div>
-  <?php if ($canManageCosts): ?>
+          <?php if ($canManageCosts): ?>
     <div class="card-body proma-legal-cost-shortcuts" aria-label="صف‌های مدیریت هزینه حقوقی">
       <a class="btn<?= $status === 'pending_approval' && $companyPayment === 'all' ? ' success' : ' secondary' ?>" href="<?= e(url('legal/costs', ['status' => 'pending_approval'])) ?>">هزینه‌های در انتظار تأیید</a>
       <?php if ($thirdPartyLedgerReady): ?>
@@ -53,6 +64,7 @@ $companyStatusLabels = [
         <div class="notice warning">دفتر پرداخت به مرجع نصب نشده است؛ برای جلوگیری از نمایش ماندهٔ نادرست، صف پرداخت قابل نمایش نیست.</div>
       <?php endif; ?>
       <form method="get" action="<?= e(url('legal/costs')) ?>" class="proma-filter-bar">
+        <input type="hidden" name="route" value="legal/costs">
         <div class="proma-filter-bar__fields">
           <label class="proma-filter-bar__search">جستجو
             <input name="q" value="<?= e($search) ?>" placeholder="قرارداد، مشتری، عنوان یا نوع هزینه">
@@ -155,11 +167,15 @@ $companyStatusLabels = [
                     <button class="btn small secondary" type="submit">ثبت طلب وکیل</button>
                   </form>
                 <?php endif; ?>
-                <?php if ($canManageCosts && ($cost['approval_status'] ?? '') === 'pending_approval'): ?>
-                  <form method="post" action="<?= e(url('legal/approveCost/' . $costId)) ?>">
-                    <?= csrf_field() ?>
-                    <button class="btn small success" type="submit">تأیید</button>
-                  </form>
+                  <?php if ($canManageCosts && ($cost['approval_status'] ?? '') === 'pending_approval'): ?>
+                    <?php if ((int) ($cost['created_by'] ?? 0) !== (int) Auth::id()): ?>
+                      <form method="post" action="<?= e(url('legal/approveCost/' . $costId)) ?>">
+                        <?= csrf_field() ?>
+                        <button class="btn small success" type="submit">تأیید</button>
+                      </form>
+                    <?php else: ?>
+                      <small class="muted">تأیید باید توسط مدیر دیگری انجام شود.</small>
+                    <?php endif; ?>
                 <?php endif; ?>
                 <?php if ($canManageCosts && ($cost['approval_status'] ?? '') !== 'reversed'): ?>
                   <button class="btn small danger" type="button" data-open-modal="legal-cost-reverse-<?= $costId ?>">برگشت</button>
@@ -172,6 +188,7 @@ $companyStatusLabels = [
         </tbody>
       </table>
     </div>
+    <?= render_pagination($pagination, $costsPageUrl) ?>
   <?php endif; ?>
 </section>
 

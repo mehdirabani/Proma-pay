@@ -16,6 +16,10 @@ $combinedLegalCost = normalize_money($legalCostSummary['outstanding_chargeable_l
 $cancellationSummary = $cancellationSummary ?? Contract::cancellationSummary((int) $contract['id']);
 $deletionPreview = Contract::deletionPreview((int) $contract['id']);
 $canPermanentlyDelete = !empty($deletionPreview['eligible_for_permanent_delete']);
+$canViewLegalDetails = $canViewLegalDetails ?? in_array(Auth::role(), ['admin', 'lawyer'], true);
+$canViewContractDocument = $canViewContractDocument ?? Auth::role() !== 'operator';
+$canViewAmendmentWorkspace = $canViewAmendmentWorkspace ?? Auth::role() !== 'operator';
+$isOperator = Auth::role() === 'operator';
 $isInternalViewer = Auth::role() !== 'customer';
 $isCancelledContract = ($contract['status'] ?? '') === 'cancelled';
 $canManageActiveContract = $canManageDocument && !in_array(($contract['status'] ?? ''), ['cancelled', 'completed', 'closed'], true);
@@ -44,7 +48,7 @@ $renderedDocumentHeader = trim((string) ($document['rendered_header'] ?? '')) ?:
           <div class="actions">
         <a class="btn secondary" href="<?= e(url('contracts')) ?>">بازگشت به قراردادها</a>
         <a class="btn secondary" href="<?= e(url('contracts/booklet/' . $contract['id'])) ?>" target="_blank" rel="noopener">چاپ دفترچه</a>
-        <a class="btn secondary" href="<?= e(url('contracts/printDocument/' . $contract['id'])) ?>" target="_blank" rel="noopener">چاپ قرارداد</a>
+        <?php if ($canViewContractDocument): ?><a class="btn secondary" href="<?= e(url('contracts/printDocument/' . $contract['id'])) ?>" target="_blank" rel="noopener">چاپ قرارداد</a><?php endif; ?>
         <?php if ($canManageDocument): ?>
           <?php if ($canManageActiveContract): ?>
             <a class="btn secondary icon-only" href="<?= e(url('contracts', ['open' => 'edit-contract-' . (int) $contract['id']])) ?>" title="ویرایش" aria-label="ویرایش"><i data-feather="edit-2"></i></a>
@@ -68,13 +72,15 @@ $renderedDocumentHeader = trim((string) ($document['rendered_header'] ?? '')) ?:
       <span><small>مانده قابل تقسیط</small><strong><?= money_toman(max(0, normalize_money($contract['principal_amount'] ?? 0) - normalize_money($contract['down_payment_amount'] ?? 0))) ?></strong></span>
       <span><small>تعداد اقساط</small><strong><?= to_persian_digits($contract['months']) ?></strong></span>
       <span><small>تاریخ قرارداد</small><strong><?= e(jdate($contract['start_date'])) ?></strong></span>
-      <span><small>مدل کالای خریداری‌شده</small><strong><?= e($firstItem['product_model'] ?? 'ثبت نشده') ?></strong></span>
-      <span><small>نوع ضمانت</small><strong><?= e($firstGuarantee['guarantee_type'] ?? 'ثبت نشده') ?></strong></span>
-      <span><small>مبلغ ضمانت</small><strong><?= money_toman($firstGuarantee['guarantee_amount'] ?? 0) ?></strong></span>
-      <span><small>سریال ضمانت</small><strong dir="ltr"><?= e(to_persian_digits($firstGuarantee['guarantee_serial'] ?? 'ثبت نشده')) ?></strong></span>
-      <span><small>تعداد ضامن‌ها</small><strong><?= to_persian_digits(count($guarantors)) ?></strong></span>
+      <?php if (!$isOperator): ?>
+        <span><small>مدل کالای خریداری‌شده</small><strong><?= e($firstItem['product_model'] ?? 'ثبت نشده') ?></strong></span>
+        <span><small>نوع ضمانت</small><strong><?= e($firstGuarantee['guarantee_type'] ?? 'ثبت نشده') ?></strong></span>
+        <span><small>مبلغ ضمانت</small><strong><?= money_toman($firstGuarantee['guarantee_amount'] ?? 0) ?></strong></span>
+        <span><small>سریال ضمانت</small><strong dir="ltr"><?= e(to_persian_digits($firstGuarantee['guarantee_serial'] ?? 'ثبت نشده')) ?></strong></span>
+        <span><small>تعداد ضامن‌ها</small><strong><?= to_persian_digits(count($guarantors)) ?></strong></span>
+      <?php endif; ?>
     </div>
-    <?php if ($items || $guarantees): ?>
+    <?php if (!$isOperator && ($items || $guarantees)): ?>
       <div class="proma-contract-summary-strip">
         <?php if ($items): ?>
           <article>
@@ -98,13 +104,13 @@ $renderedDocumentHeader = trim((string) ($document['rendered_header'] ?? '')) ?:
   <button type="button" data-contract-tab-open="installments">اقساط</button>
   <button type="button" data-contract-tab-open="payments">پرداخت‌ها</button>
   <button type="button" data-contract-tab-open="settlement">تسویه و محاسبات</button>
-  <button type="button" data-contract-tab-open="amendments">اصلاحیه‌ها و نسخه مالی</button>
-  <?php if ($isInternalViewer): ?><button type="button" data-contract-tab-open="legal">پرونده حقوقی</button><?php endif; ?>
-  <button type="button" data-contract-tab-open="files">فایل‌ها و مدارک</button>
+  <?php if ($canViewAmendmentWorkspace): ?><button type="button" data-contract-tab-open="amendments">اصلاحیه‌ها و نسخه مالی</button><?php endif; ?>
+  <?php if ($canViewLegalDetails): ?><button type="button" data-contract-tab-open="legal">پرونده حقوقی</button><?php endif; ?>
+  <?php if ($canViewContractDocument): ?><button type="button" data-contract-tab-open="files">فایل‌ها و مدارک</button><?php endif; ?>
   <?php if ($canManageDocument): ?><button type="button" data-contract-tab-open="activity">تاریخچه فعالیت</button><?php endif; ?>
 </nav>
 
-<?php require __DIR__ . '/_amendment_workspace.php'; ?>
+<?php if ($canViewAmendmentWorkspace) require __DIR__ . '/_amendment_workspace.php'; ?>
 
 <?php
 $settlementPreview = $settlementPreview ?? ['selected_count' => 0, 'principal_total' => 0, 'normal_penalty_total' => 0, 'legal_penalty_total' => 0, 'reward_total' => 0, 'full_settlement_total' => 0];
@@ -227,7 +233,7 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
   </section>
 <?php endif; ?>
 
-  <section class="card proma-contract-document" data-contract-tab-panel="files" hidden>
+  <?php if ($canViewContractDocument): ?><section class="card proma-contract-document" data-contract-tab-panel="files" hidden>
     <div class="card-header card-no-border"><div class="header-top"><h2>متن قرارداد</h2><?php if ($document): ?><button class="btn secondary small" type="button" data-contract-copy-textarea="resolved-contract-text"><i data-feather="copy"></i> کپی متن قرارداد تولیدشده</button><?php endif; ?></div></div>
     <div class="card-body">
       <?php if (!empty(array_filter($amendmentWorkspace['amendments'] ?? [], static fn(array $amendment): bool => ($amendment['status'] ?? '') === 'applied'))): ?><div class="notice warning">سند منتشرشدهٔ زیر نسخهٔ پیشین قرارداد است. اصلاحیه با تأیید داخلی در نسخه مالی اعمال شده، اما رضایت طرف قرارداد در سامانه ثبت نشده است.</div><?php endif; ?>
@@ -261,7 +267,7 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
          <?php endif; ?>
        </div>
     <?php endif; ?>
-  </section>
+  </section><?php endif; ?>
 
   <section class="card" data-contract-tab-panel="summary">
     <div class="card-header card-no-border"><h2>کالاهای قرارداد</h2></div>
@@ -370,7 +376,7 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
   </section>
 </div>
 
-<?php if ($isInternalViewer): ?>
+<?php if ($canViewLegalDetails): ?>
   <section class="card proma-legal-card" data-contract-tab-panel="legal" hidden>
     <div class="card-header card-no-border">
       <div class="header-top">
@@ -538,7 +544,7 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
         <?php endif; ?>
 <?php endif; ?>
 
-<?php if ($isInternalViewer && Auth::role() === 'admin'): ?>
+<?php if ($canViewLegalDetails && Auth::role() === 'admin'): ?>
   <?php foreach ($legalCosts as $legalCost): ?>
     <?php if (($legalCost['approval_status'] ?? '') !== 'reversed'): ?>
       <div class="modal" id="reverse-legal-cost-<?= (int) $legalCost['id'] ?>"><div class="modal-content"><div class="modal-header"><h3>برگشت هزینه حقوقی</h3><button class="icon-btn" type="button" data-close-modal>×</button></div><form method="post" action="<?= e(url('contracts/reverseLegalCost/' . (int) $contract['id'] . '/' . (int) $legalCost['id'])) ?>"><div class="modal-body form-grid"><?= csrf_field() ?><div class="notice warning full"><?= e($legalCost['title']) ?> به مبلغ <?= money_toman($legalCost['amount_toman']) ?> از محاسبات آتی خارج می‌شود؛ سابقه آن حذف نمی‌شود.</div><label class="full required-field">علت برگشت<textarea name="reason" rows="3" required minlength="3"></textarea></label></div><div class="modal-footer"><button class="btn danger" type="submit">ثبت برگشت</button><button class="btn secondary" type="button" data-close-modal>انصراف</button></div></form></div></div>
@@ -707,21 +713,22 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
   <div class="modal" id="refer-legal-case">
     <div class="modal-content">
       <div class="modal-header"><h3>ارجاع قرارداد به واحد حقوقی</h3><button class="icon-btn" type="button" data-close-modal>×</button></div>
-      <form method="post" action="<?= e(url('contracts/referLegal/' . (int) $contract['id'])) ?>">
+      <form method="post" action="<?= e(url('contracts/referLegal/' . (int) $contract['id'])) ?>" data-legal-referral-confirm data-contract-number="<?= e($contract['contract_number'] ?? '') ?>">
         <div class="modal-body form-grid">
           <?= csrf_field() ?>
           <label>قرارداد<input value="<?= e($contract['contract_number']) ?> - <?= e($contract['customer_name']) ?>" disabled></label>
-          <label>وکیل / مسئول
+          <?php if (Auth::role() === 'admin'): ?><label>وکیل / مسئول
             <select name="lawyer_id">
               <option value="">تخصیص بعدا</option>
               <?php foreach ($lawyers as $lawyer): ?><option value="<?= (int) $lawyer['id'] ?>"><?= e($lawyer['full_name']) ?></option><?php endforeach; ?>
             </select>
-          </label>
+          </label><?php endif; ?>
+          <?php if (Auth::role() === 'operator'): ?><div class="notice info full">درخواست ارجاع پس از تأیید مدیر به پرونده تبدیل می‌شود.</div><?php endif; ?>
           <input type="hidden" name="stage" value="ارجاع به واحد حقوقی">
           <label class="full">عنوان اقدام<input name="action_title" value="ارجاع پرونده به واحد حقوقی" required></label>
           <label class="full">شرح / توضیحات<textarea name="notes" rows="4" placeholder="علت ارجاع، پیگیری‌های قبلی و نکات مهم پرونده"></textarea></label>
         </div>
-        <div class="modal-footer"><button class="btn danger" type="submit">ثبت ارجاع</button><button class="btn secondary" type="button" data-close-modal>بستن</button></div>
+        <div class="modal-footer"><button class="btn danger" type="submit"><?= Auth::role() === 'operator' ? 'ارسال درخواست برای تأیید' : 'ثبت ارجاع' ?></button><button class="btn secondary" type="button" data-close-modal>بستن</button></div>
       </form>
     </div>
   </div>

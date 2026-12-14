@@ -4,6 +4,8 @@ $systemName = $settings['system_name'] ?? app_config('app_name', 'پروما');
 $logoText = $settings['logo_text'] ?? $systemName;
 $logoPath = trim((string) ($settings['logo_path'] ?? ''));
 $logoIconPath = trim((string) ($settings['logo_icon_path'] ?? ''));
+$authError = flash('error');
+$authSuccess = flash('success');
 ?>
 <div class="container-fluid p-0">
   <div class="row m-0">
@@ -17,33 +19,30 @@ $logoIconPath = trim((string) ($settings['logo_icon_path'] ?? ''));
             </a>
           </div>
           <div class="login-main">
-            <form method="post" class="theme-form auth-form active">
+            <form method="post" class="theme-form auth-form active" aria-labelledby="login-form-title">
               <?= csrf_field() ?>
-              <h4>ورود به سامانه</h4>
+              <h1 class="proma-auth-title" id="login-form-title">ورود به سامانه</h1>
               <p>شناسه خود را وارد کنید؛ سامانه نوع حساب شما را به صورت خودکار تشخیص می‌دهد.</p>
-              <?php if ($success = flash('success')): ?><div class="alert alert-light-success" role="status" aria-live="polite" aria-atomic="true"><?= e($success) ?></div><?php endif; ?>
-              <?php if ($error = flash('error')): ?><div class="alert alert-light-danger" role="alert"><?= e($error) ?></div><?php endif; ?>
+              <?php if ($authSuccess): ?><div class="alert alert-light-success" role="status" aria-live="polite" aria-atomic="true"><?= e($authSuccess) ?></div><?php endif; ?>
+              <?php if ($authError): ?><div class="alert alert-light-danger" role="alert" aria-atomic="true" tabindex="-1" data-auth-error><?= e($authError) ?></div><?php endif; ?>
 
               <div class="form-group">
-                <label class="col-form-label">شناسه ورود</label>
-                <input class="form-control" name="identifier" required autocomplete="username" placeholder="نام کاربری، کد ملی، موبایل یا ایمیل">
+                <label class="col-form-label" for="login-identifier">شناسه ورود</label>
+                <input class="form-control" id="login-identifier" name="identifier" required autocomplete="username" placeholder="نام کاربری، کد ملی، موبایل یا ایمیل">
               </div>
               <div class="form-group">
-                <label class="col-form-label">رمز عبور</label>
+                <label class="col-form-label" for="login-password">رمز عبور</label>
                 <div class="form-input position-relative">
-                  <input class="form-control" name="password" type="password" required autocomplete="current-password" placeholder="رمز عبور">
-                  <div class="show-hide"><span class="show"></span></div>
+                  <input class="form-control" id="login-password" name="password" type="password" required autocomplete="current-password" placeholder="رمز عبور" aria-describedby="login-password-help">
+                  <button class="show-hide" type="button" data-password-toggle aria-controls="login-password" aria-label="نمایش رمز عبور" aria-pressed="false"><span aria-hidden="true">نمایش</span></button>
                 </div>
+                <small class="text-muted" id="login-password-help">رمز عبور حساب خود را وارد کنید.</small>
               </div>
               <div class="form-group mb-0">
-                <div class="checkbox p-0">
-                  <input id="secure-login" type="checkbox" disabled>
-                  <label class="text-muted" for="secure-login">ورود امن برای کارکنان و مشتریان</label>
-                </div>
                 <div class="auth-inline-actions">
                   <a href="<?= e(url('auth/forgotPassword')) ?>">فراموشی رمز عبور؟</a>
                 </div>
-                <small class="text-muted">شناسه و رمز حساب خود را وارد کنید.</small>
+                <small class="text-muted">پس از چند تلاش ناموفق، ورود ممکن است موقتاً محدود شود.</small>
                 <button class="btn btn-primary btn-block w-100" type="submit">ورود</button>
                 <div class="auth-inline-actions proma-auth-secondary-action">
                   <span>هنوز حساب مشتری ندارید؟</span>

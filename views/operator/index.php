@@ -2,9 +2,10 @@
   <div>
     <span class="proma-eyebrow">پیگیری مشتریان</span>
     <h2>قراردادهای ارجاع‌شده</h2>
-    <p>جزئیات قرارداد را ببینید، نتیجه تماس را ثبت کنید یا پرونده را برای بررسی حقوقی بفرستید.</p>
+    <p>جزئیات قرارداد را ببینید و نتیجه تماس را ثبت کنید.<?php if (Auth::role() === 'operator'): ?> درخواست حقوقی پس از تأیید مدیر به پرونده تبدیل می‌شود.<?php else: ?> پرونده‌های واجد شرایط را برای واحد حقوقی ثبت کنید.<?php endif; ?></p>
   </div>
 </div>
+<?php $canReferLegal = !empty($canReferLegal); ?>
 
 <section class="proma-operator-contracts" aria-label="قراردادهای قابل پیگیری">
   <?php foreach ($contracts as $contract): ?>
@@ -25,7 +26,7 @@
         <?php if ($contactDirectory): ?><button class="btn small success proma-call-action" type="button" data-open-modal="contact-directory" data-contact-directory="<?= e($contactDirectoryJson) ?>" data-contact-title="تماس‌های قرارداد <?= e($contract['contract_number']) ?>" aria-label="انتخاب شماره برای تماس با <?= e($contract['customer_name']) ?>"><i data-feather="phone-call"></i><span>تماس</span></button><?php endif; ?>
         <a class="btn small secondary" href="<?= e(url('contracts/show/' . (int) $contract['id'])) ?>"><i data-feather="eye"></i><span>جزئیات</span></a>
         <button class="btn small" type="button" data-open-modal="operator-call-<?= (int) $contract['id'] ?>"><i data-feather="phone-call"></i><span>ثبت تماس</span></button>
-        <button class="btn small danger" type="button" data-open-modal="operator-legal-<?= (int) $contract['id'] ?>"><i data-feather="briefcase"></i><span>ارجاع حقوقی</span></button>
+        <?php if ($canReferLegal && empty($contract['legal_case_count'])): ?><button class="btn small danger" type="button" data-open-modal="operator-legal-<?= (int) $contract['id'] ?>"><i data-feather="briefcase"></i><span><?= Auth::role() === 'operator' ? 'درخواست ارجاع' : 'ارجاع حقوقی' ?></span></button><?php endif; ?>
       </div>
     </article>
   <?php endforeach; ?>
@@ -68,17 +69,18 @@
       </form>
     </div>
   </div>
-  <div class="modal" id="operator-legal-<?= (int) $contract['id'] ?>">
+  <?php if ($canReferLegal && empty($contract['legal_case_count'])): ?><div class="modal" id="operator-legal-<?= (int) $contract['id'] ?>">
     <div class="modal-content">
       <div class="modal-header"><h3>ارجاع <?= e($contract['contract_number']) ?> به حقوقی</h3><button class="icon-btn" type="button" data-close-modal aria-label="بستن"><i data-feather="x"></i></button></div>
-      <form method="post" action="<?= e(url('operator/referLegal')) ?>">
+      <form method="post" action="<?= e(url('operator/referLegal')) ?>" data-legal-referral-confirm data-contract-number="<?= e($contract['contract_number'] ?? '') ?>">
         <div class="modal-body form-grid">
           <?= csrf_field() ?><input type="hidden" name="contract_id" value="<?= (int) $contract['id'] ?>">
+          <?php if (Auth::role() === 'operator'): ?><div class="notice info">درخواست برای بررسی مدیر ثبت می‌شود؛ پرونده تا زمان تأیید ایجاد نخواهد شد.</div><?php endif; ?>
           <label>علت ارجاع <span class="required-mark" aria-hidden="true">*</span><input name="reason" required value="ارجاع اپراتور" data-modal-autofocus></label>
           <label>شرح پرونده<textarea name="notes" rows="5"></textarea></label>
         </div>
         <div class="modal-footer"><button class="btn danger" type="submit"><i data-feather="send"></i><span>ارسال برای بررسی</span></button><button class="btn secondary" type="button" data-close-modal>انصراف</button></div>
       </form>
     </div>
-  </div>
+  </div><?php endif; ?>
 <?php endforeach; ?>

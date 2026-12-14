@@ -12,6 +12,7 @@ class ContractsController extends Controller
         $today = date('Y-m-d');
         $viewMode = in_array($_GET['view'] ?? '', ['cards', 'list'], true) ? $_GET['view'] : 'cards';
         $result = Contract::paginated([
+            'operator_id' => $readOnly ? (int) Auth::id() : null,
             'search' => $_GET['q'] ?? null,
             'page' => $_GET['page'] ?? 1,
             // A card also ships chart, timeline and edit UI. Keeping card
@@ -32,10 +33,10 @@ class ContractsController extends Controller
             'contracts' => $result['items'],
             'pagination' => $result,
             'contractStats' => Contract::installmentStatsForContracts($contractIds),
-            'contractContacts' => Contract::contactDirectoryForContracts($contractIds),
+            'contractContacts' => Contract::contactDirectoryForContracts($contractIds, !$readOnly),
             'contractTrends' => Payment::monthlyTrendsForContracts($contractIds, 6),
             'contractTimelines' => Payment::recentForContracts($contractIds, 8),
-            'contractGuarantors' => Contract::guarantorsForContracts($contractIds),
+            'contractGuarantors' => $readOnly ? [] : Contract::guarantorsForContracts($contractIds),
             'contractItems' => $readOnly ? [] : ContractDocument::itemsForContracts($contractIds),
             'contractGuarantees' => $readOnly ? [] : ContractDocument::guaranteesForContracts($contractIds),
             'contractGuarantorPeople' => $readOnly ? [] : ContractDocument::guarantorPeopleForContracts($contractIds),
@@ -56,7 +57,7 @@ class ContractsController extends Controller
 
     public function export()
     {
-        $this->requireRole(['admin', 'operator']);
+        $this->requireRole('admin');
         $search = trim((string) ($_GET['q'] ?? ''));
         SpreadsheetHelper::downloadPaginatedXlsx(
             'قراردادها.xlsx',
@@ -257,17 +258,25 @@ class ContractsController extends Controller
 
         $contract = Contract::find($contractId);
         $this->authorizeContractAccess($contract);
-        $contractDocument = ContractDocument::viewModel($contractId);
-        $amendmentSchemaReady = ContractAmendmentService::isAvailable();
+        $isOperator = Auth::role() === 'operator';
+        $canViewContractDocument = !$isOperator;
+        $canViewAmendmentWorkspace = !$isOperator;
+        $contractDocument = $canViewContractDocument
+            ? ContractDocument::viewModel($contractId)
+            : ['document' => null, 'title' => '', 'header' => '', 'body' => '', 'guarantors' => []];
+        $amendmentSchemaReady = $canViewAmendmentWorkspace && ContractAmendmentService::isAvailable();
         $amendmentWorkspace = $amendmentSchemaReady
             ? ContractAmendmentService::viewModel($contractId)
             : ['current_version' => null, 'versions' => [], 'amendments' => [], 'schedule_editor' => [], 'migration_required' => true];
 
         $user = Auth::user();
         $isCustomer = (Auth::role() ?? '') === 'customer';
-        $legalCases = $isCustomer ? [] : LegalCase::forContract($contractId);
+        $canViewLegalDetails = in_array(Auth::role(), ['admin', 'lawyer'], true);
+        $lawyerCaseScope = Auth::role() === 'lawyer' ? (int) Auth::id() : null;
+        $legalCases = $canViewLegalDetails ? LegalCase::forContract($contractId, $lawyerCaseScope) : [];
         $currentLegalCase = $legalCases[0] ?? null;
-        $legalLogs = $isCustomer ? [] : LegalCaseLog::forContract($contractId);
+        $legalLogCaseScope = Auth::role() === 'lawyer' ? (int) ($currentLegalCase['id'] ?? 0) : null;
+        $legalLogs = $canViewLegalDetails ? LegalCaseLog::forContract($contractId, $legalLogCaseScope) : [];
         $latestLegalLog = $legalLogs[0] ?? null;
         $legalAttachments = [];
         foreach ($legalLogs as $log) {
@@ -279,10 +288,12 @@ class ContractsController extends Controller
         $canManageLegalLogs = !$isCustomer && $this->canManageLegalAction($user, $contract, $currentLegalCase);
         $canEditLegalCosts = !$isCustomer && $this->canEditLegalCosts($user, $contract, $currentLegalCase);
         $canViewLegalCosts = !$isCustomer && $this->canViewLegalCosts($user, $contract, $currentLegalCase);
-        $canReferToLegal = !$isCustomer && $this->canReferToLegal($user, $contract, $currentLegalCase);
+        $legalCaseForReferral = $isOperator ? LegalCase::latestForContract($contractId) : $currentLegalCase;
+        $canReferToLegal = !$isCustomer && $this->canReferToLegal($user, $contract, $legalCaseForReferral);
         $canViewFinancialSummary = $this->canViewFinancialSummary($user);
-        $legalCostSummary = $canViewLegalCosts ? ContractLegalCostSummaryService::forContract($contractId) : [];
-        $legalCosts = $canViewLegalCosts ? LegalCaseCostService::forContract($contractId) : [];
+        $legalCostCaseScope = Auth::role() === 'lawyer' ? (int) ($currentLegalCase['id'] ?? 0) : null;
+        $legalCostSummary = $canViewLegalCosts ? ContractLegalCostSummaryService::forContract($contractId, $legalCostCaseScope) : [];
+        $legalCosts = $canViewLegalCosts ? LegalCaseCostService::forContract($contractId, $legalCostCaseScope) : [];
 
         $installmentBatch = ContractInstallmentFinancialBatchService::load($contractId, date('Y-m-d'));
         $installments = $installmentBatch['items'];
@@ -311,28 +322,31 @@ class ContractsController extends Controller
             'title' => 'جزئیات قرارداد',
             'contract' => $contract,
             'document' => $contractDocument['document'],
-            'documentVersions' => ContractDocument::versions($contractId),
+            'documentVersions' => Auth::role() === 'admin' ? ContractDocument::versions($contractId) : [],
             'documentTitle' => $contractDocument['title'],
             'documentHeader' => $contractDocument['header'],
-            'items' => ContractDocument::items($contractId),
-            'guarantees' => ContractDocument::guarantees($contractId),
-            'guarantors' => $contractDocument['guarantors'],
+            'items' => $isOperator ? [] : ContractDocument::items($contractId),
+            'guarantees' => $isOperator ? [] : ContractDocument::guarantees($contractId),
+            'guarantors' => $isOperator ? [] : $contractDocument['guarantors'],
+            'canViewContractDocument' => $canViewContractDocument,
+            'canViewAmendmentWorkspace' => $canViewAmendmentWorkspace,
             'installments' => $installments,
             'installmentBatch' => $installmentBatch,
             'settlementPreview' => $settlementPreview,
             'paymentTimeline' => Payment::recentForContract($contractId, 8),
-            'logs' => ContractDocument::logs($contractId),
+            'logs' => Auth::role() === 'admin' ? ContractDocument::logs($contractId) : [],
             'canManageDocument' => Auth::role() === 'admin',
             'amendmentWorkspace' => $amendmentWorkspace,
             'canManageAmendments' => Auth::role() === 'admin',
             'legalCases' => $legalCases,
+            'canViewLegalDetails' => $canViewLegalDetails,
             'currentLegalCase' => $currentLegalCase,
             'legalLogs' => $legalLogs,
             'latestLegalLog' => $latestLegalLog,
             'legalAttachments' => $legalAttachments,
             'legalStageOptions' => LegalCaseLog::stageOptions(),
             'legalCostTypeOptions' => LegalCaseLog::costTypeOptions(),
-            'lawyers' => $isCustomer ? [] : User::all('lawyer'),
+            'lawyers' => in_array(Auth::role(), ['admin', 'lawyer'], true) ? User::all('lawyer') : [],
             'canManageLegalLogs' => $canManageLegalLogs,
             'canEditLegalCosts' => $canEditLegalCosts,
             'canViewLegalCosts' => $canViewLegalCosts,
@@ -341,8 +355,8 @@ class ContractsController extends Controller
             'financialSummary' => $financialSummary,
             'operatorDebtCards' => $operatorDebtCards,
             'financialSummaryDate' => date('Y-m-d'),
-            'legalLogCostTotal' => $canViewLegalCosts ? LegalCaseLog::costTotalForContract($contractId) : 0,
-            'legacyLegalCostTotal' => $canViewLegalCosts ? LegalCase::expenseTotalForContract($contractId) : 0,
+            'legalLogCostTotal' => $canViewLegalCosts ? LegalCaseLog::costTotalForContract($contractId, $legalCostCaseScope) : 0,
+            'legacyLegalCostTotal' => $canViewLegalCosts ? LegalCase::expenseTotalForContract($contractId, $legalCostCaseScope) : 0,
             'legalCostSummary' => $legalCostSummary,
             'legalCosts' => $legalCosts,
             'editableLegalLogIds' => $editableLogIds,
@@ -519,7 +533,7 @@ class ContractsController extends Controller
         $contract = Contract::find((int) $contractId);
         $this->authorizeContractAccess($contract);
         $user = Auth::user();
-        $currentLegalCase = LegalCase::latestForContract((int) $contractId);
+        $currentLegalCase = LegalCase::latestForContract((int) $contractId, Auth::role() === 'lawyer' ? (int) Auth::id() : null);
 
         if (!$this->canManageLegalAction($user, $contract, $currentLegalCase)) {
             http_response_code(403);
@@ -552,7 +566,9 @@ class ContractsController extends Controller
         $contract = Contract::find((int) $log['contract_id']);
         $this->authorizeContractAccess($contract);
         $user = Auth::user();
-        $currentLegalCase = LegalCase::latestForContract((int) $log['contract_id']);
+        $currentLegalCase = !empty($log['legal_case_id'])
+            ? LegalCase::find((int) $log['legal_case_id'])
+            : LegalCase::latestForContract((int) $log['contract_id'], Auth::role() === 'lawyer' ? (int) Auth::id() : null);
 
         if (!$this->canUpdateLegalLog($user, $contract, $log, $currentLegalCase)) {
             http_response_code(403);
@@ -585,7 +601,9 @@ class ContractsController extends Controller
         $contract = Contract::find((int) $log['contract_id']);
         $this->authorizeContractAccess($contract);
         $user = Auth::user();
-        $currentLegalCase = LegalCase::latestForContract((int) $log['contract_id']);
+        $currentLegalCase = !empty($log['legal_case_id'])
+            ? LegalCase::find((int) $log['legal_case_id'])
+            : LegalCase::latestForContract((int) $log['contract_id'], Auth::role() === 'lawyer' ? (int) Auth::id() : null);
 
         if (!$this->canDeleteLegalLog($user, $contract, $log, $currentLegalCase)) {
             http_response_code(403);
@@ -610,6 +628,9 @@ class ContractsController extends Controller
     public function legalAttachment($id)
     {
         Auth::requireLogin();
+        if (Auth::role() === 'operator') {
+            ErrorHandler::abort(404);
+        }
         $log = LegalCaseLog::find((int) $id);
         if (!$log || empty($log['attachment_path'])) {
             http_response_code(404);
@@ -620,6 +641,13 @@ class ContractsController extends Controller
             http_response_code(403);
             echo 'دسترسی غیرمجاز';
             return;
+        }
+
+        if (Auth::role() === 'lawyer') {
+            $legalCase = !empty($log['legal_case_id']) ? LegalCase::find((int) $log['legal_case_id']) : null;
+            if (!$legalCase || !LegalCase::canAccess($legalCase, Auth::user())) {
+                ErrorHandler::abort(404);
+            }
         }
 
         $contract = Contract::find((int) $log['contract_id']);
@@ -633,8 +661,12 @@ class ContractsController extends Controller
         }
 
         $mime = function_exists('mime_content_type') ? (mime_content_type($path) ?: 'application/octet-stream') : 'application/octet-stream';
+        $safeName = rawurlencode(basename($path));
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, no-store, max-age=0');
+        header('Pragma: no-cache');
         header('Content-Type: ' . $mime);
-        header('Content-Disposition: inline; filename="' . basename($path) . '"');
+        header('Content-Disposition: attachment; filename="legal-evidence"; filename*=UTF-8\'\'' . $safeName);
         header('Content-Length: ' . filesize($path));
         readfile($path);
         exit;
@@ -651,16 +683,22 @@ class ContractsController extends Controller
             redirect('contracts');
         }
 
-        $currentLegalCase = LegalCase::latestForContract((int) $contractId);
+        $this->authorizeContractAccess($contract);
+        $currentLegalCase = LegalCase::latestForContract((int) $contractId, Auth::role() === 'lawyer' ? (int) Auth::id() : null);
         if (!$this->canReferToLegal(Auth::user(), $contract, $currentLegalCase)) {
             set_flash('error', 'امکان ارجاع این قرارداد به واحد حقوقی در حال حاضر وجود ندارد.');
             redirect('contracts/show/' . (int) $contractId);
         }
 
         try {
-            $lawyerId = !empty($_POST['lawyer_id']) ? (int) $_POST['lawyer_id'] : null;
+            $lawyerId = Auth::role() === 'admin' && !empty($_POST['lawyer_id']) ? (int) $_POST['lawyer_id'] : null;
             $notes = trim((string) ($_POST['notes'] ?? ''));
             $reason = trim((string) ($_POST['stage'] ?? '')) ?: 'ارجاع به واحد حقوقی';
+            if (Auth::role() === 'operator') {
+                $request = LegalReferralRequestService::submit((int) $contractId, $reason, $notes, (int) Auth::id());
+                set_flash('success', !empty($request['already_pending']) ? 'درخواست این قرارداد از قبل در صف تأیید مدیر است.' : 'درخواست ارجاع برای تأیید مدیر ارسال شد.');
+                redirect('contracts/show/' . (int) $contractId);
+            }
             LegalCase::createCase($lawyerId, (int) $contractId, $notes, $reason);
             $case = LegalCase::latestForContract((int) $contractId);
             LegalCaseLog::createLog([
@@ -739,7 +777,7 @@ class ContractsController extends Controller
 
     public function paymentGroup($id)
     {
-        $this->requireRole(['admin', 'operator']);
+        $this->requireRole('admin');
         $this->onlyPost();
         try {
             $requestedScope = (string) ($_POST['settlement_scope'] ?? 'selected');
@@ -825,6 +863,7 @@ class ContractsController extends Controller
         Auth::requireLogin();
         $contract = Contract::find((int) $id);
         $this->authorizeContractAccess($contract);
+        $this->assertOperatorContractDocumentAccess();
         $contractDocument = ContractDocument::viewModel((int) $id);
         $settings = Settings::allKeyed();
         $printBody = ContractDocument::injectSellerSignature($contractDocument['body'], $settings, $contract);
@@ -856,6 +895,7 @@ class ContractsController extends Controller
         if (($version['source'] ?? '') === 'amendment_draft') $this->requireRole('admin');
         $contract = Contract::find((int) $version['contract_id']);
         $this->authorizeContractAccess($contract);
+        $this->assertOperatorContractDocumentAccess();
         $settings = Settings::allKeyed();
         $body = (string) ($version['rendered_body'] ?? '');
         if (($version['source'] ?? '') !== 'amendment_draft') {
@@ -1006,19 +1046,24 @@ class ContractsController extends Controller
         if (mb_strlen($query, 'UTF-8') < 2) {
             $this->json(['ok' => true, 'items' => []]);
         }
-        $items = array_map(function ($contract) {
-            return [
+        $includeNationalId = Auth::role() !== 'operator';
+        $items = array_map(function ($contract) use ($includeNationalId) {
+            $item = [
                 'id' => (int) $contract['id'],
                 'contract_number' => $contract['contract_number'] ?? '',
                 'customer_name' => $contract['customer_name'] ?? '',
                 'mobile' => $contract['mobile'] ?? '',
-                'national_id' => $contract['national_id'] ?? '',
                 'status' => $contract['status'] ?? '',
                 'status_label' => status_label($contract['status'] ?? ''),
                 'operator_name' => $contract['operator_name'] ?? '',
                 'label' => trim(($contract['contract_number'] ?? '') . ' - ' . ($contract['customer_name'] ?? '') . ' - ' . to_persian_digits($contract['mobile'] ?? '')),
             ];
+            if ($includeNationalId) {
+                $item['national_id'] = $contract['national_id'] ?? '';
+            }
+            return $item;
         }, Contract::search($query, 12, [
+            'operator_id' => Auth::role() === 'operator' ? (int) Auth::id() : null,
             'eligible_legal' => ($_GET['eligible'] ?? '') === 'legal',
             'without_open_legal_case' => ($_GET['without_open_case'] ?? '') === '1',
         ]));
@@ -1033,6 +1078,7 @@ class ContractsController extends Controller
             set_flash('error', 'قرارداد پیدا نشد.');
             redirect('contracts');
         }
+        $this->assertOperatorContractScope($contract);
         if (Auth::role() === 'customer' && (int) $contract['customer_id'] !== (int) Auth::id()) {
             http_response_code(403);
             $this->render('errors/403', ['title' => 'دسترسی غیرمجاز'], 'app');
@@ -1046,7 +1092,7 @@ class ContractsController extends Controller
         $this->render('contracts/booklet', [
             'title' => 'دفترچه اقساط',
             'contract' => $contract,
-            'guarantors' => Contract::guarantors((int) $id),
+            'guarantors' => Auth::role() === 'operator' ? [] : Contract::guarantors((int) $id),
             'installments' => Installment::all(['contract_id' => (int) $id, 'custom_last' => true]),
         ], null);
     }
@@ -1245,7 +1291,11 @@ class ContractsController extends Controller
             redirect('contracts');
         }
         $role = Auth::role();
-        if ($role === 'admin' || $role === 'operator') {
+        if ($role === 'operator') {
+            $this->assertOperatorContractScope($contract);
+            return;
+        }
+        if ($role === 'admin') {
             return;
         }
         if ($role === 'lawyer' && LegalCase::hasAccessibleCaseForLawyer((int) $contract['id'], (int) Auth::id())) {
@@ -1259,17 +1309,35 @@ class ContractsController extends Controller
         exit;
     }
 
+    /** Operators may only access contracts currently assigned to their account. */
+    protected function assertOperatorContractScope(array $contract)
+    {
+        if (Auth::role() === 'operator' && (int) ($contract['assigned_operator_id'] ?? 0) !== (int) Auth::id()) {
+            ErrorHandler::abort(404);
+        }
+    }
+
+    /** Contract documents include guarantor identity data; no operator permission grants that access. */
+    protected function assertOperatorContractDocumentAccess()
+    {
+        if (Auth::role() === 'operator') {
+            ErrorHandler::abort(404);
+        }
+    }
+
     protected function canManageLegalAction($user, $contract, $currentLegalCase)
     {
         if (!$user || !$contract) {
             return false;
         }
         $role = $user['role'] ?? '';
-        if ($role === 'admin' || $role === 'operator') {
-            return true;
+        if ($role === 'admin') {
+            return !$currentLegalCase || LegalCase::canMutate($currentLegalCase, $user);
         }
         if ($role === 'lawyer') {
-            return LegalCase::hasAccessibleCaseForLawyer((int) $contract['id'], (int) $user['id']);
+            return $currentLegalCase
+                && (int) ($currentLegalCase['contract_id'] ?? 0) === (int) $contract['id']
+                && LegalCase::canMutate($currentLegalCase, $user);
         }
         return false;
     }
@@ -1284,9 +1352,11 @@ class ContractsController extends Controller
             return true;
         }
         if ($role === 'lawyer') {
-            return $this->canManageLegalAction($user, $contract, $currentLegalCase);
+            return $currentLegalCase
+                && (int) ($currentLegalCase['contract_id'] ?? 0) === (int) $contract['id']
+                && LegalCase::canAccess($currentLegalCase, $user);
         }
-        return $role === 'operator' && (int) ($user['is_department_manager'] ?? 0) === 1;
+        return false;
     }
 
     protected function canEditLegalCosts($user, $contract, $currentLegalCase)
@@ -1296,7 +1366,7 @@ class ContractsController extends Controller
         }
         $role = $user['role'] ?? '';
         if ($role === 'admin') {
-            return true;
+            return !$currentLegalCase || LegalCase::canMutate($currentLegalCase, $user);
         }
         return $role === 'lawyer' && $this->canManageLegalAction($user, $contract, $currentLegalCase);
     }
@@ -1309,7 +1379,10 @@ class ContractsController extends Controller
         if (!in_array($user['role'] ?? '', ['admin', 'operator'], true)) {
             return false;
         }
-        if ($currentLegalCase && ($currentLegalCase['status'] ?? '') !== 'closed') {
+        if (($user['role'] ?? '') === 'operator' && Settings::get('legal_operator_referral_enabled', '0') !== '1') {
+            return false;
+        }
+        if (LegalCase::hasActiveForContract((int) $contract['id'])) {
             return false;
         }
         return LegalCase::contractIsEligible((int) $contract['id']);
@@ -1323,6 +1396,9 @@ class ContractsController extends Controller
         if (($user['role'] ?? '') === 'admin') {
             return true;
         }
+        if (($user['role'] ?? '') === 'operator') {
+            return false;
+        }
         return is_staff_role($user['role'] ?? '') && (int) ($user['is_department_manager'] ?? 0) === 1;
     }
 
@@ -1333,12 +1409,14 @@ class ContractsController extends Controller
         }
         $role = $user['role'] ?? '';
         if ($role === 'admin') {
-            return true;
+            return !$currentLegalCase || LegalCase::canMutate($currentLegalCase, $user);
         }
         if ($role === 'lawyer') {
-            return $this->canManageLegalAction($user, $contract, $currentLegalCase);
+            return $this->canManageLegalAction($user, $contract, $currentLegalCase)
+                && !empty($log['legal_case_id'])
+                && (int) $log['legal_case_id'] === (int) ($currentLegalCase['id'] ?? 0);
         }
-        return $role === 'operator' && (int) ($log['registered_by'] ?? 0) === (int) $user['id'];
+        return false;
     }
 
     protected function canDeleteLegalLog($user, $contract, $log, $currentLegalCase)
@@ -1348,10 +1426,12 @@ class ContractsController extends Controller
         }
         $role = $user['role'] ?? '';
         if ($role === 'admin') {
-            return true;
+            return !$currentLegalCase || LegalCase::canMutate($currentLegalCase, $user);
         }
         if ($role === 'lawyer') {
             return $this->canManageLegalAction($user, $contract, $currentLegalCase)
+                && !empty($log['legal_case_id'])
+                && (int) $log['legal_case_id'] === (int) ($currentLegalCase['id'] ?? 0)
                 && (
                     (int) ($log['registered_by'] ?? 0) === (int) $user['id']
                     || (int) ($log['assigned_lawyer_id'] ?? 0) === (int) $user['id']
@@ -1366,6 +1446,26 @@ class ContractsController extends Controller
         $payload = $_POST;
         $payload['contract_id'] = (int) $contractId;
         $payload['registered_by'] = Auth::id();
+        if (Auth::role() === 'lawyer') {
+            if (!$currentLegalCase
+                || (int) ($currentLegalCase['contract_id'] ?? 0) !== (int) $contractId
+                || !LegalCase::canMutate($currentLegalCase, Auth::user())) {
+                throw new InvalidArgumentException('پرونده فعال و تخصیص‌یافته برای ثبت این اقدام پیدا نشد.');
+            }
+            if (!empty($payload['legal_case_id']) && (int) $payload['legal_case_id'] !== (int) $currentLegalCase['id']) {
+                throw new InvalidArgumentException('این اقدام باید به پرونده تخصیص‌یافته شما متصل باشد.');
+            }
+            $payload['legal_case_id'] = (int) $currentLegalCase['id'];
+            $payload['assigned_lawyer_id'] = (int) Auth::id();
+        }
+        if (!empty($payload['legal_case_id'])) {
+            $targetCase = LegalCase::find((int) $payload['legal_case_id']);
+            if (!$targetCase
+                || (int) ($targetCase['contract_id'] ?? 0) !== (int) $contractId
+                || !LegalCase::canMutate($targetCase, Auth::user())) {
+                throw new InvalidArgumentException('این اقدام فقط به پروندهٔ فعال و قابل تغییر متصل می‌شود.');
+            }
+        }
         if (empty($payload['legal_case_id']) && !empty($currentLegalCase['id'])) {
             $payload['legal_case_id'] = (int) $currentLegalCase['id'];
         }

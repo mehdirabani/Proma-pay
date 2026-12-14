@@ -123,8 +123,8 @@ $coreExcluded = static function (string $relativePath) use ($normalize): bool {
         return false;
     }
     foreach ([
-        '.git/', '.github/', '.agents/', '.appsec-forge/', '.codex/', '.playwright-cli/', '.project-graph/', 'skill/', 'laravel/',
-        'backups/', '2- themes/', 'dist/', 'storage/', 'uploads/', 'tmp/', 'output/', 'plugins/', 'plugin-packages/', 'node_modules/',
+        '.git/', '.github/', '.agents/', '.appsec-forge/', '.codex/', '.playwright-cli/', '.project-graph/', 'skill/', 'skills/', 'laravel/',
+        'backups/', '2- themes/', 'dist/', 'storage/', 'uploads/', '.tmp/', 'tmp/', 'output/', 'plugins/', 'plugin-packages/', 'node_modules/',
         'docs/', 'electron/', 'html/', 'scripts/', 'tests/', 'tools/',
     ] as $prefix) {
         if (strpos($path, $prefix) === 0) {
@@ -349,6 +349,10 @@ if (!$coreZip->close()) {
 
 $updateFiles = [];
 foreach ($coreFiles as $archivePath => $sourcePath) {
+    // Fresh-install data is never part of an upgrade of an existing database.
+    if ($archivePath === 'database/proma-pay-install.sql') {
+        continue;
+    }
     $hash = strtolower(hash_file('sha256', $sourcePath));
     if (($baselineFiles[$archivePath] ?? null) !== $hash) {
         $updateFiles[$archivePath] = $sourcePath;

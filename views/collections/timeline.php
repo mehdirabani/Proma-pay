@@ -1,9 +1,9 @@
-<?php $data = $timeline ?? []; $contract = $data['contract'] ?? []; $summary = $data['financial_summary'] ?? []; $page = $data['page'] ?? ['page' => 1, 'pages' => 1, 'total' => 0]; $promise = $data['active_promise'] ?? null; $timelineLabels = ['principal' => 'اصل اقساط', 'normal_late_fee' => 'جریمه عادی', 'legal_late_fee' => 'جریمه حقوقی', 'down_payment' => 'پیش‌پرداخت', 'unallocated' => 'وجه تخصیص‌نیافته', 'discount' => 'بخشش یا تخفیف', 'write_off' => 'حذف بدهی', 'charge' => 'ثبت بدهی', 'payment' => 'پرداخت', 'reversal' => 'اصلاحیه']; ?>
+<?php $data = $timeline ?? []; $contract = $data['contract'] ?? []; $summary = $data['financial_summary'] ?? []; $page = $data['page'] ?? ['page' => 1, 'pages' => 1, 'total' => 0]; $promise = $data['active_promise'] ?? null; $summaryCards = [['مانده قابل پیگیری', $summary['final_collectable_amount'] ?? 0], ['اصل اقساط', $summary['unpaid_installments_total'] ?? 0], ['جریمه دیرکرد', $summary['late_penalty_total'] ?? 0]]; if (Auth::role() === 'admin') $summaryCards[] = ['هزینه حقوقی', $summary['legal_costs_total'] ?? 0]; $timelineLabels = ['principal' => 'اصل اقساط', 'normal_late_fee' => 'جریمه عادی', 'legal_late_fee' => 'جریمه حقوقی', 'down_payment' => 'پیش‌پرداخت', 'unallocated' => 'وجه تخصیص‌نیافته', 'discount' => 'بخشش یا تخفیف', 'write_off' => 'حذف بدهی', 'charge' => 'ثبت بدهی', 'payment' => 'پرداخت', 'reversal' => 'اصلاحیه']; ?>
 <section class="card">
   <div class="card-header"><div class="header-top"><div><h2>خط زمانی قرارداد <?= e($contract['contract_number'] ?? '') ?></h2><p><?= e($contract['customer_name'] ?? '') ?> · <?= e($contract['mobile'] ?? '') ?></p></div><a class="btn secondary" href="<?= e(url('collections')) ?>">بازگشت به مرکز وصول</a></div></div>
   <div class="card-body">
     <div class="kpi-grid">
-      <?php foreach ([['مانده قابل وصول', $summary['final_collectable_amount'] ?? 0], ['اصل اقساط', $summary['unpaid_installments_total'] ?? 0], ['جریمه دیرکرد', $summary['late_penalty_total'] ?? 0], ['هزینه حقوقی', $summary['legal_costs_total'] ?? 0]] as [$label,$amount]): ?>
+      <?php foreach ($summaryCards as [$label,$amount]): ?>
         <article class="kpi-card"><span><?= e($label) ?></span><strong><?= to_persian_digits(number_format(normalize_money($amount))) ?> <small>تومان</small></strong></article>
       <?php endforeach; ?>
     </div>

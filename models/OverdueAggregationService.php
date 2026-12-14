@@ -51,7 +51,7 @@ final class OverdueAggregationService
                        MAX(notice_date) AS latest_notice_date,
                        MIN(COALESCE(hearing_date, court_date, notice_date)) AS next_legal_action
                 FROM legal_cases
-                WHERE status != 'closed'
+                WHERE status NOT IN ('closed', 'archived') AND archived_at IS NULL
                 GROUP BY contract_id
             ) lc ON lc.contract_id = c.id
             LEFT JOIN (
@@ -98,7 +98,7 @@ final class OverdueAggregationService
             $where[] = 'c.assigned_operator_id = ?'; $params[] = $operatorId;
         }
         if ($criteria->lawyerId) {
-            $where[] = 'EXISTS (SELECT 1 FROM legal_cases lc_filter WHERE lc_filter.contract_id = c.id AND lc_filter.lawyer_id = ? AND lc_filter.status != \'closed\')';
+            $where[] = 'EXISTS (SELECT 1 FROM legal_cases lc_filter WHERE lc_filter.contract_id = c.id AND lc_filter.lawyer_id = ? AND lc_filter.status NOT IN (\'closed\', \'archived\') AND lc_filter.archived_at IS NULL)';
             $params[] = $criteria->lawyerId;
         }
         if ($criteria->dueDateFrom !== '') { $where[] = 'i.due_date >= ?'; $params[] = $criteria->dueDateFrom; }

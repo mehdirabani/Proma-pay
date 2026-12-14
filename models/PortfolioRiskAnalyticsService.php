@@ -559,7 +559,7 @@ final class PortfolioRiskAnalyticsService
              ' . self::installmentFromSql() . ' LEFT JOIN (
                     SELECT contract_id, COUNT(*) AS active_case_count,
                             SUBSTRING_INDEX(GROUP_CONCAT(status ORDER BY id DESC), CHAR(44), 1) AS active_case_status
-                    FROM legal_cases WHERE status <> \'closed\' GROUP BY contract_id
+                    FROM legal_cases WHERE status NOT IN (\'closed\', \'archived\') AND archived_at IS NULL GROUP BY contract_id
              ) lc ON lc.contract_id=c.id
              WHERE ' . implode(' AND ', $where) . ' ORDER BY i.id ASC LIMIT ' . (int) $limit,
             $params

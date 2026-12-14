@@ -37,7 +37,7 @@ if ($pluginOutput !== $defaultPluginOutput) {
     $pluginOutput = $root . '/' . str_replace('\\\\', '/', $pluginOutput);
 }
 $writesCandidateMetadata = strcasecmp(rtrim(str_replace('\\\\', '/', $pluginOutput), '/'), rtrim(str_replace('\\\\', '/', $defaultPluginOutput), '/')) === 0;
-$pluginNames = ['PromaRepair', 'PromaAccounting', 'PromaAffiliate', 'PromaInventoryPartners', 'PromaSignConnect', 'PromaZarinpal'];
+$pluginNames = ['PromaRepair', 'PromaAccounting', 'PromaAffiliate', 'PromaInventoryPartners', 'PromaPartnershipLedger', 'PromaSignConnect', 'PromaZarinpal'];
 
 if (!class_exists('ZipArchive')) {
     throw new RuntimeException('PHP ZipArchive extension is required.');
@@ -71,7 +71,7 @@ foreach ($pluginNames as $pluginName) {
     $manifest = json_decode((string) file_get_contents($pluginJson), true, 512, JSON_THROW_ON_ERROR);
     $pluginVersion = (string) ($manifest['version'] ?? '0.0.0');
     $pluginId = (string) ($manifest['id'] ?? '');
-    if ($pluginId === '' || !preg_match('/^\d+\.\d+\.\d+$/', $pluginVersion)) {
+    if ($pluginId === '' || !preg_match('/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/', $pluginVersion)) {
         throw new RuntimeException('Invalid plugin identity or version: ' . $pluginName);
     }
 
@@ -156,16 +156,61 @@ if (!$pluginsOnly) {
         $coreZip->close();
         throw new RuntimeException('Cannot create full candidate ZIP.');
     }
+    $temporaryCoreDirectory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'promapay-full-' . bin2hex(random_bytes(8));
+    $temporaryCoreFiles = [];
+    $cleanupTemporaryCoreFiles = static function () use (&$temporaryCoreDirectory, &$temporaryCoreFiles): void {
+        foreach ($temporaryCoreFiles as $temporaryCoreFile) {
+            if (is_file($temporaryCoreFile)) {
+                @unlink($temporaryCoreFile);
+            }
+        }
+        $temporaryCoreFiles = [];
+        if (is_string($temporaryCoreDirectory) && is_dir($temporaryCoreDirectory)) {
+            @rmdir($temporaryCoreDirectory);
+        }
+        $temporaryCoreDirectory = null;
+    };
+    register_shutdown_function($cleanupTemporaryCoreFiles);
+    if (!mkdir($temporaryCoreDirectory, 0700, true) && !is_dir($temporaryCoreDirectory)) {
+        $coreZip->close();
+        $fullZip->close();
+        throw new RuntimeException('Cannot create temporary storage for the full candidate ZIP.');
+    }
     for ($index = 0; $index < $coreZip->numFiles; $index++) {
         $name = $coreZip->getNameIndex($index);
         if (!is_string($name) || $name === 'release-manifest.json') {
             continue;
         }
-        $content = $coreZip->getFromIndex($index);
-        if (!is_string($content) || !$fullZip->addFromString($name, $content)) {
+        if (str_ends_with($name, '/')) {
+            if (!$fullZip->addEmptyDir(rtrim($name, '/'))) {
+                $coreZip->close();
+                $fullZip->close();
+                throw new RuntimeException('Could not copy Core directory into full package: ' . $name);
+            }
+            continue;
+        }
+        $input = $coreZip->getStream($name);
+        $temporaryCoreFile = $temporaryCoreDirectory . DIRECTORY_SEPARATOR . sprintf('%06d.bin', $index);
+        $output = fopen($temporaryCoreFile, 'wb');
+        if (!is_resource($input) || !is_resource($output)) {
+            if (is_resource($input)) {
+                fclose($input);
+            }
+            if (is_resource($output)) {
+                fclose($output);
+            }
             $coreZip->close();
             $fullZip->close();
-            throw new RuntimeException('Could not copy Core file into full package: ' . (string) $name);
+            throw new RuntimeException('Could not stream Core file into full package: ' . $name);
+        }
+        $temporaryCoreFiles[] = $temporaryCoreFile;
+        $copiedBytes = stream_copy_to_stream($input, $output);
+        fclose($input);
+        fclose($output);
+        if (!is_int($copiedBytes) || !$fullZip->addFile($temporaryCoreFile, $name)) {
+            $coreZip->close();
+            $fullZip->close();
+            throw new RuntimeException('Could not copy Core file into full package: ' . $name);
         }
     }
     $coreZip->close();
@@ -191,6 +236,7 @@ if (!$pluginsOnly) {
     if (!$fullZip->close()) {
         throw new RuntimeException('Cannot finalize full candidate ZIP.');
     }
+    $cleanupTemporaryCoreFiles();
 }
 
 // Reopen archives and verify all manifest-listed file hashes.

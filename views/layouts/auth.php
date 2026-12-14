@@ -10,6 +10,7 @@ $layoutAppIconPath = $layoutLogoIconPath ?: $layoutFaviconPath;
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <title><?= e($title ?? 'ورود') ?></title>
   <link rel="manifest" href="<?= e(url('manifest')) ?>">
   <link rel="icon" href="<?= e($layoutFaviconPath ? asset_url($layoutFaviconPath) : template_asset_url('images/favicon.png')) ?>">
@@ -26,6 +27,7 @@ $layoutAppIconPath = $layoutLogoIconPath ?: $layoutFaviconPath;
    <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/forms.css')) ?>">
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/layout.css')) ?>">
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/responsive.css')) ?>">
+  <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/accessibility.css')) ?>">
 </head>
 <body>
   <main class="proma-auth-content">

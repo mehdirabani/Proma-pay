@@ -23,7 +23,7 @@ body.proma-v2 .v7-customer-dashboard .v7-customer-hero {
 
 body.proma-v2 .v7-customer-dashboard .v7-customer-hero .card-body {
   display: grid !important;
-  grid-template-columns: minmax(0, 1fr) minmax(250px, .58fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: stretch;
   gap: 16px;
   min-height: 0;

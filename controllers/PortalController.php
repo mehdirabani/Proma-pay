@@ -17,9 +17,9 @@ class PortalController extends Controller
             'installments' => [],
             'medals' => [],
             'socialLinks' => configured_social_links(Settings::allKeyed()),
-            'givenGuarantees' => Contract::all(['guarantor_id' => Auth::id()]),
+            'givenGuarantees' => Contract::guaranteedForCustomer((int) Auth::id(), '', 1, 6)['items'],
             'receivedGuarantees' => Model::fetchAll(
-                "SELECT c.contract_number, c.id AS contract_id, u.full_name, u.mobile, u.national_id
+                "SELECT c.contract_number, c.id AS contract_id, u.full_name
                  FROM contracts c
                  JOIN contract_guarantors cg ON cg.contract_id = c.id
                  JOIN users u ON u.id = cg.guarantor_id
@@ -170,20 +170,28 @@ class PortalController extends Controller
     public function guaranteed()
     {
         $this->requireRole('customer');
-        $result = Contract::paginated([
-            'guarantor_id' => Auth::id(),
-            'search' => $_GET['q'] ?? null,
-            'page' => $_GET['page'] ?? 1,
-            'per_page' => 24,
-        ]);
-        $this->render('contracts/index', [
-            'title' => 'قراردادهای ضمانت شده',
+        $query = trim((string) ($_GET['q'] ?? ''));
+        $result = ['items' => [], 'total' => 0, 'page' => 1, 'pages' => 1, 'per_page' => 24];
+        $loadError = false;
+        try {
+            $result = Contract::guaranteedForCustomer(
+                (int) Auth::id(),
+                $query,
+                max(1, (int) ($_GET['page'] ?? 1)),
+                24
+            );
+        } catch (Throwable $e) {
+            $loadError = true;
+            if (class_exists('PluginRegistry')) {
+                try { PluginRegistry::logRuntimeError('customer.guaranteed', $e); } catch (Throwable $ignored) {}
+            }
+        }
+        $this->render('portal/guaranteed', [
+            'title' => 'ضمانت‌های من',
             'contracts' => $result['items'],
+            'query' => $query,
             'pagination' => $result,
-            'customers' => [],
-            'operators' => [],
-            'settings' => Settings::allKeyed(),
-            'readOnly' => true,
+            'loadError' => $loadError,
         ], is_ajax_request() ? null : 'app');
     }
 }

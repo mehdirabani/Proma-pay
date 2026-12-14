@@ -3,7 +3,7 @@ $status = in_array(($result['status'] ?? ''), ['success', 'pending', 'failure'],
 $transaction = $result['transaction'] ?? [];
 $systemName = $systemName ?? Settings::get('system_name', 'پروما');
 ?>
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= e($title) ?></title><link rel="icon" href="data:,"><link rel="stylesheet" href="<?= e(template_asset_url('css/vendors/bootstrap.rtl.min.css')) ?>"><link rel="stylesheet" href="<?= e(asset_url('assets/css/app.css')) ?>"><link rel="stylesheet" href="<?= e(asset_url('plugins/PromaZarinpal/assets/css/zarinpal.css')) ?>"></head><body class="proma-zp-callback-body">
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= e($title) ?></title><link rel="icon" href="data:,"><link rel="stylesheet" href="<?= e(template_asset_url('css/vendors/bootstrap.rtl.min.css')) ?>"><link rel="stylesheet" href="<?= e(asset_url('assets/css/app.css')) ?>"><link rel="stylesheet" href="<?= e(asset_url('assets/css/design-system/tokens.css')) ?>"><link rel="stylesheet" href="<?= e(asset_url('assets/css/components/v7-system.css')) ?>"><link rel="stylesheet" href="<?= e(asset_url('plugins/PromaZarinpal/assets/css/zarinpal.css')) ?>"></head><body class="proma-zp-callback-body proma-v2">
 <main class="proma-zp-result is-<?= e($status) ?>">
   <div class="proma-zp-result-icon"><?php if ($status === 'success'): ?>✓<?php elseif ($status === 'pending'): ?>…<?php else: ?>×<?php endif; ?></div>
   <span><?= e($systemName) ?> · زرین‌پال</span><h1><?= e($result['message'] ?? 'نتیجه پرداخت قابل بررسی نیست.') ?></h1>

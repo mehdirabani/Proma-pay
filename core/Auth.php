@@ -149,7 +149,42 @@ class Auth
             // Preserve the customer PIN rule without rewriting existing password hashes during login.
             User::syncCustomerLoginDefaults((int) $user['id'], $user);
         }
+        if (($user['role'] ?? '') !== 'customer'
+            && (MfaService::isEnabled((int) $user['id']) || Settings::get('staff_mfa_required', '0') === '1')) {
+            $_SESSION['_mfa_pending'] = [
+                'user_id' => (int) $user['id'],
+                'created_at' => time(),
+                'enrollment_required' => !MfaService::isEnabled((int) $user['id']),
+                'password_fingerprint' => hash('sha256', (string) ($user['password_hash'] ?? '')),
+            ];
+            unset($_SESSION['_mfa_setup']);
+            return true;
+        }
         self::setSession($user);
+        return true;
+    }
+
+    public static function mfaPending()
+    {
+        $pending = $_SESSION['_mfa_pending'] ?? null;
+        if (!is_array($pending) || empty($pending['user_id']) || time() - (int) ($pending['created_at'] ?? 0) > 300) {
+            unset($_SESSION['_mfa_pending'], $_SESSION['_mfa_setup']);
+            return null;
+        }
+        return $pending;
+    }
+
+    public static function completeMfaLogin(int $userId, array $recoveryCodes = []): bool
+    {
+        $pending = self::mfaPending();
+        if (!$pending || (int) $pending['user_id'] !== $userId) return false;
+        $user = Model::fetch("SELECT * FROM users WHERE id = ? AND status = 'active' AND archived_at IS NULL LIMIT 1", [$userId]);
+        if (!$user || ($user['role'] ?? '') === 'customer' || !PluginManager::roleCanLogin($user['role'] ?? '', $user)) return false;
+        if (!hash_equals((string) ($pending['password_fingerprint'] ?? ''), hash('sha256', (string) ($user['password_hash'] ?? '')))) return false;
+        if (!MfaService::isEnabled($userId) && Settings::get('staff_mfa_required', '0') === '1') return false;
+        unset($_SESSION['_mfa_pending'], $_SESSION['_mfa_setup']);
+        self::setSession($user);
+        if ($recoveryCodes) $_SESSION['_mfa_recovery_notice'] = $recoveryCodes;
         return true;
     }
 

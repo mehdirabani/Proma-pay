@@ -2,7 +2,7 @@
   "id": "proma-inventory-partners",
   "name": "انبار و شرکا",
   "description": "مدیریت موجودی دیجیتال و لوازم جانبی، خرید و فروش اقساطی، سهم شرکا و هزینه‌های شراکت",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "author": "Proma Pay",
   "plugin_api_version": "1.1",
   "requires_core": ">=6.0.2",

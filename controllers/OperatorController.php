@@ -13,6 +13,7 @@ class OperatorController extends Controller
             'contracts' => $contracts,
             'contractContacts' => $contractContacts,
             'calls' => OperatorCall::all($operatorId),
+            'canReferLegal' => Auth::role() === 'admin' || Settings::get('legal_operator_referral_enabled', '0') === '1',
         ]);
     }
 
@@ -40,8 +41,21 @@ class OperatorController extends Controller
         $this->onlyPost();
         try {
             $contract = $this->authorizedContract((int) ($_POST['contract_id'] ?? 0));
-            LegalCase::createCase(null, (int) $contract['id'], $_POST['notes'] ?? '', $_POST['reason'] ?? 'ارجاع اپراتور');
-            set_flash('success', 'پرونده برای بررسی حقوقی ارسال شد.');
+            if (LegalCase::hasActiveForContract((int) $contract['id'])) {
+                throw new InvalidArgumentException('این قرارداد پروندهٔ حقوقی فعال دارد.');
+            }
+            if (Auth::role() === 'operator') {
+                $request = LegalReferralRequestService::submit(
+                    (int) $contract['id'],
+                    (string) ($_POST['reason'] ?? 'ارجاع اپراتور'),
+                    (string) ($_POST['notes'] ?? ''),
+                    (int) Auth::id()
+                );
+                set_flash('success', !empty($request['already_pending']) ? 'درخواست این قرارداد از قبل در صف تأیید مدیر است.' : 'درخواست ارجاع برای تأیید مدیر ارسال شد.');
+            } else {
+                LegalCase::createCase(null, (int) $contract['id'], (string) ($_POST['notes'] ?? ''), (string) ($_POST['reason'] ?? 'ارجاع مدیر'));
+                set_flash('success', 'پرونده برای واحد حقوقی ثبت شد.');
+            }
         } catch (Throwable $e) {
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'ارجاع حقوقی انجام نشد.');
         }

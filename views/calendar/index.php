@@ -82,14 +82,14 @@ $monthQuery = sprintf('%04d/%02d', $jYear, $jMonth);
               <option value="info">آبی</option>
             </select>
           </label>
-          <label class="full">کاربر مرتبط
+          <?php if (Auth::role() === 'admin'): ?><label class="full">کاربر مرتبط
             <span class="proma-live-search" data-user-live-search data-search-url="<?= e(url('users/search', ['roles' => 'admin,operator,lawyer,customer'])) ?>">
               <input data-user-search-input placeholder="نام، موبایل، کد ملی یا نقش را جستجو کنید">
               <input type="hidden" name="assigned_user_id" data-user-id-input>
               <span class="proma-live-results" data-user-search-results hidden></span>
               <span class="proma-chip-row" data-user-chip></span>
             </span>
-          </label>
+          </label><?php else: ?><p class="full notice info">این رویداد برای حساب کاربری شما ثبت می‌شود.</p><?php endif; ?>
           <label>زمان یادآوری
             <select name="reminder_type" data-calendar-reminder-type>
               <?php foreach ($reminderOptions as $value => $label): ?>

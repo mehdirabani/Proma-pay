@@ -41,15 +41,6 @@ foreach ($installments as $installment) {
             <a class="btn secondary" href="<?= e(url('portal/history')) ?>"><i data-feather="shopping-bag"></i> سوابق خرید</a>
           </div>
         </div>
-        <aside class="v7-customer-next-due">
-          <span class="v7-role-section-mark is-blue"><i data-feather="calendar"></i></span>
-          <?php if ($nextInstallment): ?>
-            <div><small>نزدیک‌ترین سررسید</small><strong><?= e(jdate($nextInstallment['due_date'] ?? '')) ?></strong><span>قسط <?= to_persian_digits($nextInstallment['installment_number'] ?? '—') ?></span></div>
-            <b><?= money_toman($nextInstallment['payable'] ?? $nextInstallment['base_amount'] ?? 0) ?></b>
-          <?php else: ?>
-            <div><small>برنامه پرداخت</small><strong>سررسید بازی ندارید</strong><span>در حال حاضر قسط باز ثبت نشده است.</span></div>
-          <?php endif; ?>
-        </aside>
       </div>
     </section>
   </div>
@@ -58,9 +49,8 @@ foreach ($installments as $installment) {
       ['قراردادها', $metrics['contracts'] ?? 0, 'قرارداد ثبت‌شده', 'file-text', 'violet'],
       ['اقساط باز', $metrics['open_installments'] ?? 0, 'در انتظار پرداخت', 'calendar', 'blue'],
       ['اقساط معوق', $metrics['overdue'] ?? 0, 'نیازمند توجه', 'alert-triangle', 'rose'],
-      ['قابل پرداخت', money_toman($metrics['payable'] ?? 0), 'جمع اقساط باز', 'credit-card', 'teal'],
   ] as $item): ?>
-    <div class="col-xxl-3 col-md-6 proma-dashboard-metric">
+    <div class="col-xxl-4 col-md-4 col-6 proma-dashboard-metric">
       <article class="card proma-role-kpi proma-role-kpi--<?= e($item[4] ?? 'violet') ?>">
         <div class="card-body">
           <span class="proma-role-kpi-icon"><i data-feather="<?= e($item[3]) ?>"></i></span>
@@ -189,7 +179,7 @@ foreach ($installments as $installment) {
       <div class="card-body pt-0">
         <div class="proma-role-list">
           <?php foreach (array_slice($givenGuarantees, 0, 5) as $contract): ?>
-            <div class="proma-role-list-item"><span><strong><?= e($contract['contract_number']) ?></strong><small>ضامن مشتری <?= e($contract['customer_name']) ?></small></span><span class="badge <?= e(badge_class($contract['status'])) ?>"><?= e(status_label($contract['status'])) ?></span></div>
+            <div class="proma-role-list-item"><span><strong><?= e($contract['contract_number']) ?></strong><small>در نقش ضامن ثبت شده‌اید</small></span><span class="badge <?= e(badge_class($contract['status'])) ?>"><?= e(status_label($contract['status'])) ?></span></div>
           <?php endforeach; ?>
           <?php foreach (array_slice($receivedGuarantees, 0, 5) as $guarantor): ?>
             <div class="proma-role-list-item"><span><strong><?= e($guarantor['contract_number']) ?></strong><small>ضامن: <?= e($guarantor['full_name']) ?></small></span><i data-feather="shield"></i></div>

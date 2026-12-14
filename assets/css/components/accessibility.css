@@ -1,0 +1,53 @@
+/* Shared keyboard, contrast-independent focus and touch-target improvements. */
+:where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+  outline: 3px solid #174ea6;
+  outline-offset: 2px;
+}
+
+:where(button, .btn, input[type="button"], input[type="submit"], input[type="reset"], select, summary, [role="button"]) {
+  min-block-size: 24px;
+}
+
+:where(.icon-btn, .proma-action-menu > summary) {
+  min-inline-size: 40px;
+  min-block-size: 40px;
+}
+
+.proma-mfa-secret {
+  display: block;
+  max-inline-size: 100%;
+  margin-block: 10px;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--proma-line, #d7dbe7);
+  border-radius: 8px;
+  background: #f7f8fc;
+  font-size: 1rem;
+  user-select: all;
+}
+
+.proma-mfa-recovery-codes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.proma-mfa-recovery-codes li {
+  padding: 8px 10px;
+  border: 1px solid var(--proma-line, #d7dbe7);
+  border-radius: 6px;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

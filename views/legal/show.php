@@ -59,6 +59,20 @@ foreach ($payments as $payment) {
   </div>
 </section>
 
+<?php if (Auth::role() === 'admin' && (($case['status'] ?? '') === 'archived' || !empty($case['archived_at']))): ?>
+  <section class="card" aria-labelledby="legal-reopen-title">
+    <div class="card-header"><h2 id="legal-reopen-title">پرونده بایگانی‌شده</h2></div>
+    <div class="card-body">
+      <div class="notice warning">بازگشایی به دلیل ثبت‌شده نیاز دارد و در صورت وجود پرونده فعال دیگری برای همین قرارداد انجام نمی‌شود.</div>
+      <form method="post" action="<?= e(url('legal/reopenArchived/' . (int) ($case['id'] ?? 0))) ?>" class="form-grid">
+        <?= csrf_field() ?>
+        <label>علت بازگشایی<textarea name="reason" rows="3" minlength="3" maxlength="500" required></textarea></label>
+        <button class="btn" type="submit">بازگشایی پرونده</button>
+      </form>
+    </div>
+  </section>
+<?php endif; ?>
+
 <?php if ($canAttachLegalFile || $canRegisterLegalCost): ?>
   <div class="modal" id="legal-quick-update">
     <div class="modal-content">

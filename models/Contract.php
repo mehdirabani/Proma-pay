@@ -21,7 +21,7 @@ class Contract extends Model
         $where = self::listWhere($filters, $params);
         $sql = "SELECT c.*, u.full_name AS customer_name, u.mobile, u.national_id, u.secondary_phone, u.avatar_key, u.avatar_path, u.avatar_version,
                 op.full_name AS operator_name,
-                (SELECT COUNT(*) FROM legal_cases lc WHERE lc.contract_id = c.id AND lc.status != 'closed') AS legal_case_count
+                (SELECT COUNT(*) FROM legal_cases lc WHERE lc.contract_id = c.id AND lc.status NOT IN ('closed', 'archived') AND lc.archived_at IS NULL) AS legal_case_count
                 FROM contracts c
                 JOIN users u ON u.id = c.customer_id
                 LEFT JOIN users op ON op.id = c.assigned_operator_id"
@@ -59,7 +59,7 @@ class Contract extends Model
         $rows = self::fetchAll(
             "SELECT c.*, u.full_name AS customer_name, u.mobile, u.national_id, u.secondary_phone, u.avatar_key, u.avatar_path, u.avatar_version,
              op.full_name AS operator_name,
-             (SELECT COUNT(*) FROM legal_cases lc WHERE lc.contract_id = c.id AND lc.status != 'closed') AS legal_case_count
+             (SELECT COUNT(*) FROM legal_cases lc WHERE lc.contract_id = c.id AND lc.status NOT IN ('closed', 'archived') AND lc.archived_at IS NULL) AS legal_case_count
              FROM contracts c
              JOIN users u ON u.id = c.customer_id
              LEFT JOIN users op ON op.id = c.assigned_operator_id
@@ -70,6 +70,61 @@ class Contract extends Model
         );
         return [
             'items' => $rows,
+            'total' => $total,
+            'page' => $page,
+            'pages' => $pages,
+            'per_page' => $perPage,
+        ];
+    }
+
+    /**
+     * Return only the minimum contract identity needed by a guarantor portal.
+     * A guarantor must not inherit the contract owner's customer, payment, or
+     * financial data through the general-purpose contract listing query.
+     */
+    public static function guaranteedForCustomer(int $customerId, string $query = '', int $page = 1, int $perPage = 24): array
+    {
+        self::ensureSchema();
+        if ($customerId <= 0) {
+            return ['items' => [], 'total' => 0, 'page' => 1, 'pages' => 1, 'per_page' => max(6, min(60, $perPage))];
+        }
+
+        $query = trim(to_english_digits($query));
+        $params = [$customerId];
+        $searchSql = '';
+        if ($query !== '') {
+            $escapedQuery = strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']);
+            $searchSql = " AND c.contract_number LIKE ? ESCAPE '!'";
+            $params[] = '%' . $escapedQuery . '%';
+        }
+
+        $count = self::fetch(
+            "SELECT COUNT(*) AS total
+             FROM contracts c
+             WHERE EXISTS (
+                SELECT 1 FROM contract_guarantors cg
+                WHERE cg.contract_id = c.id AND cg.guarantor_id = ?
+             ){$searchSql}",
+            $params
+        );
+        $total = (int) ($count['total'] ?? 0);
+        $perPage = max(6, min(60, $perPage));
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min($pages, max(1, $page));
+        $offset = ($page - 1) * $perPage;
+
+        return [
+            'items' => self::fetchAll(
+                "SELECT c.contract_number, c.status
+                 FROM contracts c
+                 WHERE EXISTS (
+                    SELECT 1 FROM contract_guarantors cg
+                    WHERE cg.contract_id = c.id AND cg.guarantor_id = ?
+                 ){$searchSql}
+                 ORDER BY c.id DESC
+                 LIMIT {$perPage} OFFSET {$offset}",
+                $params
+            ),
             'total' => $total,
             'page' => $page,
             'pages' => $pages,
@@ -184,7 +239,7 @@ class Contract extends Model
      * have small PHP/MySQL worker pools and an N+1 lookup here made opening a
      * follow-up queue unnecessarily expensive.
      */
-    public static function contactDirectoryForContracts(array $contractIds): array
+    public static function contactDirectoryForContracts(array $contractIds, bool $includeGuarantors = true): array
     {
         self::ensureSchema();
         $contractIds = array_values(array_unique(array_filter(array_map('intval', $contractIds))));
@@ -192,7 +247,7 @@ class Contract extends Model
             return [];
         }
 
-        if (class_exists('ContractDocument')) {
+        if ($includeGuarantors && class_exists('ContractDocument')) {
             ContractDocument::ensureSchema();
         }
 
@@ -225,6 +280,10 @@ class Contract extends Model
             $contractId = (int) $customer['contract_id'];
             $add($contractId, (string) $customer['full_name'], (string) ($customer['mobile'] ?? ''), 'مشتری');
             $add($contractId, (string) $customer['full_name'], (string) ($customer['secondary_phone'] ?? ''), 'شماره دوم مشتری');
+        }
+
+        if (!$includeGuarantors) {
+            return $directory;
         }
 
         $guarantors = self::fetchAll(
@@ -267,6 +326,10 @@ class Contract extends Model
             'c.status != ?',
             '(c.contract_number LIKE ? OR u.full_name LIKE ? OR u.national_id LIKE ? OR u.mobile LIKE ? OR u.secondary_phone LIKE ?)',
         ];
+        if (!empty($filters['operator_id'])) {
+            $where[] = 'c.assigned_operator_id = ?';
+            $params[] = (int) $filters['operator_id'];
+        }
         if (!empty($filters['eligible_legal'])) {
             $where[] = "EXISTS (
                 SELECT 1 FROM installments i
@@ -278,7 +341,7 @@ class Contract extends Model
         if (!empty($filters['without_open_legal_case'])) {
             $where[] = "NOT EXISTS (
                 SELECT 1 FROM legal_cases lc
-                WHERE lc.contract_id = c.id AND lc.status != 'closed'
+                WHERE lc.contract_id = c.id AND lc.status NOT IN ('closed', 'archived') AND lc.archived_at IS NULL
             )";
         }
         $limit = max(1, min(25, (int) $limit));

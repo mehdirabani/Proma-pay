@@ -14,7 +14,7 @@ $threadBadge = $isChannel ? 'کانال رسمی' : 'گفتگوی خصوصی';
           <input type="hidden" name="route" value="chat">
           <label class="full">شروع گفت‌وگو
             <span class="proma-live-search" data-user-live-search data-search-url="<?= e(url('users/search', ['roles' => 'admin,operator,lawyer,customer'])) ?>">
-              <input data-user-search-input placeholder="نام، موبایل، کد ملی، نقش یا واحد">
+              <input data-user-search-input placeholder="<?= Auth::role() === 'operator' ? 'نام مشتری مجاز یا واحد' : 'نام، موبایل، کد ملی، نقش یا واحد' ?>">
               <input type="hidden" name="contact" data-user-id-input>
               <span class="proma-live-results" data-user-search-results hidden></span>
               <span class="proma-chip-row" data-user-chip></span>
@@ -95,6 +95,14 @@ $threadBadge = $isChannel ? 'کانال رسمی' : 'گفتگوی خصوصی';
       <?php if ($hasSelection && !$messages): ?><div class="empty">هنوز پیامی در این گفت‌وگو ثبت نشده است.</div><?php endif; ?>
     </div>
     <?php if ($hasSelection): ?>
+      <form hidden method="post" action="<?= e(url('chat/markRead')) ?>" data-chat-read-form>
+        <?= csrf_field() ?>
+        <?php if ($isChannel): ?>
+          <input type="hidden" name="channel_id" value="<?= (int) $selectedChannel['id'] ?>">
+        <?php else: ?>
+          <input type="hidden" name="contact_id" value="<?= (int) $contactId ?>">
+        <?php endif; ?>
+      </form>
       <?php if ($isChannel && empty($canSendChannel)): ?>
         <div class="chat-compose chat-readonly">این کانال برای اطلاع‌رسانی عمومی است و فقط تیم داخلی می‌تواند پیام ارسال کند.</div>
       <?php else: ?>

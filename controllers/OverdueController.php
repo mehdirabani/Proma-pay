@@ -6,6 +6,7 @@ class OverdueController extends Controller
     {
         $this->requireRole(['admin', 'operator']);
         $criteria = OverdueFilterCriteria::fromRequest($_GET);
+        if (Auth::role() === 'operator') $criteria->lawyerId = null;
         $operatorId = Auth::role() === 'operator' ? Auth::id() : null;
         $result = OverdueAggregationService::paginated($criteria, $operatorId);
         $contractIds = array_column($result['items'], 'contract_id');
@@ -26,8 +27,9 @@ class OverdueController extends Controller
             'pagination' => $result,
             'contractContacts' => $contractContacts,
             'followupHistoryByContract' => $followupHistoryByContract,
-            'operators' => User::all('operator'),
-            'lawyers' => User::all('lawyer'),
+            'operators' => Auth::role() === 'admin' ? User::all('operator') : [],
+            'lawyers' => Auth::role() === 'admin' ? User::all('lawyer') : [],
+            'canReferLegal' => Auth::role() === 'admin' || Settings::get('legal_operator_referral_enabled', '0') === '1',
         ], is_ajax_request() ? null : 'app');
     }
 
@@ -38,10 +40,20 @@ class OverdueController extends Controller
         $criteria->page = 1;
         $criteria->perPage = 100;
         $operatorId = Auth::role() === 'operator' ? (int) Auth::id() : null;
+        if ($operatorId) $criteria->lawyerId = null;
+        $includeLegalDetails = Auth::role() === 'admin';
+        $headers = ['شماره قرارداد', 'مشتری', 'موبایل', 'تعداد اقساط معوق', 'قدیمی‌ترین سررسید', 'بیشترین تأخیر (روز)', 'مانده اصل اقساط معوق (تومان)'];
+        if ($includeLegalDetails) {
+            $headers = array_merge($headers, ['جریمه عادی قابل پرداخت (تومان)', 'جریمه حقوقی قابل پرداخت (تومان)', 'هزینه حقوقی قابل وصول (تومان)']);
+        } else {
+            $headers[] = 'جریمه دیرکرد قابل پیگیری (تومان)';
+        }
+        $headers[] = 'مجموع بدهی سررسیدشده (تومان)';
+        if ($includeLegalDetails) $headers[] = 'تعداد پرونده حقوقی';
         SpreadsheetHelper::downloadPaginatedXlsx(
             'سررسیدهای-گذشته.xlsx',
             'سررسیدهای گذشته',
-            ['شماره قرارداد', 'مشتری', 'موبایل', 'تعداد اقساط معوق', 'قدیمی‌ترین سررسید', 'بیشترین تأخیر (روز)', 'مانده اصل اقساط معوق (تومان)', 'جریمه عادی قابل پرداخت (تومان)', 'جریمه حقوقی قابل پرداخت (تومان)', 'هزینه حقوقی قابل وصول (تومان)', 'مجموع بدهی سررسیدشده (تومان)', 'تعداد پرونده حقوقی'],
+            $headers,
             static function (int $page, int $perPage) use ($criteria, $operatorId): array {
                 $pageCriteria = clone $criteria;
                 $pageCriteria->page = $page;
@@ -49,16 +61,24 @@ class OverdueController extends Controller
                 $result = OverdueAggregationService::paginated($pageCriteria, $operatorId, false);
                 return ['items' => $result['items'], 'total' => $result['total'], 'pages' => $result['pages']];
             },
-            static fn (array $row): array => [
-                (string) ($row['contract_number'] ?? ''), (string) ($row['customer_name'] ?? ''),
-                (string) ($row['mobile'] ?? ''), (int) ($row['overdue_count'] ?? 0),
-                jdate($row['oldest_due_date'] ?? ''), (int) ($row['max_overdue_days'] ?? 0),
-                normalize_money($row['overdue_installments_total'] ?? 0),
-                normalize_money($row['outstanding_normal_late_fees'] ?? 0),
-                normalize_money($row['outstanding_legal_late_fees'] ?? 0),
-                normalize_money($row['outstanding_legal_costs'] ?? 0),
-                normalize_money($row['total_overdue_amount'] ?? $row['estimated_payable'] ?? 0), (int) ($row['legal_case_count'] ?? 0),
-            ],
+            static function (array $row) use ($includeLegalDetails): array {
+                $cells = [
+                    (string) ($row['contract_number'] ?? ''), (string) ($row['customer_name'] ?? ''),
+                    (string) ($row['mobile'] ?? ''), (int) ($row['overdue_count'] ?? 0),
+                    jdate($row['oldest_due_date'] ?? ''), (int) ($row['max_overdue_days'] ?? 0),
+                    normalize_money($row['overdue_installments_total'] ?? 0),
+                ];
+                if ($includeLegalDetails) {
+                    $cells[] = normalize_money($row['outstanding_normal_late_fees'] ?? 0);
+                    $cells[] = normalize_money($row['outstanding_legal_late_fees'] ?? 0);
+                    $cells[] = normalize_money($row['outstanding_legal_costs'] ?? 0);
+                } else {
+                    $cells[] = normalize_money($row['total_penalty'] ?? $row['estimated_penalty'] ?? 0);
+                }
+                $cells[] = normalize_money($row['total_overdue_amount'] ?? $row['estimated_payable'] ?? 0);
+                if ($includeLegalDetails) $cells[] = (int) ($row['legal_case_count'] ?? 0);
+                return $cells;
+            },
             100
         );
     }
@@ -106,9 +126,18 @@ class OverdueController extends Controller
                 set_flash('error', 'دلیل ارجاع به حقوقی الزامی است.');
                 redirect('overdue');
             }
+            if (LegalCase::hasActiveForContract((int) $installment['contract_id'])) {
+                set_flash('error', 'این قرارداد پروندهٔ حقوقی فعال دارد.');
+                redirect('overdue');
+            }
             try {
-                LegalCase::createCase($_POST['lawyer_id'] ?? null, $installment['contract_id'], $_POST['notes'] ?? '', $reason);
-                set_flash('success', 'پرونده برای واحد حقوقی ثبت شد.');
+                if (Auth::role() === 'operator') {
+                    $request = LegalReferralRequestService::submit((int) $installment['contract_id'], $reason, (string) ($_POST['notes'] ?? ''), (int) Auth::id());
+                    set_flash('success', !empty($request['already_pending']) ? 'درخواست این قرارداد از قبل در صف تأیید مدیر است.' : 'درخواست ارجاع برای تأیید مدیر ارسال شد.');
+                } else {
+                    LegalCase::createCase($_POST['lawyer_id'] ?? null, $installment['contract_id'], $_POST['notes'] ?? '', $reason);
+                    set_flash('success', 'پرونده برای واحد حقوقی ثبت شد.');
+                }
             } catch (Throwable $e) {
                 set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'ارجاع به حقوقی انجام نشد.');
             }

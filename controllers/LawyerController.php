@@ -41,13 +41,19 @@ class LawyerController extends Controller
         $this->requireRole('lawyer');
         $this->onlyPost();
         $case = LegalCase::find((int) $id);
-        if (!$case || !LegalCase::canAccess($case, Auth::user())) {
+        if (!$case || !LegalCase::canMutate($case, Auth::user())) {
             set_flash('error', 'دسترسی به این پرونده مجاز نیست.');
             redirect('lawyer');
         }
-        $_POST['lawyer_id'] = Auth::id();
+        $allowedFields = ['stage', 'status', 'complaint_number', 'notice_date', 'court_date', 'hearing_date', 'notes'];
+        $payload = array_intersect_key($_POST, array_flip($allowedFields));
+        if (isset($payload['status']) && !in_array($payload['status'], ['open', 'closed', 'referred'], true)) {
+            set_flash('error', 'وضعیت انتخاب‌شده برای این مسیر مجاز نیست.');
+            redirect('legal/show/' . (int) $id);
+        }
+        $payload['lawyer_id'] = (int) Auth::id();
         try {
-            LegalCase::updateCase((int) $id, $_POST);
+            LegalCase::updateCase((int) $id, $payload);
             set_flash('success', 'وضعیت پرونده به‌روزرسانی شد.');
         } catch (Throwable $e) {
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'به‌روزرسانی پرونده انجام نشد.');

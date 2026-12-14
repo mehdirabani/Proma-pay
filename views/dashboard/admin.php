@@ -9,6 +9,22 @@ $quickActions = [
     ['label' => 'تحلیل پرتفوی', 'url' => url('risk/portfolio'), 'icon' => 'activity', 'tone' => 'info'],
     ['label' => 'تنظیمات', 'url' => url('settings'), 'icon' => 'settings', 'tone' => 'muted'],
 ];
+if ((int) ($kpis['pending_legal_referrals'] ?? 0) > 0) {
+    array_splice($quickActions, 1, 0, [[
+        'label' => 'تأیید ارجاع حقوقی · ' . to_persian_digits($kpis['pending_legal_referrals']),
+        'url' => url('legal/referralRequests'),
+        'icon' => 'briefcase',
+        'tone' => 'warning',
+    ]]);
+}
+if ((int) ($kpis['pending_legal_costs'] ?? 0) > 0) {
+    array_splice($quickActions, 1, 0, [[
+        'label' => 'تأیید هزینه حقوقی · ' . to_persian_digits($kpis['pending_legal_costs']),
+        'url' => url('legal/costs', ['status' => 'pending_approval']),
+        'icon' => 'check-square',
+        'tone' => 'warning',
+    ]]);
+}
 if (class_exists('PluginManager') && PluginManager::isActive('proma-accounting') && PluginManager::can('plugin.proma-accounting.view')) {
     $quickActions[] = ['label' => 'حسابداری', 'url' => url('plugin/accounting/dashboard'), 'icon' => 'book-open', 'tone' => 'info'];
 }

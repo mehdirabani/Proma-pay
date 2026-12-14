@@ -246,6 +246,7 @@ $sidebarIcon = static function (array $item, string $sprite, bool $filled = fals
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
   <title><?= e($title ?? $systemName) ?></title>
   <link rel="manifest" href="<?= e(url('manifest')) ?>">
   <link rel="icon" href="<?= e($faviconPath ? asset_url($faviconPath) : template_asset_url('images/favicon.png')) ?>">
@@ -276,6 +277,7 @@ $sidebarIcon = static function (array $item, string $sprite, bool $filled = fals
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/v7-reference-rhythm.css') . '&rhythm=6') ?>">
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/customer-experience.css') . '&customer-ui=1') ?>">
   <?php if (str_starts_with($route, 'risk/portfolio')): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/pages/portfolio-analytics.css')) ?>"><?php endif; ?>
+  <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/accessibility.css')) ?>">
   <?php if ($needsCharts): ?><script src="<?= e(asset_url('assets/vendor/chart.umd.min.js')) ?>" defer></script><?php endif; ?>
 </head>
 <body class="proma-v2 proma-v2-role-<?= e(Auth::role()) ?>" data-user-id="<?= (int) Auth::id() ?>" data-notification-sound="<?= $notificationSoundEnabled ? '1' : '0' ?>" data-notification-volume="<?= e($notificationSoundVolume) ?>">
@@ -493,7 +495,7 @@ $sidebarIcon = static function (array $item, string $sprite, bool $filled = fals
         </div>
       </div>
 
-      <div class="modal proma-jalali-modal" id="proma-jalali-modal" data-jalali-modal>
+      <div class="modal proma-jalali-modal" id="proma-jalali-modal" data-jalali-modal data-system-date="<?= e(date('Y-m-d')) ?>">
         <div class="modal-content">
           <div class="modal-header">
             <h3 data-jalali-title>انتخاب تاریخ شمسی</h3>

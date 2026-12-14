@@ -1,4 +1,60 @@
 (function () {
+  const syncPasswordToggle = function (button, input) {
+    const visible = input.type === 'text';
+    button.setAttribute('aria-pressed', visible ? 'true' : 'false');
+    button.setAttribute('aria-label', visible ? 'پنهان‌کردن رمز عبور' : 'نمایش رمز عبور');
+    const label = button.querySelector('[aria-hidden="true"]');
+    if (label) label.textContent = visible ? 'پنهان' : 'نمایش';
+  };
+
+  document.addEventListener('click', function (event) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest('[data-password-toggle]');
+    if (!button) return;
+    const inputId = button.getAttribute('aria-controls') || '';
+    const input = inputId ? document.getElementById(inputId) : null;
+    if (!(input instanceof HTMLInputElement) || !['password', 'text'].includes(input.type)) return;
+    input.type = input.type === 'password' ? 'text' : 'password';
+    syncPasswordToggle(button, input);
+  });
+
+  document.addEventListener('submit', function (event) {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    form.querySelectorAll('[data-password-toggle]').forEach(function (button) {
+      const inputId = button.getAttribute('aria-controls') || '';
+      const input = inputId ? document.getElementById(inputId) : null;
+      if (input instanceof HTMLInputElement && input.type === 'text') input.type = 'password';
+      if (input instanceof HTMLInputElement) syncPasswordToggle(button, input);
+    });
+  }, true);
+
+  document.addEventListener('submit', function (event) {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    const isInitiation = form.hasAttribute('data-legal-case-initiation');
+    const isReferral = form.hasAttribute('data-legal-referral-confirm');
+    if (!isInitiation && !isReferral) return;
+    if (form.dataset.legalConfirmSubmitted === '1') {
+      event.preventDefault();
+      return;
+    }
+    const contractNumber = form.dataset.contractNumber || 'انتخاب‌شده';
+    const message = isInitiation
+      ? `پرونده داخلی برای قرارداد ${contractNumber} ایجاد شود؟ این اقدام ثبت رسمی قضایی یا ابلاغ رسمی نیست.`
+      : `قرارداد ${contractNumber} به واحد حقوقی ارجاع شود؟ این ثبت ممکن است در محاسبات جریمه حقوقی اثر بگذارد.`;
+    if (!window.confirm(message)) {
+      event.preventDefault();
+      return;
+    }
+    form.dataset.legalConfirmSubmitted = '1';
+    if (event.submitter instanceof HTMLButtonElement) event.submitter.disabled = true;
+  }, true);
+
+  const authError = document.querySelector('[data-auth-error]');
+  if (authError && typeof authError.focus === 'function') authError.focus();
+
   const toEnglishDigits = function (value) {
     return String(value || '').replace(/[۰-۹٠-٩]/g, function (digit) {
       return '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'.indexOf(digit) % 10;
@@ -65,6 +121,12 @@
   };
 
   const todayJalali = function () {
+    const modal = document.querySelector('[data-jalali-modal]');
+    const systemDate = toEnglishDigits(modal ? modal.getAttribute('data-system-date') : '').trim();
+    const systemDateParts = systemDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (systemDateParts) {
+      return gregorianToJalali(Number(systemDateParts[1]), Number(systemDateParts[2]), Number(systemDateParts[3]));
+    }
     const now = new Date();
     return gregorianToJalali(now.getFullYear(), now.getMonth() + 1, now.getDate());
   };
@@ -75,6 +137,36 @@
     const g = jalaliToGregorian(year, 12, 30);
     const j = gregorianToJalali(g[0], g[1], g[2]);
     return j[1] === 12 && j[2] === 30 ? 30 : 29;
+  };
+
+  const normalizeJalaliDateInput = function (value) {
+    const clean = toEnglishDigits(value).trim();
+    const match = clean.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
+    if (!match) return null;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    let jalali;
+    let gregorian;
+
+    if (year > 1600) {
+      if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+      const date = new Date(year, month - 1, day);
+      if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+      gregorian = [year, month, day];
+      jalali = gregorianToJalali(year, month, day);
+    } else {
+      if (year < 1 || month < 1 || month > 12 || day < 1 || day > jalaliMonthLength(year, month)) return null;
+      jalali = [year, month, day];
+      gregorian = jalaliToGregorian(year, month, day);
+      const roundTrip = gregorianToJalali(gregorian[0], gregorian[1], gregorian[2]);
+      if (roundTrip[0] !== year || roundTrip[1] !== month || roundTrip[2] !== day) return null;
+    }
+
+    return {
+      jalali: jalali,
+      iso: String(gregorian[0]).padStart(4, '0') + '-' + String(gregorian[1]).padStart(2, '0') + '-' + String(gregorian[2]).padStart(2, '0')
+    };
   };
 
   const formatJalaliDate = function (year, month, day) {
@@ -2315,6 +2407,16 @@
         button.type = 'button';
         button.className = 'jalali-day';
         button.textContent = toPersianDigits(day);
+        if (activeInput) {
+          const gregorian = jalaliToGregorian(year, month, day);
+          const candidateIso = String(gregorian[0]).padStart(4, '0') + '-' + String(gregorian[1]).padStart(2, '0') + '-' + String(gregorian[2]).padStart(2, '0');
+          const minimum = activeInput.dataset.jalaliMin || '';
+          const maximum = activeInput.dataset.jalaliMax || '';
+          if ((minimum && candidateIso < minimum) || (maximum && candidateIso > maximum)) {
+            button.disabled = true;
+            button.setAttribute('aria-disabled', 'true');
+          }
+        }
         button.addEventListener('click', function () {
           if (activeInput) {
             activeInput.value = formatJalaliDate(year, month, day);
@@ -2343,26 +2445,77 @@
     const bindInput = function (input) {
       if (!input || input.dataset.jalaliBound === '1' || input.type === 'hidden') return;
       input.dataset.jalaliBound = '1';
+      const nativeDateInput = input.type === 'date';
+      let transportInput = null;
+      if (nativeDateInput) {
+        const originalName = input.getAttribute('name') || '';
+        const originalValue = input.value;
+        const minimum = input.getAttribute('min') || '';
+        const maximum = input.getAttribute('max') || '';
+        input.type = 'text';
+        input.setAttribute('inputmode', 'numeric');
+        input.setAttribute('dir', 'ltr');
+        input.setAttribute('placeholder', input.getAttribute('placeholder') || '۱۴۰۵/۰۱/۰۱');
+        input.dataset.jalaliNativeDate = '1';
+        if (minimum) input.dataset.jalaliMin = minimum;
+        if (maximum) input.dataset.jalaliMax = maximum;
+        input.removeAttribute('min');
+        input.removeAttribute('max');
+        if (originalName && !input.disabled) {
+          transportInput = document.createElement('input');
+          transportInput.type = 'hidden';
+          transportInput.name = originalName;
+          transportInput.value = originalValue;
+          transportInput.defaultValue = originalValue;
+          input.removeAttribute('name');
+        }
+        const normalizedInitialValue = normalizeJalaliDateInput(originalValue);
+        input.value = normalizedInitialValue ? formatJalaliDate(normalizedInitialValue.jalali[0], normalizedInitialValue.jalali[1], normalizedInitialValue.jalali[2]) : '';
+        input.defaultValue = input.value;
+      }
       input.setAttribute('autocomplete', 'off');
       input.classList.add('proma-date-input');
       const wrapper = document.createElement('span');
       wrapper.className = 'proma-date-input-wrap';
       input.insertAdjacentElement('beforebegin', wrapper);
       wrapper.appendChild(input);
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'proma-date-trigger icon-only';
-      button.setAttribute('title', 'انتخاب تاریخ');
-      button.setAttribute('aria-label', 'انتخاب تاریخ');
-      button.innerHTML = '<i data-feather="calendar"></i>';
-      button.addEventListener('click', function () {
-        openForInput(input);
-      });
-      wrapper.appendChild(button);
+      const syncNativeDate = function () {
+        if (!nativeDateInput) return;
+        const rawValue = input.value.trim();
+        const normalized = normalizeJalaliDateInput(rawValue);
+        let error = '';
+        if (rawValue && !normalized) error = 'تاریخ را به‌صورت شمسی و معتبر وارد کنید.';
+        if (normalized && input.dataset.jalaliMin && normalized.iso < input.dataset.jalaliMin) error = 'تاریخ انتخاب‌شده از حداقل مجاز قدیمی‌تر است.';
+        if (normalized && input.dataset.jalaliMax && normalized.iso > input.dataset.jalaliMax) error = 'تاریخ انتخاب‌شده از حداکثر مجاز جدیدتر است.';
+        input.setCustomValidity(error);
+        if (transportInput) transportInput.value = normalized && !error ? normalized.iso : '';
+      };
+      if (nativeDateInput) {
+        input.addEventListener('input', syncNativeDate);
+        input.addEventListener('change', function () {
+          const normalized = normalizeJalaliDateInput(input.value);
+          if (normalized) input.value = formatJalaliDate(normalized.jalali[0], normalized.jalali[1], normalized.jalali[2]);
+          syncNativeDate();
+        });
+        syncNativeDate();
+      }
+      if (!input.readOnly && !input.disabled) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'proma-date-trigger icon-only';
+        button.setAttribute('title', 'انتخاب تاریخ شمسی');
+        button.setAttribute('aria-label', 'انتخاب تاریخ شمسی');
+        button.innerHTML = '<i data-feather="calendar"></i>';
+        button.addEventListener('click', function () {
+          openForInput(input);
+        });
+        wrapper.appendChild(button);
+      }
+      if (transportInput) wrapper.insertAdjacentElement('afterend', transportInput);
       if (window.feather && window.feather.replace) window.feather.replace();
     };
 
-    document.querySelectorAll([
+    const dateInputSelector = [
       'input[name="start_date"]',
       'input[name="first_due_date"]',
       'input[name="due_date"]',
@@ -2377,8 +2530,23 @@
       'input[name="hearing_date"]',
       'input[name="date_from"]',
       'input[name="date_to"]',
+      'input[type="date"]',
       'input[data-jalali-input]'
-    ].join(',')).forEach(bindInput);
+    ].join(',');
+    document.querySelectorAll(dateInputSelector).forEach(bindInput);
+
+    if (document.body && window.MutationObserver) {
+      const dateInputObserver = new MutationObserver(function (records) {
+        records.forEach(function (record) {
+          record.addedNodes.forEach(function (node) {
+            if (!(node instanceof Element)) return;
+            if (node.matches(dateInputSelector)) bindInput(node);
+            node.querySelectorAll(dateInputSelector).forEach(bindInput);
+          });
+        });
+      });
+      dateInputObserver.observe(document.body, { childList: true, subtree: true });
+    }
 
     modal.querySelectorAll('[data-jalali-prev]').forEach(function (button) {
       button.addEventListener('click', function () {
@@ -2807,9 +2975,33 @@
 
   const initChat = function () {
     const chatForm = document.querySelector('[data-chat-form]');
+    const readForm = document.querySelector('[data-chat-read-form]');
+    const history = document.querySelector('[data-chat-history]');
+    if (!history || (!chatForm && !readForm)) return;
+
+    const readToken = readForm ? readForm.querySelector('[name="_csrf"]') : null;
+    const markReadUrl = readForm ? readForm.getAttribute('action') : '';
+
+    const markRead = function () {
+      if (!markReadUrl || !readToken || !readToken.value || document.hidden) return;
+      const last = history.querySelector('.message:last-child');
+      if (!last) return;
+      const data = new FormData(readForm);
+      const channelId = readForm.querySelector('[name="channel_id"]');
+      if (channelId) data.append('message_id', last.getAttribute('data-id') || '0');
+      fetchWithDeadline(markReadUrl, {
+        method: 'POST',
+        body: data,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+      }, 10000).catch(function () {});
+    };
+
+    if (history.querySelector('.message')) markRead();
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) markRead();
+    });
     if (!chatForm) return;
 
-    const history = document.querySelector('[data-chat-history]');
     const receiver = chatForm.querySelector('[name="receiver_id"]');
     const channel = chatForm.querySelector('[name="channel_id"]');
     const input = chatForm.querySelector('[name="body"]');
@@ -2901,7 +3093,10 @@
         if (!response.ok) throw new Error('chat_poll_http_' + response.status);
         return response.json();
       }).then(function (json) {
-        if (json.ok) json.messages.forEach(addMessage);
+        if (json.ok) {
+          json.messages.forEach(addMessage);
+          if (json.messages.length) markRead();
+        }
       });
     };
     const chatLeaseTarget = receiver && receiver.value

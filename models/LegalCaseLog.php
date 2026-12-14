@@ -22,6 +22,9 @@ class LegalCaseLog extends Model
     public static function stageOptions()
     {
         return [
+            'تشکیل پرونده داخلی',
+            'ثبت اولیه',
+            'ارجاع اولیه',
             'ارجاع به واحد حقوقی',
             'ارسال اخطار',
             'ثبت اظهارنامه',
@@ -64,9 +67,15 @@ class LegalCaseLog extends Model
         );
     }
 
-    public static function forContract($contractId)
+    public static function forContract($contractId, $legalCaseId = null)
     {
         self::ensureSchema();
+        $params = [(int) $contractId];
+        $caseScope = '';
+        if ($legalCaseId !== null) {
+            $caseScope = ' AND l.legal_case_id = ?';
+            $params[] = (int) $legalCaseId;
+        }
         return self::fetchAll(
             "SELECT l.*, lc.status AS legal_case_status, lc.stage AS legal_case_stage, lc.complaint_number,
                     reg.full_name AS registered_by_name,
@@ -75,9 +84,9 @@ class LegalCaseLog extends Model
              LEFT JOIN legal_cases lc ON lc.id = l.legal_case_id
              LEFT JOIN users reg ON reg.id = l.registered_by
              LEFT JOIN users lawyer ON lawyer.id = l.assigned_lawyer_id
-             WHERE l.contract_id = ?
+             WHERE l.contract_id = ?{$caseScope}
              ORDER BY l.action_date DESC, COALESCE(l.action_time, '23:59:59') DESC, l.id DESC",
-            [(int) $contractId]
+            $params
         );
     }
 
@@ -113,12 +122,18 @@ class LegalCaseLog extends Model
         );
     }
 
-    public static function costTotalForContract($contractId)
+    public static function costTotalForContract($contractId, $legalCaseId = null)
     {
         self::ensureSchema();
+        $where = 'contract_id = ?';
+        $params = [(int) $contractId];
+        if ($legalCaseId !== null) {
+            $where .= ' AND legal_case_id = ?';
+            $params[] = (int) $legalCaseId;
+        }
         $row = self::fetch(
-            'SELECT COALESCE(SUM(cost_amount), 0) AS total FROM legal_case_logs WHERE contract_id = ?',
-            [(int) $contractId]
+            'SELECT COALESCE(SUM(cost_amount), 0) AS total FROM legal_case_logs WHERE ' . $where,
+            $params
         );
         return normalize_money($row['total'] ?? 0);
     }
@@ -135,6 +150,7 @@ class LegalCaseLog extends Model
             }
         }
         $attachmentPath = null;
+        self::begin();
         try {
             $attachmentPath = UploadHelper::storeSecureFile($upload, 'legal_case_logs/' . (int) $payload['contract_id']);
             self::execute(
@@ -173,8 +189,10 @@ class LegalCaseLog extends Model
             }
             self::syncLegalCaseFromPayload($payload);
             self::notifyCaseStakeholders($payload, 'ثبت اقدام حقوقی', $payload['action_title']);
+            self::commit();
             return $id;
         } catch (Throwable $e) {
+            self::rollBack();
             if ($attachmentPath) {
                 UploadHelper::deleteRelative($attachmentPath);
             }
@@ -188,6 +206,12 @@ class LegalCaseLog extends Model
         $existing = self::find((int) $id);
         if (!$existing) {
             throw new InvalidArgumentException('لاگ حقوقی پیدا نشد.');
+        }
+        if (!empty($existing['legal_case_id'])) {
+            $linkedCase = LegalCase::find((int) $existing['legal_case_id']);
+            if ($linkedCase && (($linkedCase['status'] ?? '') === 'archived' || !empty($linkedCase['archived_at']))) {
+                throw new InvalidArgumentException('لاگ پروندهٔ بایگانی‌شده قابل تغییر نیست.');
+            }
         }
 
         $payload = self::normalizePayload($data + ['contract_id' => $existing['contract_id']]);
@@ -262,6 +286,12 @@ class LegalCaseLog extends Model
         if (!$existing) {
             throw new InvalidArgumentException('لاگ حقوقی پیدا نشد.');
         }
+        if (!empty($existing['legal_case_id'])) {
+            $case = LegalCase::find((int) $existing['legal_case_id']);
+            if ($case && (($case['status'] ?? '') === 'archived' || !empty($case['archived_at']))) {
+                throw new InvalidArgumentException('لاگ پروندهٔ بایگانی‌شده قابل تغییر نیست.');
+            }
+        }
         if (normalize_money($existing['cost_amount'] ?? 0) > 0) {
             throw new InvalidArgumentException('لاگ دارای هزینه مالی قابل حذف نیست؛ از گردش برگشت هزینه و ثبت اصلاحیه استفاده کنید.');
         }
@@ -283,15 +313,19 @@ class LegalCaseLog extends Model
         }
 
         $legalCaseId = !empty($data['legal_case_id']) ? (int) $data['legal_case_id'] : null;
+        $case = null;
         if ($legalCaseId) {
             $case = LegalCase::find($legalCaseId);
             if (!$case || (int) $case['contract_id'] !== $contractId) {
                 throw new InvalidArgumentException('پرونده حقوقی مرتبط معتبر نیست.');
             }
+            if (($case['status'] ?? '') === 'archived' || !empty($case['archived_at'])) {
+                throw new InvalidArgumentException('پرونده بایگانی‌شده فقط قابل مشاهده است.');
+            }
         }
 
         $actionStage = trim((string) ($data['action_stage'] ?? ''));
-        if ($actionStage === '') {
+        if ($actionStage === '' || !in_array($actionStage, self::stageOptions(), true)) {
             throw new InvalidArgumentException('مرحله حقوقی الزامی است.');
         }
 
@@ -300,12 +334,22 @@ class LegalCaseLog extends Model
             throw new InvalidArgumentException('عنوان اقدام الزامی است.');
         }
 
-        $actionDate = parse_jalali_date($data['action_date'] ?? '') ?: date('Y-m-d');
+        $rawActionDate = trim((string) ($data['action_date'] ?? ''));
+        $actionDate = $rawActionDate === '' ? date('Y-m-d') : parse_jalali_date($rawActionDate);
+        if (!$actionDate) {
+            throw new InvalidArgumentException('تاریخ اقدام حقوقی معتبر نیست.');
+        }
         $actionTime = normalize_time($data['action_time'] ?? '') ?: null;
         $costAmount = normalize_money($data['cost_amount'] ?? 0);
         $costType = trim((string) ($data['cost_type'] ?? '')) ?: null;
+        if ($costAmount < 0) {
+            throw new InvalidArgumentException('مبلغ هزینه حقوقی نمی‌تواند منفی باشد.');
+        }
         if ($costAmount > 0 && $costType === null) {
             throw new InvalidArgumentException('برای ثبت هزینه، نوع هزینه الزامی است.');
+        }
+        if ($costAmount > 0 && !in_array($costType, self::costTypeOptions(), true)) {
+            throw new InvalidArgumentException('نوع هزینه حقوقی معتبر نیست.');
         }
         $assignedLawyerId = !empty($data['assigned_lawyer_id']) ? (int) $data['assigned_lawyer_id'] : null;
         if ($assignedLawyerId) {

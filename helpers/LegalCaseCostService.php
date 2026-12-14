@@ -207,16 +207,22 @@ final class LegalCaseCostService
         }
     }
 
-    public static function forContract(int $contractId): array
+    public static function forContract(int $contractId, ?int $legalCaseId = null): array
     {
         if (!self::tableAvailable()) return [];
+        $where = 'c.contract_id = ?';
+        $params = [$contractId];
+        if ($legalCaseId !== null) {
+            $where .= ' AND c.legal_case_id = ?';
+            $params[] = $legalCaseId;
+        }
         return Model::fetchAll(
             'SELECT c.*, u.full_name AS created_by_name, a.full_name AS approved_by_name
              FROM legal_case_costs c
              LEFT JOIN users u ON u.id = c.created_by
              LEFT JOIN users a ON a.id = c.approved_by
-             WHERE c.contract_id = ? ORDER BY c.cost_date DESC, c.id DESC',
-            [$contractId]
+             WHERE ' . $where . ' ORDER BY c.cost_date DESC, c.id DESC',
+            $params
         );
     }
 
@@ -343,11 +349,17 @@ final class LegalCaseCostService
 
     public static function approve(int $costId, int $actorId): void
     {
+        if (Auth::role() !== 'admin' || (int) Auth::id() !== $actorId) {
+            throw new InvalidArgumentException('فقط مدیر واردشده می‌تواند هزینه حقوقی را تأیید کند.');
+        }
         if (!self::tableAvailable()) throw new RuntimeException('ساختار هزینه حقوقی هنوز بروزرسانی نشده است.');
         Model::begin();
         try {
             $cost = Model::fetch('SELECT * FROM legal_case_costs WHERE id = ? FOR UPDATE', [$costId]);
             if (!$cost || ($cost['approval_status'] ?? '') !== 'pending_approval') throw new InvalidArgumentException('این هزینه در وضعیت قابل تأیید نیست.');
+            if ((int) ($cost['created_by'] ?? 0) > 0 && (int) $cost['created_by'] === $actorId) {
+                throw new InvalidArgumentException('ثبت‌کننده نمی‌تواند هزینه حقوقی خودش را تأیید کند؛ تأیید را به مدیر دیگری بسپارید.');
+            }
             Model::execute("UPDATE legal_case_costs SET approval_status = 'approved', approved_by = ?, approved_at = NOW() WHERE id = ?", [$actorId, $costId]);
             FinancialLedgerService::approveLegalCost($cost, $actorId);
             Model::commit();
