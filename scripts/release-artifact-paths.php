@@ -28,7 +28,7 @@ final class ReleaseArtifactPaths
         }
 
         $major = explode('.', $version, 2)[0];
-        foreach (['bild', 'dist'] as $directory) {
+        foreach (['bild', 'bild/archive', 'dist'] as $directory) {
             foreach ([
                 $root . '/' . $directory . '/' . $area . '/' . $filename,
                 $root . '/' . $directory . '/' . $area . '/archive/v' . $major . '/v' . $version . '/' . $filename,

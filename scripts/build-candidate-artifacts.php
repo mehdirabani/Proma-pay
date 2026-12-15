@@ -177,14 +177,14 @@ if ($explicitBaseline = trim((string) getenv('PROMA_BASELINE_ARCHIVE'))) {
     $baselineCandidates['0.0.0'] = $resolvedBaseline;
 } else {
     $baselinePriorities = [];
-    foreach (array_merge(glob($root . '/dist/core/PromaPay-v*.zip') ?: [], glob($root . '/bild/core/PromaPay-v*.zip') ?: []) as $candidate) {
+    foreach (array_merge(glob($root . '/bild/archive/core/PromaPay-v*.zip') ?: [], glob($root . '/dist/core/PromaPay-v*.zip') ?: [], glob($root . '/bild/core/PromaPay-v*.zip') ?: []) as $candidate) {
         if (preg_match('/PromaPay-v(\d+\.\d+\.\d+)\.zip$/', $candidate, $matches)
             && version_compare($matches[1], $version, '<')) {
             $baselineCandidates[$matches[1]] = $candidate;
             $baselinePriorities[$matches[1]] = 0;
         }
     }
-    foreach (array_merge(glob($root . '/bild/core/archive/v*/v*/PromaPay-v*.zip') ?: [], glob($root . '/dist/core/archive/v*/v*/PromaPay-v*.zip') ?: []) as $candidate) {
+    foreach (array_merge(glob($root . '/bild/core/archive/v*/v*/PromaPay-v*.zip') ?: [], glob($root . '/bild/archive/core/archive/v*/v*/PromaPay-v*.zip') ?: [], glob($root . '/dist/core/archive/v*/v*/PromaPay-v*.zip') ?: []) as $candidate) {
         if (preg_match('/PromaPay-v(\d+\.\d+\.\d+)\.zip$/', $candidate, $matches)
             && version_compare($matches[1], $version, '<')
             && !isset($baselineCandidates[$matches[1]])) {
@@ -195,6 +195,9 @@ if ($explicitBaseline = trim((string) getenv('PROMA_BASELINE_ARCHIVE'))) {
     // Prefer candidate installers over stable Core packages. Within each
     // candidate group, exact version folders outrank build-specific snapshots.
     $candidateArchivePatterns = [
+        $root . '/bild/archive/candidates/v*/core/PromaPay-v*.zip',
+        $root . '/bild/archive/candidates/archive/v*/core/PromaPay-v*.zip',
+        $root . '/bild/archive/candidates/archive/v*/v*/core/PromaPay-v*.zip',
         $root . '/dist/candidates/v*/core/PromaPay-v*.zip',
         $root . '/dist/candidates/archive/v*/core/PromaPay-v*.zip',
         $root . '/dist/candidates/archive/v*/v*/core/PromaPay-v*.zip',
@@ -206,7 +209,7 @@ if ($explicitBaseline = trim((string) getenv('PROMA_BASELINE_ARCHIVE'))) {
         foreach (glob($pattern) ?: [] as $candidate) {
             if (preg_match('/PromaPay-v(\d+\.\d+\.\d+)\.zip$/', $candidate, $matches)
                 && version_compare($matches[1], $version, '<')) {
-                $isArchived = (bool) preg_match('#/(?:bild|dist)/candidates/archive/#', str_replace('\\', '/', $candidate));
+                $isArchived = (bool) preg_match('#/(?:bild/archive|bild|dist)/candidates/archive/#', str_replace('\\', '/', $candidate));
                 $candidateFolder = basename(dirname(dirname($candidate)));
                 $isExactVersionFolder = $candidateFolder === 'v' . $matches[1];
                 $priority = $isArchived

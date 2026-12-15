@@ -62,13 +62,12 @@ https://example.com/index.php?route=cron/calendar-reminders&token=SECRET_TOKEN
 
 ## توسعه و ساخت خروجی
 
-کد اصلی PHP در `app/` نگهداری می‌شود. راهنمای پوشه‌ها، سازگاری ارتقا و نصب اسکیل‌ها در [راهنمای ساختار پروژه](docs/PROJECT_STRUCTURE.md) آمده است.
+کد اصلی PHP در `app/` نگهداری می‌شود. راهنمای پوشه‌ها، سازگاری ارتقا و اسکیل‌های توسعه در [راهنمای ساختار پروژه](docs/PROJECT_STRUCTURE.md) آمده است. راهنمای نصب در [docs/INSTALLATION.md](docs/INSTALLATION.md) و نیازمندی‌ها در [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) قرار دارند.
 
 ```powershell
-powershell -File scripts/install-skills.ps1
 php scripts/build.php
 ```
 
 فرمان ساخت، بررسی PHP و تست‌های ایستا و واحد را اجرا می‌کند و بسته نصب، آپدیت تفاضلی، افزونه‌ها و نصب‌کننده کامل را همراه با manifest و SHA-256 در `bild/candidates/` می‌سازد و بررسی می‌کند. این خروجی candidate است؛ تأیید تست دیتابیس و HTTP به محیط آزمایشی ایزوله نیاز دارد.
 
-فرمان‌های معادل: `pnpm build`، `pnpm test` و `pnpm build:desktop`. خروجی دسکتاپ در `bild/desktop/` قرار می‌گیرد. بسته‌های قبلی `dist/` برای مبنای ارتقا حفظ شده‌اند. مسیرهای عمومی برنامه و شناسه افزونه‌ها ثابت هستند.
+فرمان‌های معادل: `pnpm build`، `pnpm test` و `pnpm build:desktop`. خروجی دسکتاپ در `bild/desktop/` قرار می‌گیرد. بسته‌های قدیمی برای مبنای ارتقا در `bild/archive/` حفظ شده‌اند. اسکیل‌ها بیرون از پروژه در پوشه Codex نصب شده‌اند و کپی‌های اضافی آن‌ها از روت حذف شده‌اند. مسیرهای عمومی برنامه و شناسه افزونه‌ها ثابت هستند.

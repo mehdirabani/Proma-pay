@@ -134,7 +134,6 @@ class EasyInstallPackageService
             'manifest.json',
             'offline.html',
             'readme.md',
-            'requirements.txt',
             'reset-service-worker.html',
             'service-worker.js',
         ];

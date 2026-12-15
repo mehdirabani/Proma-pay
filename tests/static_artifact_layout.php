@@ -51,7 +51,7 @@ $assert(
     'Candidate verification must resolve versioned archived candidate directories.'
 );
 $assert(
-    strpos($artifactPaths, "['bild', 'dist']") !== false
+    strpos($artifactPaths, "['bild', 'bild/archive', 'dist']") !== false
         && strpos($releaseVerifier, 'ReleaseArtifactPaths::core($root, $version)') !== false
         && strpos($releaseVerifier, 'ReleaseArtifactPaths::update($root, $version') !== false,
     'Release verification must resolve archived Core and Update artifacts by version.'

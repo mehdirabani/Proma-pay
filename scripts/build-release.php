@@ -234,7 +234,7 @@ $coreFiles = ReleaseCompatibility::withLegacyEntryPoints($root, $coreFiles);
 $baselineCorePath = trim((string) getenv('PROMA_UPDATE_BASELINE_ARCHIVE'));
 if ($baselineCorePath === '') {
     $candidates = [];
-    foreach (array_merge(glob($root . '/dist/core/PromaPay-v*.zip') ?: [], glob($distCore . '/PromaPay-v*.zip') ?: []) as $candidate) {
+    foreach (array_merge(glob($root . '/bild/archive/core/PromaPay-v*.zip') ?: [], glob($root . '/dist/core/PromaPay-v*.zip') ?: [], glob($distCore . '/PromaPay-v*.zip') ?: []) as $candidate) {
         if (preg_match('/PromaPay-v(\d+\.\d+\.\d+)\.zip$/', $candidate, $matches)
             && version_compare($matches[1], $version, '<')) {
             $candidates[$matches[1]] = $candidate;

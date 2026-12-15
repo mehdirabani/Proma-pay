@@ -21,8 +21,11 @@ scripts/           Build and installation orchestration
 tools/             Packaging, verification and operational tools
 tests/             Regression, domain, security and integration checks
 docs/              Architecture and operational documentation
-skills/            Bundled development skills
 bild/              Generated packages, grouped by type and version (ignored)
+  archive/         Historical release and upgrade baselines
+  reports/         Local QA logs and artifact inventories
+static-errors/     Public static HTTP error pages
+storage/           Private runtime data and backups (ignored)
 ```
 
 PHP class filenames retain PascalCase. Build and operational script filenames
@@ -43,9 +46,10 @@ SHA-256 hashes. Packages go to `bild/candidates/v<version>-<build-id>/`.
 including its isolated database, HTTP and availability requirements. Local builds
 are explicitly marked as candidates and do not certify database integration.
 
-Existing `dist/` archives are preserved as read-only upgrade baselines. New
-packages use `bild/`. `scripts/release-artifact-paths.php` resolves current and
-historical archives in either location. The artifact subfolders remain `core/`,
+Historical `dist/` archives have been moved into `bild/archive/`; the root-level
+`dist/` directory has been removed. New packages use `bild/`.
+`scripts/release-artifact-paths.php` resolves active packages, `bild/archive/`
+and the old `dist/` location for compatibility. The artifact subfolders remain `core/`,
 `updates/` and `plugins/`; they are distinct from application source in `app/core/`.
 
 `config/relocated-core-files.php` lists the 267 exact old/new application paths.
@@ -57,22 +61,26 @@ blocked. Custom files outside the exact inventory remain untouched.
 
 ## Local data
 
-`storage/`, `backups/`, `tmp/`, `.tmp/` and `output/` hold runtime data, backups,
-scratch files and local QA evidence. `node_modules/` and `vendor/` are installed
-dependencies. These directories, credentials, installation locks and generated
-artifacts are excluded from source commits and distribution payloads.
-QA evidence belongs in `output/qa/`; generated packages belong in `bild/`.
+`storage/` holds runtime data and backups. Former root-level backup snapshots
+are preserved in `storage/backups/legacy-root/`. `node_modules/` and `vendor/`
+are standard installed dependencies. Credentials, installation locks, local data
+and generated artifacts are excluded from source commits and distribution payloads.
+QA evidence belongs in `bild/reports/`; generated packages belong in `bild/`.
+Completed build worktrees, browser logs, caches and temporary QA clones have been
+deleted. Root-level `tmp/`, `.tmp/`, `output/`, `.playwright-cli/`, `backups/`
+and unrelated theme archives are no longer part of the working layout.
+
+The installation guide and system requirements live in `docs/INSTALLATION.md`
+and `docs/REQUIREMENTS.md`. The standalone presentation is preserved under
+`docs/presentation/`, including its updated font paths and Tailwind configuration.
 
 ## Local skills
 
-Run `powershell -File scripts/install-skills.ps1` to install the skills supplied
-in this repository into your Codex skills directory. Existing identical skills
-are preserved; a different installed version is never overwritten. A differing
-project copy is installed as `proma-pay-<name>`. Nested bundles are discovered,
-quoted YAML names are supported, and duplicate names are installed once.
-Project guides without front matter receive installation metadata in the copied
-version; their source files are preserved.
-Installed skills become available automatically on the next conversation turn.
+The 38 project skills have already been installed in the user's external Codex
+skills directory (`~/.codex/skills/`). Different project versions use the
+`proma-pay-` prefix. Installed copies were verified before removing their bundled
+source duplicates from this repository. The one-time installation script has
+also been removed. Skills are development tools and are not runtime dependencies.
 
 ## Refactoring rules
 

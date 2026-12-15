@@ -134,6 +134,8 @@ $assert($update->locateName('UPDATE_README.md') !== false, 'Update instructions 
 $baselineVersion = (string) ($updateManifest['baseline']['version'] ?? '');
 $assert(($updateManifest['minimum_version'] ?? '') === $baselineVersion, 'Update minimum version differs from its baseline.');
 $baselineCandidates = [
+    $root . '/bild/archive/candidates/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
+    $root . '/bild/archive/candidates/archive/v' . explode('.', $baselineVersion, 2)[0] . '/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
     trim((string) getenv('PROMA_BASELINE_ARCHIVE')),
     ReleaseArtifactPaths::core($root, $baselineVersion),
     $root . '/bild/candidates/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
@@ -141,6 +143,8 @@ $baselineCandidates = [
 ];
 $baselineCandidates = array_merge(
     $baselineCandidates,
+    glob($root . '/bild/archive/candidates/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: [],
+    glob($root . '/bild/archive/candidates/archive/v' . explode('.', $baselineVersion, 2)[0] . '/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: [],
     glob($root . '/bild/candidates/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: [],
     glob($root . '/bild/candidates/archive/v' . explode('.', $baselineVersion, 2)[0] . '/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: [],
     glob($root . '/bild/candidates/archive/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: []
