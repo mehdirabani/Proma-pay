@@ -51,19 +51,19 @@
       ],
       [
         1578,
-        "app/helpers/BackupService.php"
+        "helpers/BackupService.php"
       ],
       [
         1439,
-        "app/core/PluginManager.php"
+        "core/PluginManager.php"
       ],
       [
         1401,
-        "app/models/Contract.php"
+        "models/Contract.php"
       ],
       [
         1256,
-        "app/controllers/ContractsController.php"
+        "controllers/ContractsController.php"
       ],
       [
         1207,
@@ -83,11 +83,11 @@
       ],
       [
         1057,
-        "app/models/User.php"
+        "models/User.php"
       ],
       [
         1053,
-        "app/helpers/ScriptUpdateService.php"
+        "helpers/ScriptUpdateService.php"
       ],
       [
         1035,
@@ -95,7 +95,7 @@
       ],
       [
         981,
-        "app/models/Payment.php"
+        "models/Payment.php"
       ],
       [
         975,
@@ -103,11 +103,11 @@
       ],
       [
         925,
-        "app/views/contracts/show.php"
+        "views/contracts/show.php"
       ],
       [
         862,
-        "app/models/ContractDocument.php"
+        "models/ContractDocument.php"
       ],
       [
         850,
@@ -115,7 +115,7 @@
       ],
       [
         840,
-        "app/views/settings/index.php"
+        "views/settings/index.php"
       ]
     ]
   },
@@ -167,31 +167,31 @@
       ],
       [
         1642,
-        "app/models/Contract.php"
+        "models/Contract.php"
       ],
       [
         1578,
-        "app/helpers/BackupService.php"
+        "helpers/BackupService.php"
       ],
       [
         1568,
-        "app/core/PluginManager.php"
+        "core/PluginManager.php"
       ],
       [
         1488,
-        "app/controllers/ContractsController.php"
+        "controllers/ContractsController.php"
       ],
       [
         1319,
-        "app/models/User.php"
+        "models/User.php"
       ],
       [
         1318,
-        "app/helpers/ScriptUpdateService.php"
+        "helpers/ScriptUpdateService.php"
       ],
       [
         1256,
-        "app/models/MerchantSettlementRepository.php"
+        "models/MerchantSettlementRepository.php"
       ],
       [
         1201,
@@ -215,7 +215,7 @@
       ],
       [
         981,
-        "app/models/Payment.php"
+        "models/Payment.php"
       ],
       [
         975,
@@ -223,15 +223,15 @@
       ],
       [
         939,
-        "app/models/ContractDocument.php"
+        "models/ContractDocument.php"
       ],
       [
         913,
-        "app/views/contracts/show.php"
+        "views/contracts/show.php"
       ],
       [
         884,
-        "app/models/CollectionCommandCenter.php"
+        "models/CollectionCommandCenter.php"
       ]
     ]
   }

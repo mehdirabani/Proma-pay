@@ -4,9 +4,9 @@ Scope: Core role/route/menu/permission extension and PromaRepair customer/techni
 
 ## Changed files in this feature
 
-- Core contract and routing: `config/version.php`, `app/core/PluginManager.php`, `app/core/Auth.php`, `app/core/Router.php`.
-- User and role management: `app/controllers/UsersController.php`, `app/models/User.php`, `app/helpers/functions.php`, `app/views/users/index.php`, `app/controllers/ProfileReviewsController.php`, `app/models/ProfileRequest.php`, `app/views/profile-reviews/index.php`.
-- Customer navigation and dashboard extension point: `app/controllers/DashboardController.php`, `app/views/dashboard/customer.php`, `app/views/layouts/app.php`.
+- Core contract and routing: `config/version.php`, `core/PluginManager.php`, `core/Auth.php`, `core/Router.php`.
+- User and role management: `controllers/UsersController.php`, `models/User.php`, `helpers/functions.php`, `views/users/index.php`, `controllers/ProfileReviewsController.php`, `models/ProfileRequest.php`, `views/profile-reviews/index.php`.
+- Customer navigation and dashboard extension point: `controllers/DashboardController.php`, `views/dashboard/customer.php`, `views/layouts/app.php`.
 - Repair plugin integration: `plugins/PromaRepair/plugin.json`, `plugins/PromaRepair/src/RepairServiceProvider.php`, `plugins/PromaRepair/src/Support/TechnicianSession.php`, `plugins/PromaRepair/src/Controllers/CoreCompatibilityController.php`, `plugins/PromaRepair/src/Controllers/RepairController.php`.
 - Contract, tests and report: `docs/PLUGIN_EXTENSION_API_1_1.md`, `docs/repair-management-architecture.md`, `tests/integration_plugin_role_extension.php`, `tests/promarepair_release_checks.php`, this report.
 

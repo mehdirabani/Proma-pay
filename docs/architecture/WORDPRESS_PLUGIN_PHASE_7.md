@@ -38,8 +38,8 @@ Quote API اکنون snapshot را در جدول `merchant_api_quotes` و در �
 - `wordpress-plugins/proma-pay-woocommerce/includes/class-promapaywc-payment-adapter.php`
 - `wordpress-plugins/proma-pay-woocommerce/includes/class-promapaywc-blocks-integration.php`
 - `wordpress-plugins/proma-pay-woocommerce/assets/js/checkout-blocks.js`
-- `app/helpers/MerchantApiGateway.php`
-- `app/models/MerchantApiGatewayRepository.php`
+- `helpers/MerchantApiGateway.php`
+- `models/MerchantApiGatewayRepository.php`
 
 ## آزمون‌های اجراشده
 

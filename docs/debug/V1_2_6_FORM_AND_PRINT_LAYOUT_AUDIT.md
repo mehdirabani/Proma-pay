@@ -9,7 +9,7 @@
 - layoutهای `app`، `auth` و `public`
 - استایل‌های عمومی `assets/css/app.css`
 - فرم‌های هسته و فرم‌های پلاگین حسابداری
-- خروجی چاپ قرارداد در `app/views/contracts/print.php`
+- خروجی چاپ قرارداد در `views/contracts/print.php`
 - منبع عنوان، سربرگ، لوگو و مشخصات قرارداد
 
 ## یافته‌های فرم

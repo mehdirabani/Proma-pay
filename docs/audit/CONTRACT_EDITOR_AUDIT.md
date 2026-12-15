@@ -2,11 +2,11 @@
 
 ## اجزای فعلی
 
-- ایجاد و ویرایش: `app/views/contracts/index.php`
+- ایجاد و ویرایش: `views/contracts/index.php`
 - اعتبارسنجی و ذخیره: `ContractsController`, `Contract::createWithInstallments`, `Contract::updateContract`
 - پیش‌نمایش مالی سبک: `contracts/preview`
 - سند نهایی: `ContractDocument`
-- چاپ: `app/views/contracts/print.php`
+- چاپ: `views/contracts/print.php`
 
 ## ریسک‌های شناسایی‌شده
 

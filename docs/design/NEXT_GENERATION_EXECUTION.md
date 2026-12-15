@@ -4,7 +4,7 @@ Baseline: 2.0.0; audited 2026-09-29. This is an implementation ledger, not a cla
 
 ## 1. Project architecture audit
 
-PHP server-rendered lightweight MVC: `app/core/Router.php`, `app/core/Controller.php`, `app/core/Auth.php`, controllers, models and 63 PHP view files. `app/views/layouts/app.php` renders authenticated roles; `auth.php` and `public.php` serve separate entry points. Financial calculations remain server-side. `package.json` currently builds Electron, not Tailwind. No Tailwind configuration is present. Preserve routes, CSRF fields, permissions, payment allocation and plugin assets.
+PHP server-rendered lightweight MVC: `core/Router.php`, `core/Controller.php`, `core/Auth.php`, controllers, models and 63 PHP view files. `views/layouts/app.php` renders authenticated roles; `auth.php` and `public.php` serve separate entry points. Financial calculations remain server-side. `package.json` currently builds Electron, not Tailwind. No Tailwind configuration is present. Preserve routes, CSRF fields, permissions, payment allocation and plugin assets.
 
 ## 2. UI/UX legacy audit
 

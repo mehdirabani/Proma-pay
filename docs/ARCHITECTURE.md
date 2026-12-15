@@ -1,4 +1,4 @@
-# معماری Proma Pay 7.0.4
+# معماری Proma Pay
 
 ## محدودهٔ این سند
 
@@ -10,7 +10,7 @@
 مرورگر / وب‌سرور
   → index.php
   → bootstrap.php
-  → core/Router.php
+  → app/core/Router.php
   → Controller و کنترل دسترسی
   → Model / سرویس دامنه
   → MySQL یا MariaDB

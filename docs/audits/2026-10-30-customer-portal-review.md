@@ -7,7 +7,7 @@
 
 ## مرز اجرا و ایمنی
 
-کد PHP سفارشی با Router پویا در `app/core/Router.php` اجرا می‌شود. چون محیط ایزوله و پایگاه دادهٔ آزمایشی قابل تأیید نبود، هیچ درخواست نوشتنی به `/test/`، پایگاه داده، پیامک، درگاه یا حساب واقعی ارسال نشد. گزارش قدیمی، رفتار زندهٔ ۲۹–۳۰ اکتبر را ثبت می‌کند؛ این checkout به‌عنوان همان build زنده فرض نشده است. PHP CLI در محیط در دسترس نیست، بنابراین تست‌های PHP این گزارش `NOT_RUN` هستند.
+کد PHP سفارشی با Router پویا در `core/Router.php` اجرا می‌شود. چون محیط ایزوله و پایگاه دادهٔ آزمایشی قابل تأیید نبود، هیچ درخواست نوشتنی به `/test/`، پایگاه داده، پیامک، درگاه یا حساب واقعی ارسال نشد. گزارش قدیمی، رفتار زندهٔ ۲۹–۳۰ اکتبر را ثبت می‌کند؛ این checkout به‌عنوان همان build زنده فرض نشده است. PHP CLI در محیط در دسترس نیست، بنابراین تست‌های PHP این گزارش `NOT_RUN` هستند.
 
 ## Customer Route Inventory و Permission Matrix
 
@@ -33,7 +33,7 @@
 |---|---|---|---|
 | BUG-006 — جستجوی سوابق خرید | `FIXED_IN_SOURCE`; runtime `INCONCLUSIVE` | گزارش زنده تأیید کرده route پس از ارسال از دست می‌رود. checkout از قبل route در action و hidden input داشت؛ علت حذف آن در build زنده با این سورس قابل تعیین نیست. | فرم با action ریشهٔ برنامه و hidden `route=portal/history` ارسال می‌شود؛ پیوندهای صفحه‌بندی `q`, `status` و route را تولید می‌کنند. Refresh/Back/Forward و رفتار live اجرا نشد. |
 | UX-003 — فهرست ضمانت‌ها | `FIXED_IN_SOURCE`; runtime `NOT_RUN` | ممیزی قدیمی نبود فهرست/حالت خالی را گزارش کرد، اما علت یا دادهٔ نشست نامشخص بود. checkout از View فهرست قرارداد استفاده می‌کرد. | View اختصاصی با حالت داده، بدون رکورد، بدون نتیجه و خطای دریافت ساخته شد. تفاوت نسخه/دادهٔ زنده همچنان تعیین‌تکلیف نشده است. |
-| CUS-PRIV-001 — حریم خصوصی ضامن | `CONFIRMED` در سورس پیشین؛ `FIXED_IN_SOURCE` | مسیر ضمانت از `Contract::paginated` و `app/views/contracts/index.php` استفاده می‌کرد؛ آن View نام/تصویر/شماره موبایل مشتری اصلی، مبالغ، تأخیرها، مانده و Timeline پرداخت را رندر می‌کرد و جستجو فیلدهای هویتی مشتری اصلی را هم می‌پوشاند. | مسیر ضمانت از Query و View اختصاصی استفاده می‌کند؛ Query فقط شماره و وضعیت قرارداد را می‌گیرد؛ جستجو نیز فقط شماره قرارداد را می‌پوشاند. قواعد تجاری نمایش اطلاعات گسترده‌تر باید جداگانه تأیید شوند. |
+| CUS-PRIV-001 — حریم خصوصی ضامن | `CONFIRMED` در سورس پیشین؛ `FIXED_IN_SOURCE` | مسیر ضمانت از `Contract::paginated` و `views/contracts/index.php` استفاده می‌کرد؛ آن View نام/تصویر/شماره موبایل مشتری اصلی، مبالغ، تأخیرها، مانده و Timeline پرداخت را رندر می‌کرد و جستجو فیلدهای هویتی مشتری اصلی را هم می‌پوشاند. | مسیر ضمانت از Query و View اختصاصی استفاده می‌کند؛ Query فقط شماره و وضعیت قرارداد را می‌گیرد؛ جستجو نیز فقط شماره قرارداد را می‌پوشاند. قواعد تجاری نمایش اطلاعات گسترده‌تر باید جداگانه تأیید شوند. |
 | CUS-IDOR-001 — مالکیت قرارداد | `FIXED_IN_SOURCE`; آزمون منفی `NOT_RUN` | جزئیات قرارداد در `authorizeContractAccess` و دفترچه در handler خودش مالکیت customer را تطبیق می‌دهند؛ مجوز ضامن برای مشاهدهٔ جزئیات وجود ندارد. | بدون تغییر مجوز؛ آزمون Customer A/B با دادهٔ مصنوعی به پایگاه دادهٔ مجزا و PHP نیاز دارد. |
 | CUS-IDOR-002 — فایل آواتار | `FIXED_IN_SOURCE`; آزمون منفی `NOT_RUN` | `avatarFile/{id}` برای customer احراز‌شده قبل از اصلاح به شناسهٔ خود محدود نبود. | customer اکنون فقط آواتار شناسهٔ خودش را دریافت می‌کند؛ شناسهٔ دیگر پاسخ 404 دارد. نقش‌های مدیر/اپراتور مطابق مسیر قبلی باقی‌اند. |
 | CUS-DATA-001 — صحت اقساط و مانده | `NOT_RUN` | پرامپت مجموعهٔ سناریوهای پرداخت جزئی، اصلاحیه، تسویه و مرز تاریخ را لازم می‌داند؛ DB آزمایشی ایزوله موجود نیست. | هیچ قاعده مالی یا داده‌ای تغییر نکرد. محاسبات frontend/backend و دادهٔ تاریخی نیاز به اجرای integration دارد. |
@@ -51,12 +51,12 @@
 
 | فایل | تغییر | ریسک/تست |
 |---|---|---|
-| `app/models/Contract.php` | Query صفحه‌بندی‌شدهٔ ضمانت مشتری، با scope ضامن و خروجی محدود | تست SQL با MariaDB `NOT_RUN`؛ جستجوی escape شده نیازمند اجراست. |
-| `app/controllers/PortalController.php`, `app/controllers/DashboardController.php` | محدودسازی Queryهای ضمانت در صفحهٔ قراردادها و داشبورد، جداسازی حالت خطا و View اختصاصی | تست کنترلر/DB `NOT_RUN`. |
-| `app/views/portal/guaranteed.php` | فهرست خصوصی و Empty/Error/No-result states؛ بدون دادهٔ بدهکار | رندر مرورگر و responsive `NOT_RUN`. |
-| `app/views/portal/history.php` | action ریشه + route پنهان برای ارسال GET | باگ زنده/مرورگر `INCONCLUSIVE`. |
-| `app/views/dashboard/customer.php` | نمایش متن بی‌نام برای رابطهٔ ضمانت به‌جای نام مشتری اصلی | رندر مرورگر `NOT_RUN`. |
-| `app/controllers/ProfileController.php` | محدودیت دریافت آواتار مشتری به خود حساب | تست منفی با دو شناسه `NOT_RUN`. |
+| `models/Contract.php` | Query صفحه‌بندی‌شدهٔ ضمانت مشتری، با scope ضامن و خروجی محدود | تست SQL با MariaDB `NOT_RUN`؛ جستجوی escape شده نیازمند اجراست. |
+| `controllers/PortalController.php`, `controllers/DashboardController.php` | محدودسازی Queryهای ضمانت در صفحهٔ قراردادها و داشبورد، جداسازی حالت خطا و View اختصاصی | تست کنترلر/DB `NOT_RUN`. |
+| `views/portal/guaranteed.php` | فهرست خصوصی و Empty/Error/No-result states؛ بدون دادهٔ بدهکار | رندر مرورگر و responsive `NOT_RUN`. |
+| `views/portal/history.php` | action ریشه + route پنهان برای ارسال GET | باگ زنده/مرورگر `INCONCLUSIVE`. |
+| `views/dashboard/customer.php` | نمایش متن بی‌نام برای رابطهٔ ضمانت به‌جای نام مشتری اصلی | رندر مرورگر `NOT_RUN`. |
+| `controllers/ProfileController.php` | محدودیت دریافت آواتار مشتری به خود حساب | تست منفی با دو شناسه `NOT_RUN`. |
 | `tests/static_customer_portal_hardening_20261030.php` | تست‌های ایستای نقش مشتری | PHP CLI موجود نیست؛ `NOT_RUN`. |
 
 ## دروازهٔ انتشار

@@ -11,14 +11,14 @@
 
 | جزء | مسیر / منبع | تصمیم مهاجرت |
 | --- | --- | --- |
-| کنترلر فعال | `app/controllers/EcommerceController.php` | مسدودسازی مسیرهای عملیاتی؛ نگهداری موقت کد تا پایان دوره بایگانی |
-| مدل و سبد نشست | `app/models/Ecommerce.php` | عدم فراخوانی در اجرای عادی؛ داده‌های پیشین فقط‌خواندنی باقی می‌ماند |
-| ویوهای فروشگاه | `app/views/ecommerce/*` | از ناوبری و مسیر عمومی خارج می‌شوند؛ حذف فیزیکی فقط در انتشار بزرگ بعدی و پس از خروجی بایگانی |
-| مسیر پیش‌فرض | `app/core/Router.php` | دیگر نباید مهمان را به فروشگاه هدایت کند |
-| هدر و سایدبار | `app/views/layouts/app.php`, `app/views/layouts/public.php` | سبد، فروشگاه و عملیات خرید داخلی حذف می‌شوند |
-| داشبورد مشتری | `app/controllers/DashboardController.php`, `app/views/dashboard/customer.php` | کارت سفارش داخلی با سوابق اعتبار/قرارداد جایگزین می‌شود |
-| ورود و ایمیل | `app/controllers/AuthController.php`, `app/helpers/EmailService.php` | بازگشت به checkout و پیوند پرداخت سفارش حذف می‌شود |
-| تنظیمات | `app/models/Settings.php`, `app/controllers/SettingsController.php`, `app/views/settings/index.php` | فلگ‌های فروشگاه بازنشسته می‌شوند؛ مقدارهای قبلی برای سازگاری باقی می‌مانند |
+| کنترلر فعال | `controllers/EcommerceController.php` | مسدودسازی مسیرهای عملیاتی؛ نگهداری موقت کد تا پایان دوره بایگانی |
+| مدل و سبد نشست | `models/Ecommerce.php` | عدم فراخوانی در اجرای عادی؛ داده‌های پیشین فقط‌خواندنی باقی می‌ماند |
+| ویوهای فروشگاه | `views/ecommerce/*` | از ناوبری و مسیر عمومی خارج می‌شوند؛ حذف فیزیکی فقط در انتشار بزرگ بعدی و پس از خروجی بایگانی |
+| مسیر پیش‌فرض | `core/Router.php` | دیگر نباید مهمان را به فروشگاه هدایت کند |
+| هدر و سایدبار | `views/layouts/app.php`, `views/layouts/public.php` | سبد، فروشگاه و عملیات خرید داخلی حذف می‌شوند |
+| داشبورد مشتری | `controllers/DashboardController.php`, `views/dashboard/customer.php` | کارت سفارش داخلی با سوابق اعتبار/قرارداد جایگزین می‌شود |
+| ورود و ایمیل | `controllers/AuthController.php`, `helpers/EmailService.php` | بازگشت به checkout و پیوند پرداخت سفارش حذف می‌شود |
+| تنظیمات | `models/Settings.php`, `controllers/SettingsController.php`, `views/settings/index.php` | فلگ‌های فروشگاه بازنشسته می‌شوند؛ مقدارهای قبلی برای سازگاری باقی می‌مانند |
 | داده‌های تاریخی | چهار جدول `ecommerce_*` در install و migrationهای ۱۴۰۵/۰۴/۱۹ و ۱۴۰۵/۰۴/۲۰ | بدون حذف، تغییر ساختار یا نوشتن جدید؛ فقط بایگانی/خروجی مجاز است |
 | CSS | بخش‌های `.proma-*` فروشگاهی در `assets/css/app.css` | پس از قطع همه مصرف‌کننده‌ها با ابزار تحلیل استفاده پاک‌سازی می‌شود، نه در همان migration |
 

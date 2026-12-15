@@ -25,15 +25,15 @@
 
 ### مسیریابی
 
-`index.php` پس از `bootstrap.php` یک `Router` می‌سازد. روتر مقدار `$_GET['route']` را به نام کنترلر و متد تبدیل می‌کند و فایل کنترلر را از `app/controllers/` بارگذاری می‌کند. این معماری convention-based است و route table، middleware زنجیره‌ای و namespace route برای افزونه‌ها ندارد.
+`index.php` پس از `bootstrap.php` یک `Router` می‌سازد. روتر مقدار `$_GET['route']` را به نام کنترلر و متد تبدیل می‌کند و فایل کنترلر را از `controllers/` بارگذاری می‌کند. این معماری convention-based است و route table، middleware زنجیره‌ای و namespace route برای افزونه‌ها ندارد.
 
 ### بارگذاری کلاس‌ها
 
-`bootstrap.php` یک autoloader ساده برای `app/core/`، `app/models/`، `app/helpers/` و `app/controllers/` ثبت می‌کند. PSR-4 و Composer در مسیر اجرای فعلی استفاده نمی‌شوند. برای افزونه‌ها باید یک loader محدود و اعتبارسنجی‌شده اضافه شود؛ بارگذاری فایل دلخواه از دیتابیس ممنوع است.
+`bootstrap.php` یک autoloader ساده برای `core/`، `models/`، `helpers/` و `controllers/` ثبت می‌کند. PSR-4 و Composer در مسیر اجرای فعلی استفاده نمی‌شوند. برای افزونه‌ها باید یک loader محدود و اعتبارسنجی‌شده اضافه شود؛ بارگذاری فایل دلخواه از دیتابیس ممنوع است.
 
 ### دسترسی و احراز هویت
 
-`app/core/Auth.php` احراز هویت session-based و نقش‌های `admin`، `operator`، `lawyer` و `customer` را مدیریت می‌کند. کنترل اصلی با `requireRole` و helperهای نقش انجام می‌شود. CSRF برای فرم‌های POST در `Controller::onlyPost()` اعمال می‌شود. Permissionهای نام‌گذاری‌شده و مدیریت تفویض‌شده‌ی permission هنوز یک لایه‌ی کامل و مستقل نیستند و باید برای افزونه‌ها namespace داشته باشند.
+`core/Auth.php` احراز هویت session-based و نقش‌های `admin`، `operator`، `lawyer` و `customer` را مدیریت می‌کند. کنترل اصلی با `requireRole` و helperهای نقش انجام می‌شود. CSRF برای فرم‌های POST در `Controller::onlyPost()` اعمال می‌شود. Permissionهای نام‌گذاری‌شده و مدیریت تفویض‌شده‌ی permission هنوز یک لایه‌ی کامل و مستقل نیستند و باید برای افزونه‌ها namespace داشته باشند.
 
 ### دیتابیس و migration
 
@@ -79,7 +79,7 @@
 
 ### آواتار
 
-- catalog شش آواتار local در `app/helpers/functions.php` وجود دارد و انتخاب دستی/دترمینستیک را پشتیبانی می‌کند.
+- catalog شش آواتار local در `helpers/functions.php` وجود دارد و انتخاب دستی/دترمینستیک را پشتیبانی می‌کند.
 - پیشنهاد مبتنی بر نام/دسته‌بندی، منبع پیشنهاد، قفل دستی و privacy-preserving AI workflow وجود ندارد.
 
 ### مدال و gamification
@@ -120,36 +120,36 @@
 ### هسته و زیرساخت
 
 - `bootstrap.php`
-- `app/core/Router.php`
-- `app/core/Controller.php`
-- `app/core/Model.php`
-- `app/core/Auth.php`
-- `app/helpers/functions.php`
-- `app/helpers/ScriptUpdateService.php`
+- `core/Router.php`
+- `core/Controller.php`
+- `core/Model.php`
+- `core/Auth.php`
+- `helpers/functions.php`
+- `helpers/ScriptUpdateService.php`
 - `config/settings.php`
 - `manifest.json`
 - `service-worker.js`
 
 ### قرارداد، پرداخت و سند
 
-- `app/models/Contract.php`
-- `app/controllers/ContractsController.php`
-- `app/models/Installment.php`
-- `app/models/Payment.php`
-- `app/helpers/FinanceHelper.php`
-- `app/helpers/ContractFinancialSummaryService.php`
-- `app/models/ContractDocument.php`
-- `app/views/contracts/index.php`
-- `app/views/contracts/show.php`
-- `app/views/contracts/print.php`
+- `models/Contract.php`
+- `controllers/ContractsController.php`
+- `models/Installment.php`
+- `models/Payment.php`
+- `helpers/FinanceHelper.php`
+- `helpers/ContractFinancialSummaryService.php`
+- `models/ContractDocument.php`
+- `views/contracts/index.php`
+- `views/contracts/show.php`
+- `views/contracts/print.php`
 
 ### کاربر، مدال و آواتار
 
-- `app/models/User.php`
-- `app/models/Achievement.php`
-- `app/controllers/UsersController.php`
-- `app/views/users/`
-- `app/views/customers/`
+- `models/User.php`
+- `models/Achievement.php`
+- `controllers/UsersController.php`
+- `views/users/`
+- `views/customers/`
 - `assets/images/avatars/`
 
 ### migration و release

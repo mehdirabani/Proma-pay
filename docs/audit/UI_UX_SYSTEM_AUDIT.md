@@ -7,13 +7,13 @@
 
 | لایه | وضعیت فعلی | تصمیم مهاجرت |
 | --- | --- | --- |
-| پوسته | `app/views/layouts/app.php` با topbar، sidebar و breadcrumb | نگه‌داری یک shell؛ کاهش آیتم‌های پرتکرار و استفاده از الگوی مشترک page header |
+| پوسته | `views/layouts/app.php` با topbar، sidebar و breadcrumb | نگه‌داری یک shell؛ کاهش آیتم‌های پرتکرار و استفاده از الگوی مشترک page header |
 | توکن‌ها | `assets/css/design-system/tokens.css` | توسعهٔ توکن‌های semantic و spacing؛ بدون CSS بزرگ override |
 | فرم‌ها | `assets/css/components/forms.css` و قواعد پراکنده | استانداردسازی control height، label، خطا و stateها در همان لایهٔ component |
 | responsive | `assets/css/components/responsive.css` و CSS قالب | آزمون breakpoints مشخص؛ برطرف‌سازی overflow در familyهای صفحه |
-| قرارداد | `app/views/contracts/index.php`, `show.php`, `print.php` | اولویت نخست: رابطه ضامن، workspace قرارداد و چاپ |
-| مالی / حقوقی | `app/views/contracts/show.php`, `app/views/legal/*` | کارت‌های مالی از سرویس canonical؛ عدم محاسبه در JS |
-| پنل مشتری | `app/views/dashboard/customer.php`, `app/views/portal/*` | چگالی بهتر و مسیرهای قرارداد/قسط به‌عنوان عملیات اصلی |
+| قرارداد | `views/contracts/index.php`, `show.php`, `print.php` | اولویت نخست: رابطه ضامن، workspace قرارداد و چاپ |
+| مالی / حقوقی | `views/contracts/show.php`, `views/legal/*` | کارت‌های مالی از سرویس canonical؛ عدم محاسبه در JS |
+| پنل مشتری | `views/dashboard/customer.php`, `views/portal/*` | چگالی بهتر و مسیرهای قرارداد/قسط به‌عنوان عملیات اصلی |
 
 ## یافته‌های اولویت‌دار
 

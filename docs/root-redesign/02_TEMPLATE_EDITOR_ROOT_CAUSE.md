@@ -2,7 +2,7 @@
 
 ## بازتولید از سورس
 
-در `app/views/settings/contracts.php`، تب «ویرایش ساده» در markup قدیمی `active` بود و textarea حاوی HTML نیز هم‌زمان وجود داشت. در `app/views/layouts/app.php` متغیر `$needsRichEditor` فقط برای `contracts/show/*` و چند route دیگر، نه `settings/contracts/template`، Quill را بارگذاری می‌کرد. `initPromaRichEditors()` نیز هنگام نبودن `window.Quill` بدون گزارش بازمی‌گشت. نتیجه: HTML خام زیر تب فعالِ دیداری نمایش داده می‌شد.
+در `views/settings/contracts.php`، تب «ویرایش ساده» در markup قدیمی `active` بود و textarea حاوی HTML نیز هم‌زمان وجود داشت. در `views/layouts/app.php` متغیر `$needsRichEditor` فقط برای `contracts/show/*` و چند route دیگر، نه `settings/contracts/template`، Quill را بارگذاری می‌کرد. `initPromaRichEditors()` نیز هنگام نبودن `window.Quill` بدون گزارش بازمی‌گشت. نتیجه: HTML خام زیر تب فعالِ دیداری نمایش داده می‌شد.
 
 ## تغییر معماری
 

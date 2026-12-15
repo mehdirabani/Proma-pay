@@ -22,7 +22,7 @@ The actual production failure is not reproducible without a database snapshot. S
 
 ## Request/resource risks
 
-The Core contains many call sites to `SystemOutbox::processPending` in contract/payment/installment/receipt paths. A worker-context guard exists in `app/models/SystemOutbox.php`, and `app/controllers/CronController.php` exposes a token-protected bounded outbox route. This is a stabilization change, but runtime proof that hosting actually invokes the cron is **NOT EXECUTED**.
+The Core contains many call sites to `SystemOutbox::processPending` in contract/payment/installment/receipt paths. A worker-context guard exists in `models/SystemOutbox.php`, and `controllers/CronController.php` exposes a token-protected bounded outbox route. This is a stabilization change, but runtime proof that hosting actually invokes the cron is **NOT EXECUTED**.
 
 ## Database and money
 

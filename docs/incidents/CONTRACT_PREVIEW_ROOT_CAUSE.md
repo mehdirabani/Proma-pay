@@ -15,7 +15,7 @@ same second. This matches the hosting log exactly.
 
 ## Source evidence
 
-- `app/views/contracts/index.php` contains the create form and a `foreach` loop
+- `views/contracts/index.php` contains the create form and a `foreach` loop
   rendering an edit modal with `data-contract-form` and
   `data-preview-url="contracts/preview"` for each contract.
 - `assets/js/app.js` iterates every `[data-contract-form]`, including closed

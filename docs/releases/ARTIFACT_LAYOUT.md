@@ -1,9 +1,11 @@
 # Release artifact layout
 
-Release and update files are grouped by purpose while keeping the paths used by the application and release tools stable.
+New release and update files are grouped under `bild/`. Existing `dist/` archives
+remain available as historical, read-only upgrade baselines. Artifact subfolder
+names are independent of the application source folders under `app/`.
 
 ```text
-dist/
+bild/
 ├── candidates/
 │   ├── v<active-version>/                Active candidate inputs and QA builds
 │   └── archive/v<major>/v<version>[-<snapshot-id>]/  Historical candidate builds grouped by major version
@@ -24,7 +26,10 @@ dist/
     └── archive/v<major>/v<version>/     Historical Update packages and manifests
 ```
 
-New stable Core and Update packages continue to be built into the canonical `app/core/` and `updates/` folders. Historical packages and their version-specific reports/manifests are grouped under `archive/v<major>/v<version>/`; release tools resolve either active or archived paths.
+New stable Core and Update packages are built into `bild/core/` and `bild/updates/`.
+Historical packages and their version-specific reports/manifests are grouped under
+`archive/v<major>/v<version>/`; release tools resolve active or archived paths in
+both `bild/` and the previous `dist/` tree.
 
 Candidate delivery bundles are written to `releases/v<version>/`; the immutable bundle filename and its adjacent SHA-256 sidecar retain the candidate build identifier. Historical candidates are grouped under `candidates/archive/v<major>/` and previous delivery bundles under `releases/archive/v<version>/`, while new builds use their direct version paths.
 

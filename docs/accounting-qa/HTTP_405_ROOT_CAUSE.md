@@ -30,7 +30,7 @@ Core plugin route dispatch was first-match and method-failing, with no exact-rou
 
 ## Fix
 
-`app/core/PluginManager.php` now:
+`core/PluginManager.php` now:
 
 - collects all matching plugin routes;
 - sorts exact routes before parameterized routes;
@@ -41,7 +41,7 @@ Core plugin route dispatch was first-match and method-failing, with no exact-rou
 
 ## Evidence
 
-- PHP lint for `app/core/PluginManager.php`: PASSED
+- PHP lint for `core/PluginManager.php`: PASSED
 - Isolated route dispatch regression:
   - POST `plugin/accounting/ledger/post` selects `postLedger`: PASSED
   - GET `plugin/accounting/ledger/post` returns 405 with `Allow: POST`: PASSED
