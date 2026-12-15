@@ -44,6 +44,15 @@ foreach (glob($candidateRoot . '/plugins/*') ?: [] as $path) {
 }
 $addInput($root . '/docs/audit/FULL-BUG-AUDIT.md', 'audit/FULL-BUG-AUDIT.md');
 $addInput($root . '/docs/audit/FINAL-AUDIT-V' . $version . '.md', 'audit/FINAL-AUDIT-V' . $version . '.md');
+$addInput($root . '/docs/INSTALLATION.md', 'guides/INSTALLATION.fa.md');
+$addInput($root . '/docs/REQUIREMENTS.md', 'guides/REQUIREMENTS.md');
+$desktopPath = $root . '/bild/desktop/proma-pay Setup ' . $version . '.exe';
+if (is_file($desktopPath)) {
+    $addInput($desktopPath, 'desktop/' . basename($desktopPath));
+}
+foreach (glob($root . '/bild/plugins/pre-release/proma-pay-woocommerce/*.zip') ?: [] as $woocommercePath) {
+    $addInput($woocommercePath, 'wordpress/' . basename($woocommercePath));
+}
 $releaseNotes = $root . '/docs/releases/V' . $version . '.md';
 if (is_file($releaseNotes)) {
     $addInput($releaseNotes, 'release-notes/V' . $version . '.md');
@@ -100,14 +109,15 @@ $startName = 'PromaPay-v' . $version . '/START-HERE.fa.txt';
 $files[$startName] = null;
 $inventory = [];
 foreach ($files as $archiveName => $sourcePath) {
-    $content = $sourcePath === null ? $startHere : (string) file_get_contents($sourcePath);
-    if (!is_string($content)) {
-        throw new RuntimeException('Cannot read a candidate delivery input: ' . $archiveName);
+    $size = $sourcePath === null ? strlen($startHere) : filesize($sourcePath);
+    $digest = $sourcePath === null ? hash('sha256', $startHere) : hash_file('sha256', $sourcePath);
+    if ($size === false || $digest === false) {
+        throw new RuntimeException('Cannot hash a candidate delivery input: ' . $archiveName);
     }
     $inventory[] = [
         'path' => $archiveName,
-        'size' => strlen($content),
-        'sha256' => hash('sha256', $content),
+        'size' => $size,
+        'sha256' => $digest,
     ];
 }
 $deliveryManifest = [
@@ -150,8 +160,18 @@ if ($check->open($bundlePath) !== true) {
 }
 try {
     foreach ($inventory as $item) {
-        $content = $check->getFromName((string) $item['path']);
-        if (!is_string($content) || !hash_equals((string) $item['sha256'], hash('sha256', $content))) {
+        $stream = $check->getStream((string) $item['path']);
+        if (!is_resource($stream)) {
+            throw new RuntimeException('Cannot read candidate delivery entry: ' . (string) $item['path']);
+        }
+        try {
+            $context = hash_init('sha256');
+            $bytes = hash_update_stream($context, $stream);
+            $digest = hash_final($context);
+        } finally {
+            fclose($stream);
+        }
+        if ($bytes !== (int) $item['size'] || !hash_equals((string) $item['sha256'], $digest)) {
             throw new RuntimeException('Candidate delivery checksum mismatch: ' . (string) $item['path']);
         }
     }
