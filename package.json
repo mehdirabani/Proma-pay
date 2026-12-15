@@ -2,17 +2,24 @@
   "name": "proma-pay",
   "version": "7.1.1",
   "private": true,
+  "packageManager": "pnpm@10.34.10",
   "main": "electron/main.js",
   "scripts": {
     "start": "php -S localhost:8000 index.php",
     "electron": "electron .",
-    "build": "electron-builder --win"
+    "build": "php scripts/build.php",
+    "build:release": "php scripts/build.php --release",
+    "build:desktop": "electron-builder --win",
+    "test": "php tools/release-gate.php --local --static-only"
   },
   "devDependencies": {
     "electron": "^44.5.1",
     "electron-builder": "^26.17.0"
   },
   "build": {
+    "directories": {
+      "output": "bild/desktop"
+    },
     "asar": true,
     "files": [
       "electron/main.js",
