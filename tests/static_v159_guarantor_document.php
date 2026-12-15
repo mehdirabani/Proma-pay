@@ -27,7 +27,7 @@ $assert(strpos($document, "'امضای امانت‌دار'") === false, 'Genera
 $assert(strpos($document, 'function viewModel') !== false, 'Shared preview/print document view-model is missing.');
 $assert(strpos($contract, 'ContractDocument::snapshotLinkedGuarantors') !== false, 'Linked guarantor snapshot is not captured during contract save.');
 $assert(strpos($controller, 'ContractDocument::viewModel') !== false, 'Preview/print routes do not use the shared document view-model.');
-$assert(strpos($controller, "'guarantors' => \$contractDocument['guarantors']") !== false, 'Contract details use a different guarantor read-model than print.');
+$assert(strpos($controller, "'guarantors' => \$isOperator ? [] : \$contractDocument['guarantors']") !== false, 'Contract details must use the canonical guarantor read-model and preserve operator privacy.');
 $assert(strpos($migration, 'CREATE TABLE IF NOT EXISTS contract_guarantor_snapshots') !== false, 'Guarantor snapshot migration is missing.');
 $assert(strpos($migration, 'INSERT IGNORE INTO contract_guarantor_snapshots') !== false, 'Legacy guarantor snapshots are not backfilled.');
 

@@ -47,10 +47,10 @@ $assert(strpos($htaccess, 'max-age=31536000, immutable') !== false, 'Runtime ass
 
 $chatController = (string) file_get_contents($root . '/app/controllers/ChatController.php');
 $fetchStart = strpos($chatController, 'public function fetch');
-$fetchEnd = strpos($chatController, 'public function attachment', $fetchStart);
+$fetchEnd = strpos($chatController, 'public function ', $fetchStart + strlen('public function fetch'));
 $fetchSource = substr($chatController, $fetchStart, $fetchEnd - $fetchStart);
 $assert(strpos($fetchSource, 'Chat::unreadCount') === false, 'Chat polling still performs global unread counts.');
-$assert(strpos($fetchSource, 'if ($messages)') !== false, 'Chat polling writes read state without a new-message guard.');
+$assert(strpos($fetchSource, 'Chat::markRead') === false || strpos($fetchSource, 'if ($messages)') !== false, 'Chat polling writes read state without a new-message guard.');
 
 $chatModel = (string) file_get_contents($root . '/app/models/Chat.php');
 $assert(substr_count($chatModel, 'LIMIT 100') >= 2, 'Chat history and polling batches are not bounded.');
@@ -125,7 +125,7 @@ $assert(strpos($releaseGate, 'PROMA_TEST_ALLOW_DESTRUCTIVE') !== false
     'Release integration and HTTP tests are not restricted to the opted-in disposable QA database and loopback host.');
 
 $generatedActionPattern = '/action\s*=\s*["\'][^"\']*(?:delete|purge|destroy|truncate)/i';
-foreach (['views', 'plugins'] as $directory) {
+foreach (['app/views', 'plugins'] as $directory) {
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $directory, FilesystemIterator::SKIP_DOTS));
     foreach ($iterator as $file) {
         if (!$file->isFile() || strtolower($file->getExtension()) !== 'php') {

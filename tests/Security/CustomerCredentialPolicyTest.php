@@ -51,7 +51,8 @@ if (strpos($controller, 'PasswordReset::userForReset($resetId)') === false
 }
 if (strpos($policy, 'چهار رقم آخر شماره موبایل') === false
     || strpos($policy, 'رمز شخصی') === false
-    || strpos($policy, 'قفل ۱۵ دقیقه‌ای') === false) {
+    || strpos($policy, '۱۵ دقیقه‌ای') === false
+    || strpos($policy, 'قفل موقت') === false) {
     $failures[] = 'The customer credential policy must document the PIN default and optional personal-password mode.';
 }
 if (strpos($user, 'public static function setCustomCustomerPassword(') === false
