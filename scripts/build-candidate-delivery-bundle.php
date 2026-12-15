@@ -63,6 +63,16 @@ if (!is_array($releaseManifest) || ($releaseManifest['version'] ?? '') !== $vers
     throw new RuntimeException('Core release manifest does not match this candidate.');
 }
 $releaseGateStatus = (string) ($releaseManifest['release_gate_status'] ?? 'UNKNOWN');
+$readiness = null;
+$readinessPath = $root . '/docs/qa/RELEASE_READINESS-v' . $version . '.json';
+if (is_file($readinessPath)) {
+    $readiness = json_decode((string) file_get_contents($readinessPath), true, 512, JSON_THROW_ON_ERROR);
+    if (($readiness['version'] ?? '') !== $version
+        || ($readiness['source_revision'] ?? '') !== ($releaseManifest['source_revision'] ?? '')) {
+        throw new RuntimeException('Readiness evidence does not match the candidate version and source revision.');
+    }
+    $addInput($readinessPath, 'qa/RELEASE_READINESS.json');
+}
 $updateManifestPath = $candidateRoot . '/updates/PromaPay-Update-v' . $version . '-manifest.json';
 $updateManifest = json_decode((string) file_get_contents($updateManifestPath), true, 512, JSON_THROW_ON_ERROR);
 $baselineVersion = (string) ($updateManifest['minimum_version'] ?? '');
@@ -75,6 +85,9 @@ $qaDescription = match ($releaseGateStatus) {
     'RELEASE_GATE_PASSED' => 'گیت QA کامل گذشت؛ دسترس‌پذیری تولید جداگانه تأیید نشده است.',
     default => 'گیت QA و آزمون‌های ایستا، واحد، دیتابیس و HTTP برای این ساخت اجرا نشده‌اند.',
 };
+if (($readiness['full_release_gate'] ?? '') === 'FAILED') {
+    $qaDescription = 'آزمون دیتابیس و HTTP روی محیط ایزوله اجرا شد، اما گیت کامل انتشار پاس نشد. پیش از انتشار عملیاتی، موارد qa/RELEASE_READINESS.json و audit/ را برطرف کنید.';
+}
 $startHere = "Proma Pay V{$version} — Candidate delivery\r\n\r\n"
     . "وضعیت: {$releaseGateStatus}. این بسته Stable یا مجاز برای استقرار تولید نیست. {$qaDescription}\r\n\r\n"
     . "- نصب پاک: core/PromaPay-v{$version}.zip\r\n"
@@ -104,6 +117,7 @@ $deliveryManifest = [
     'candidate_only' => true,
     'release_gate_status' => $releaseGateStatus,
     'production_availability_certified' => false,
+    'post_build_qa' => $readiness,
     'built_at' => gmdate('c'),
     'files' => $inventory,
 ];
