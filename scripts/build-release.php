@@ -273,6 +273,9 @@ if (!$baselineFiles) {
 }
 $retiredFiles = [];
 foreach (array_diff(array_keys($baselineFiles), array_keys($coreFiles)) as $removedPath) {
+    if (ReleaseCompatibility::isOmittedDocumentation($removedPath)) {
+        continue;
+    }
     if (!RetiredCoreFiles::allows($removedPath)) {
         throw new RuntimeException('The update baseline contains an unexpected retired Core path: ' . $removedPath);
     }

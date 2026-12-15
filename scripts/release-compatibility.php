@@ -5,6 +5,14 @@ declare(strict_types=1);
 /** Compatibility entry points let older updaters install the new layout atomically. */
 final class ReleaseCompatibility
 {
+    /** These former documentation paths are not part of the application runtime. */
+    public static function isOmittedDocumentation(string $path): bool
+    {
+        $path = strtolower(str_replace('\\', '/', $path));
+        return in_array($path, ['install.md', 'requirements.txt'], true)
+            || str_starts_with($path, 'slider/');
+    }
+
     public static function withLegacyEntryPoints(string $root, array $files): array
     {
         $relocations = require $root . '/config/relocated-core-files.php';

@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 require $root . '/scripts/release-compatibility.php';
+if (!ReleaseCompatibility::isOmittedDocumentation('INSTALL.md')
+    || !ReleaseCompatibility::isOmittedDocumentation('requirements.txt')
+    || !ReleaseCompatibility::isOmittedDocumentation('slider/index.html')
+    || ReleaseCompatibility::isOmittedDocumentation('app/views/contracts/print.php')) {
+    throw new RuntimeException('Documentation cleanup must preserve the application runtime.');
+}
 $paths = require $root . '/config/relocated-core-files.php';
 $files = [];
 foreach ($paths as $old => $new) {

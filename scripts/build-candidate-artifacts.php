@@ -250,6 +250,9 @@ try {
 $omittedNonRuntimeAssetRoots = ['ajax', 'audio', 'json', 'pdf', 'pug', 'scss', 'video'];
 $isOmittedPackagingPath = static function (string $path) use ($normalize, $omittedNonRuntimeAssetRoots): bool {
     $path = strtolower($normalize($path));
+    if (ReleaseCompatibility::isOmittedDocumentation($path)) {
+        return true;
+    }
     if (strpos($path, 'backups/') === 0 || strpos($path, '.appsec-forge/') === 0) {
         return true;
     }
