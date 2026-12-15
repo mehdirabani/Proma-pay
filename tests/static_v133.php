@@ -50,7 +50,7 @@ $reflection = new ReflectionMethod(PluginManager::class, 'removePluginFiles');
 $reflection->invoke(PluginManager::instance(), $allowed);
 $assert(!file_exists($allowed), 'Managed cache directory was not removed.');
 
-$outside = $root . '/tmp/plugin-delete-refused-' . bin2hex(random_bytes(4));
+$outside = $root . '/storage/testing/plugin-delete-refused-' . bin2hex(random_bytes(4));
 if (!is_dir(dirname($outside))) {
     mkdir(dirname($outside), 0755, true);
 }
