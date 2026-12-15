@@ -21,7 +21,7 @@ $view = file_get_contents($root . '/app/views/installments/index.php');
 $groups = file_get_contents($root . '/app/helpers/PaymentGroupService.php');
 $pluginSettings = file_get_contents($root . '/plugins/PromaZarinpal/src/Services/ZarinpalSettingsService.php');
 $pluginManifest = file_get_contents($root . '/plugins/PromaZarinpal/plugin.json');
-$build = file_get_contents($root . '/scripts/build_release.php');
+$build = file_get_contents($root . '/scripts/build-release.php');
 if (strpos($controller, 'PaymentGatewayRegistry::boot()') === false || strpos($controller, "new Zarinpal") !== false) {
     throw new RuntimeException('Payment controller bypasses gateway registry.');
 }

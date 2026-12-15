@@ -27,7 +27,7 @@ foreach (['customer-history-page', 'customer-history-summary', 'customer-history
 $assert(strpos($forms, 'td.actions {') !== false, 'Table action cells must preserve native table layout.');
 $assert(strpos($forms, 'table .actions {') === false, 'Table action cells must not become flex containers.');
 
-$releaseBuilder = (string) file_get_contents($root . '/scripts/build_release.php');
+$releaseBuilder = (string) file_get_contents($root . '/scripts/build-release.php');
 $assert(strpos($releaseBuilder, "'output/'") !== false, 'QA screenshots and other output artifacts must be excluded from release archives.');
 
 echo "STATIC_UI_PANELS_V152_OK\n";

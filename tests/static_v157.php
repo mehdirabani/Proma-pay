@@ -19,7 +19,7 @@ $settlementQuote = $read('app/helpers/SettlementQuoteService.php');
 $paymentGroup = $read('app/helpers/PaymentGroupService.php');
 $tokens = $read('assets/css/design-system/tokens.css');
 $js = $read('assets/js/app.js');
-$releaseBuilder = $read('scripts/build_release.php');
+$releaseBuilder = $read('scripts/build-release.php');
 $assert(strpos($view, 'proma-contract-workspace') !== false && strpos($view, 'data-contract-tab-panel="installments"') !== false, 'Contract details has no content-aware installment workspace.');
 $assert(strpos($view, '<script>') === false, 'Contract details still contains CSP-blocked inline script.');
 $assert(strpos($view, 'قابل پرداخت امروز') !== false && strpos($view, 'جریمه حقوقی اعمال‌شده') !== false, 'Installment rows do not show payable/legal values.');

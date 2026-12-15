@@ -22,13 +22,22 @@ final class ReleaseArtifactPaths
 
     private static function versioned(string $root, string $area, string $version, string $filename): string
     {
-        $activePath = $root . '/dist/' . $area . '/' . $filename;
+        $activePath = $root . '/bild/' . $area . '/' . $filename;
         if (is_file($activePath)) {
             return $activePath;
         }
 
         $major = explode('.', $version, 2)[0];
-        $archivePath = $root . '/dist/' . $area . '/archive/v' . $major . '/v' . $version . '/' . $filename;
-        return is_file($archivePath) ? $archivePath : $activePath;
+        foreach (['bild', 'dist'] as $directory) {
+            foreach ([
+                $root . '/' . $directory . '/' . $area . '/' . $filename,
+                $root . '/' . $directory . '/' . $area . '/archive/v' . $major . '/v' . $version . '/' . $filename,
+            ] as $candidate) {
+                if (is_file($candidate)) {
+                    return $candidate;
+                }
+            }
+        }
+        return $activePath;
     }
 }

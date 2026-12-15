@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/scripts/release_artifact_paths.php';
+require_once $root . '/scripts/release-artifact-paths.php';
 $versionInfo = require $root . '/config/version.php';
 $version = (string) ($versionInfo['application'] ?? '0.0.0');
 if (!class_exists('ZipArchive')) {
@@ -136,7 +136,7 @@ foreach ($checksumLines as $line) {
 }
 $assert(count($pluginArchives) === 1, 'SHA256SUMS.txt must identify exactly one Accounting archive.');
 $accountingVersion = $pluginArchives[0]['version'];
-$pluginPath = $root . '/dist/plugins/' . $pluginArchives[0]['name'];
+$pluginPath = $root . '/bild/plugins/' . $pluginArchives[0]['name'];
 
 $plugin = $open($pluginPath);
 $assertSafeNames($plugin, 'Proma Accounting archive');
@@ -164,9 +164,9 @@ $assert(is_file($uiUxReportPath) && filesize($uiUxReportPath) > 500, 'UI/UX repo
 $assert(is_file($guarantorReportPath) && filesize($guarantorReportPath) > 500, 'Guarantor fix report is missing or incomplete.');
 
 foreach ([
-    $root . '/dist/core/proma-pay_v*.zip',
-    $root . '/dist/updates/proma-update_v*.zip',
-    $root . '/dist/updates/proma-update_v*-manifest.json',
+    $root . '/bild/core/proma-pay_v*.zip',
+    $root . '/bild/updates/proma-update_v*.zip',
+    $root . '/bild/updates/proma-update_v*-manifest.json',
 ] as $legacyPattern) {
     $assert((glob($legacyPattern) ?: []) === [], 'Legacy duplicate release alias remains: ' . $legacyPattern);
 }

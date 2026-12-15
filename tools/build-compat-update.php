@@ -8,7 +8,7 @@ if (!class_exists('ZipArchive')) {
 }
 
 $root = dirname(__DIR__);
-require_once $root . '/scripts/release_artifact_paths.php';
+require_once $root . '/scripts/release-artifact-paths.php';
 $versionInfo = require $root . '/config/version.php';
 $version = (string) ($versionInfo['application'] ?? '');
 $minimum = $argv[1] ?? '1.5.7';
@@ -61,7 +61,7 @@ if (!$files) {
     exit(1);
 }
 
-$distUpdates = $root . '/dist/updates';
+$distUpdates = $root . '/bild/updates';
 if (!is_dir($distUpdates) && !mkdir($distUpdates, 0775, true) && !is_dir($distUpdates)) {
     fwrite(STDERR, "Cannot create update directory: {$distUpdates}\n");
     $core->close();

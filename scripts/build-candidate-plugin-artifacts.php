@@ -9,7 +9,7 @@ $candidateBuildId = trim((string) getenv('PROMA_CANDIDATE_BUILD_ID'));
 if ($candidateBuildId !== '' && !preg_match('/^[a-z0-9][a-z0-9-]{0,22}$/i', $candidateBuildId)) {
     throw new RuntimeException('Candidate build ID must be a short alphanumeric suffix.');
 }
-$candidateRoot = $root . '/dist/candidates/v' . $coreVersion . ($candidateBuildId !== '' ? '-' . strtolower($candidateBuildId) : '');
+$candidateRoot = $root . '/bild/candidates/v' . $coreVersion . ($candidateBuildId !== '' ? '-' . strtolower($candidateBuildId) : '');
 $corePath = $candidateRoot . '/core/PromaPay-v' . $coreVersion . '.zip';
 $defaultPluginOutput = $candidateRoot . '/plugins';
 $pluginOutput = $defaultPluginOutput;

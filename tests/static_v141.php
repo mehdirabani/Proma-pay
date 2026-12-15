@@ -75,7 +75,7 @@ $assert(strpos($layout, 'proma-profile-trigger') !== false && strpos($layout, 'a
 $assert(strpos($appJs, 'initProfileMenu') !== false, 'Profile menu interaction repair is missing.');
 $assert(strpos($appCss, '.onhover-dropdown > .onhover-show-div.active') !== false, 'Active header dropdown visibility rule is missing.');
 
-$releaseBuilder = (string) file_get_contents($root . '/scripts/build_release.php');
+$releaseBuilder = (string) file_get_contents($root . '/scripts/build-release.php');
 $assert(strpos($releaseBuilder, 'database/migrations/') !== false && strpos($releaseBuilder, '$baselineFiles') !== false, 'Upgrade migrations are not selected from the verified baseline delta.');
 
 echo "STATIC_V141_OK\n";

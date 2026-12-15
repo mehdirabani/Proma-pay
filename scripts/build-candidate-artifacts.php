@@ -24,7 +24,7 @@ $candidateBuildId = trim((string) getenv('PROMA_CANDIDATE_BUILD_ID'));
 if ($candidateBuildId !== '' && !preg_match('/^[a-z0-9][a-z0-9-]{0,22}$/i', $candidateBuildId)) {
     throw new RuntimeException('Candidate build ID must be a short alphanumeric suffix.');
 }
-$candidateRoot = $root . '/dist/candidates/v' . $version . ($candidateBuildId !== '' ? '-' . strtolower($candidateBuildId) : '');
+$candidateRoot = $root . '/bild/candidates/v' . $version . ($candidateBuildId !== '' ? '-' . strtolower($candidateBuildId) : '');
 $releaseGateStatus = trim((string) getenv('PROMA_CANDIDATE_GATE_STATUS')) ?: 'NOT_RUN';
 if (!in_array($releaseGateStatus, ['NOT_RUN', 'LOCAL_STATIC_UNIT_PASSED_INTEGRATION_BLOCKED', 'LOCAL_TARGETED_INTEGRATION_PASSED_FULL_GATE_PENDING', 'RELEASE_GATE_PASSED'], true)) {
     throw new RuntimeException('Unsupported candidate release gate status.');
@@ -124,7 +124,7 @@ $coreExcluded = static function (string $relativePath) use ($normalize): bool {
     }
     foreach ([
         '.git/', '.github/', '.agents/', '.appsec-forge/', '.codex/', '.playwright-cli/', '.project-graph/', 'skill/', 'skills/', 'laravel/',
-        'backups/', '2- themes/', 'dist/', 'storage/', 'uploads/', '.tmp/', 'tmp/', 'output/', 'plugins/', 'plugin-packages/', 'node_modules/',
+        'backups/', '2- themes/', 'bild/', 'dist/', 'storage/', 'uploads/', '.tmp/', 'tmp/', 'output/', 'plugins/', 'plugin-packages/', 'node_modules/',
         'docs/', 'electron/', 'html/', 'scripts/', 'tests/', 'tools/',
     ] as $prefix) {
         if (strpos($path, $prefix) === 0) {
@@ -163,6 +163,8 @@ $runtimeAssets = $walk(
 );
 $coreFiles = array_merge($coreFiles, $runtimeAssets);
 ksort($coreFiles, SORT_STRING);
+require_once __DIR__ . '/release-compatibility.php';
+$coreFiles = ReleaseCompatibility::withLegacyEntryPoints($root, $coreFiles);
 
 // The exact preceding installer supplies the checksum baseline for a true
 // differential update. Validate every indexed baseline file before using it.
@@ -175,14 +177,14 @@ if ($explicitBaseline = trim((string) getenv('PROMA_BASELINE_ARCHIVE'))) {
     $baselineCandidates['0.0.0'] = $resolvedBaseline;
 } else {
     $baselinePriorities = [];
-    foreach (glob($root . '/dist/core/PromaPay-v*.zip') ?: [] as $candidate) {
+    foreach (array_merge(glob($root . '/dist/core/PromaPay-v*.zip') ?: [], glob($root . '/bild/core/PromaPay-v*.zip') ?: []) as $candidate) {
         if (preg_match('/PromaPay-v(\d+\.\d+\.\d+)\.zip$/', $candidate, $matches)
             && version_compare($matches[1], $version, '<')) {
             $baselineCandidates[$matches[1]] = $candidate;
             $baselinePriorities[$matches[1]] = 0;
         }
     }
-    foreach (glob($root . '/dist/core/archive/v*/v*/PromaPay-v*.zip') ?: [] as $candidate) {
+    foreach (array_merge(glob($root . '/bild/core/archive/v*/v*/PromaPay-v*.zip') ?: [], glob($root . '/dist/core/archive/v*/v*/PromaPay-v*.zip') ?: []) as $candidate) {
         if (preg_match('/PromaPay-v(\d+\.\d+\.\d+)\.zip$/', $candidate, $matches)
             && version_compare($matches[1], $version, '<')
             && !isset($baselineCandidates[$matches[1]])) {
@@ -196,12 +198,15 @@ if ($explicitBaseline = trim((string) getenv('PROMA_BASELINE_ARCHIVE'))) {
         $root . '/dist/candidates/v*/core/PromaPay-v*.zip',
         $root . '/dist/candidates/archive/v*/core/PromaPay-v*.zip',
         $root . '/dist/candidates/archive/v*/v*/core/PromaPay-v*.zip',
+        $root . '/bild/candidates/v*/core/PromaPay-v*.zip',
+        $root . '/bild/candidates/archive/v*/core/PromaPay-v*.zip',
+        $root . '/bild/candidates/archive/v*/v*/core/PromaPay-v*.zip',
     ];
     foreach ($candidateArchivePatterns as $pattern) {
         foreach (glob($pattern) ?: [] as $candidate) {
             if (preg_match('/PromaPay-v(\d+\.\d+\.\d+)\.zip$/', $candidate, $matches)
                 && version_compare($matches[1], $version, '<')) {
-                $isArchived = strpos(str_replace('\\', '/', $candidate), '/dist/candidates/archive/') !== false;
+                $isArchived = (bool) preg_match('#/(?:bild|dist)/candidates/archive/#', str_replace('\\', '/', $candidate));
                 $candidateFolder = basename(dirname(dirname($candidate)));
                 $isExactVersionFolder = $candidateFolder === 'v' . $matches[1];
                 $priority = $isArchived

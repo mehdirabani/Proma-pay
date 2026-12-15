@@ -33,11 +33,11 @@ $safeNames = static function (ZipArchive $zip, string $label) use ($assert): voi
     }
 };
 
-$corePath = $root . '/dist/core/PromaPay-v' . $version . '.zip';
-$updatePath = $root . '/dist/updates/PromaPay-Update-v' . $version . '.zip';
-$sidecarPath = $root . '/dist/updates/PromaPay-Update-v' . $version . '-manifest.json';
-$pluginPath = $root . '/dist/plugins/PromaAccounting-v' . $pluginVersion . '.zip';
-$checksumsPath = $root . '/dist/core/SHA256SUMS-v' . $version . '.txt';
+$corePath = $root . '/bild/core/PromaPay-v' . $version . '.zip';
+$updatePath = $root . '/bild/updates/PromaPay-Update-v' . $version . '.zip';
+$sidecarPath = $root . '/bild/updates/PromaPay-Update-v' . $version . '-manifest.json';
+$pluginPath = $root . '/bild/plugins/PromaAccounting-v' . $pluginVersion . '.zip';
+$checksumsPath = $root . '/bild/core/SHA256SUMS-v' . $version . '.txt';
 
 $core = $open($corePath);
 $safeNames($core, 'Core RC');

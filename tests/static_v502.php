@@ -22,7 +22,7 @@ $contractsView = $read('app/views/contracts/show.php');
 $paymentsModel = $read('app/models/Payment.php');
 $settlementQuotes = $read('app/helpers/SettlementQuoteService.php');
 $paymentGroups = $read('app/helpers/PaymentGroupService.php');
-$deliveryBuilder = $read('scripts/build_candidate_delivery_bundle.php');
+$deliveryBuilder = $read('scripts/build-candidate-delivery-bundle.php');
 
 $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '5.0.2', '>=') && strpos((string) ($version['display'] ?? ''), 'V') === 0, 'Core version no longer retains V5.0.2 features.');
 $assert(strpos($calls, 'recentForContracts') !== false && strpos($calls, "LIMIT ' . \$limitPerContract") !== false, 'Recent call history is not bounded per contract.');

@@ -5,14 +5,14 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/app/helpers/RetiredCoreFiles.php';
 
 $root = dirname(__DIR__);
-require_once $root . '/scripts/release_artifact_paths.php';
+require_once $root . '/scripts/release-artifact-paths.php';
 $versionInfo = require $root . '/config/version.php';
 $version = (string) ($versionInfo['application'] ?? '0.0.0');
 $candidateBuildId = trim((string) getenv('PROMA_CANDIDATE_BUILD_ID'));
 if ($candidateBuildId !== '' && !preg_match('/^[a-z0-9][a-z0-9-]{0,22}$/i', $candidateBuildId)) {
     throw new RuntimeException('Candidate build ID must be a short alphanumeric suffix.');
 }
-$candidateRoot = $root . '/dist/candidates/v' . $version . ($candidateBuildId !== '' ? '-' . strtolower($candidateBuildId) : '');
+$candidateRoot = $root . '/bild/candidates/v' . $version . ($candidateBuildId !== '' ? '-' . strtolower($candidateBuildId) : '');
 $corePath = $candidateRoot . '/core/PromaPay-v' . $version . '.zip';
 $fullPath = trim((string) getenv('PROMA_CANDIDATE_FULL_ARCHIVE')) ?: $candidateRoot . '/core/PromaPay-Full-v' . $version . '.zip';
 $updatePath = $candidateRoot . '/updates/PromaPay-Update-v' . $version . '.zip';
@@ -58,6 +58,11 @@ foreach (($coreManifest['files'] ?? []) as $file) {
     $corePayloadBytes += strlen($content);
     $coreHashes[$path] = hash('sha256', $content);
 }
+foreach (RetiredCoreFiles::relocations() as $old => $new) {
+    $assert(isset($coreHashes[$new]), 'Core is missing relocated application source: ' . $new);
+    $bridge = $core->getFromName($old);
+    $assert(is_string($bridge) && str_contains($bridge, '// Generated compatibility entry point;'), 'Core is missing an upgrade compatibility entry point: ' . $old);
+}
 $assert($core->locateName('install.php') !== false, 'Core archive is missing install.php.');
 $assert(trim((string) $core->getFromName('health-static.txt')) === 'proma-static-ok', 'Core static health marker is missing.');
 foreach ([
@@ -79,7 +84,7 @@ for ($index = 0; $index < $core->numFiles; $index++) {
     $name = str_replace('\\', '/', (string) $core->getNameIndex($index));
     $assert(!preg_match('#(?:^|/)\.env(?:\.[^/]*)?$#i', $name), 'Core archive includes an environment file: ' . $name);
     $assert(strpos(strtolower($name), 'laravel/') !== 0, 'Core archive includes a retired Laravel path: ' . $name);
-    foreach (['docs/', 'electron/', 'scripts/', 'tests/', 'tools/', 'skill/', '.project-graph/', 'output/', 'backups/', '2- themes/'] as $excludedPrefix) {
+    foreach (['bild/', 'dist/', 'docs/', 'electron/', 'scripts/', 'tests/', 'tools/', 'skill/', 'skills/', '.project-graph/', 'output/', 'backups/', '2- themes/'] as $excludedPrefix) {
         // The official V4.0.2 baseline includes this one legacy release note.
         // The differential updater preserves it; all other docs remain excluded.
         $legacyBaselineReleaseNote = strtolower($name) === 'docs/releases/release_notes-v4.0.2.md';
@@ -129,15 +134,16 @@ $assert($update->locateName('UPDATE_README.md') !== false, 'Update instructions 
 $baselineVersion = (string) ($updateManifest['baseline']['version'] ?? '');
 $assert(($updateManifest['minimum_version'] ?? '') === $baselineVersion, 'Update minimum version differs from its baseline.');
 $baselineCandidates = [
+    trim((string) getenv('PROMA_BASELINE_ARCHIVE')),
     ReleaseArtifactPaths::core($root, $baselineVersion),
-    $root . '/dist/candidates/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
-    $root . '/dist/candidates/archive/v' . explode('.', $baselineVersion, 2)[0] . '/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
+    $root . '/bild/candidates/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
+    $root . '/bild/candidates/archive/v' . explode('.', $baselineVersion, 2)[0] . '/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
 ];
 $baselineCandidates = array_merge(
     $baselineCandidates,
-    glob($root . '/dist/candidates/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: [],
-    glob($root . '/dist/candidates/archive/v' . explode('.', $baselineVersion, 2)[0] . '/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: [],
-    glob($root . '/dist/candidates/archive/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: []
+    glob($root . '/bild/candidates/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: [],
+    glob($root . '/bild/candidates/archive/v' . explode('.', $baselineVersion, 2)[0] . '/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: [],
+    glob($root . '/bild/candidates/archive/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: []
 );
 $expectedBaselineManifestHash = strtolower((string) ($updateManifest['baseline']['release_manifest_sha256'] ?? ''));
 $baselinePath = '';

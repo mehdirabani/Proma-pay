@@ -57,7 +57,7 @@ foreach (['CREATE TABLE', 'ALTER TABLE', 'DROP TABLE'] as $ddl) {
 $assert(strpos($templateRenderer, 'sanitizeFallback') === false, 'Structured HTML must not fall back to regex-only sanitization.');
 $assert(strpos($templateService, "format === ContractTemplateRenderer::FORMAT_HTML && !class_exists('DOMDocument')") !== false, 'HTML validation must reject environments without DOM sanitization.');
 
-$builder = (string) file_get_contents($root . '/scripts/build_release.php');
+$builder = (string) file_get_contents($root . '/scripts/build-release.php');
 $assert(strpos($builder, "\$root . '/html/RTL/assets'") !== false && strpos($builder, "str_ends_with(\$path, '.map')") !== false, 'Core release builder must include full template runtime assets while excluding source maps.');
 
 echo "STATIC_TEMPLATE_EDITOR_RELIABILITY_V158_OK\n";

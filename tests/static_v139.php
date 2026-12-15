@@ -96,7 +96,7 @@ foreach ([
     $assert(preg_match('/(^|\n)\s*(input|select|textarea)\s*\{/m', $pluginCss) !== 1, $file . ' contains a forbidden global form selector.');
 }
 
-$releaseBuilder = (string) file_get_contents($root . '/scripts/build_release.php');
+$releaseBuilder = (string) file_get_contents($root . '/scripts/build-release.php');
 $assert(strpos($releaseBuilder, 'release-manifest.json') !== false && strpos($releaseBuilder, '$baselineFiles') !== false, 'Release builder does not derive update files from the verified release baseline.');
 $assert(strpos($releaseBuilder, 'PROMA_UPDATE_BASELINE_ARCHIVE') !== false, 'Release builder has no explicit update baseline override.');
 $assert(strpos($releaseBuilder, 'database/migrations/') !== false, 'Release builder does not discover changed migrations from the baseline comparison.');

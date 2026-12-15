@@ -22,7 +22,7 @@ $requiredFiles = [
     'assets/css/components/forms.css',
     'assets/css/components/contract-print.css',
     'docs/plugins/PLUGIN_UI_DESIGN_SYSTEM.md',
-    'scripts/build_release.php',
+    'scripts/build-release.php',
 ];
 foreach ($requiredFiles as $file) {
     $assert(is_file($root . '/' . $file), 'Required V1.2.8 file missing: ' . $file);

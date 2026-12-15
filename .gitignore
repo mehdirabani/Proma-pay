@@ -43,3 +43,6 @@ proma-update-*.zip
 proma-update-*-manifest.json
 __pycache__/
 *.pyc
+
+# Generated distribution artifacts
+/bild/

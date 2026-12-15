@@ -4,8 +4,8 @@
  * All writes are direct, transactional database inserts; no app hooks, gateways,
  * message providers, phone calls, or legal filing integrations are invoked.
  *
- * Usage: php tools/seed_presentation_demo.php            (dry run)
- *        php tools/seed_presentation_demo.php --apply    (create backup + seed)
+ * Usage: php tools/seed-presentation-demo.php            (dry run)
+ *        php tools/seed-presentation-demo.php --apply    (create backup + seed)
  */
 
 ob_start();

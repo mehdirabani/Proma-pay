@@ -29,9 +29,9 @@ if ($localGateCode !== 0) {
     throw new RuntimeException('Local release gate failed. No RC archive was produced.');
 }
 
-$distCore = $root . '/dist/core';
-$distUpdates = $root . '/dist/updates';
-$distPlugins = $root . '/dist/plugins';
+$distCore = $root . '/bild/core';
+$distUpdates = $root . '/bild/updates';
+$distPlugins = $root . '/bild/plugins';
 foreach ([$distCore, $distUpdates, $distPlugins] as $directory) {
     if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
         throw new RuntimeException('Cannot create RC directory: ' . $directory);
@@ -80,7 +80,7 @@ $excluded = static function (string $relative) use ($normalize): bool {
     if (strpos($path, 'html/rtl/assets/') === 0) {
         return !preg_match('#^html/rtl/assets/(?:css|fonts|images|js|json|svg)/#', $path);
     }
-    foreach (['.git/', '.github/', '.agents/', '.codex/', 'skill/', 'backups/', '2- themes/', 'dist/', 'storage/', 'tmp/', 'plugins/', 'plugin-packages/', 'node_modules/', 'docs/accounting-next/', 'docs/accounting-stability/', 'html/docs/', 'html/rtl/dist/', 'html/rtl/starter-kit/', 'html/rtl/template/'] as $prefix) {
+    foreach (['.git/', '.github/', '.agents/', '.appsec-forge/', '.codex/', '.playwright-cli/', '.project-graph/', 'skill/', 'skills/', 'backups/', '2- themes/', 'bild/', 'dist/', 'storage/', '.tmp/', 'tmp/', 'output/', 'plugins/', 'plugin-packages/', 'node_modules/', 'docs/', 'electron/', 'scripts/', 'tests/', 'tools/', 'html/docs/', 'html/rtl/dist/', 'html/rtl/starter-kit/', 'html/rtl/template/'] as $prefix) {
         if (strpos($path, $prefix) === 0) {
             return true;
         }
@@ -89,6 +89,8 @@ $excluded = static function (string $relative) use ($normalize): bool {
 };
 
 $coreFiles = $walk($root, static fn (string $relative): bool => !$excluded($relative));
+require_once __DIR__ . '/release-compatibility.php';
+$coreFiles = ReleaseCompatibility::withLegacyEntryPoints($root, $coreFiles);
 $corePath = $distCore . '/PromaPay-v' . $version . '.zip';
 $coreZip = $openZip($corePath);
 foreach ($coreFiles as $path => $source) {

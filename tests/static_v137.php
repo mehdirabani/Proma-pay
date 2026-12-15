@@ -108,7 +108,7 @@ $assert(strpos($appJs, 'window.PromaQuillHtml') !== false && strpos($appJs, 'typ
 $assert(strpos($appJs, 'clipboard.dangerouslyPasteHTML(initial)') === false && strpos($templateEditorJs, 'clipboard.dangerouslyPasteHTML') === false, 'Unsupported Quill clipboard API is still used.');
 $assert(version_compare((string) ($settings['asset_version'] ?? '0.0.0'), '1.3.7', '>='), 'Asset version must invalidate pre-V1.3.7 editor cache.');
 
-$builder = (string) file_get_contents($root . '/scripts/build_release.php');
+$builder = (string) file_get_contents($root . '/scripts/build-release.php');
 $assert(strpos($builder, 'Stable release packaging requires a stable semantic Core version') !== false, 'Release builder can label a prerelease as a stable archive.');
 $assert(strpos($builder, "'/tools/release-gate.php'") !== false, 'Release builder does not enforce the strict gate before packaging.');
 $assert(strpos($builder, '$coreFiles') !== false && strpos($builder, '$baselineFiles') !== false, 'Update package must include installer changes only when they differ from its verified baseline.');

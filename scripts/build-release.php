@@ -48,9 +48,9 @@ if (!$packageOnlyBuild) {
     echo "[GATE] Package-only rebuild: release gate has already passed for this source revision.\n";
 }
 
-$distCore = $root . '/dist/core';
-$distUpdates = $root . '/dist/updates';
-$distPlugins = $root . '/dist/plugins';
+$distCore = $root . '/bild/core';
+$distUpdates = $root . '/bild/updates';
+$distPlugins = $root . '/bild/plugins';
 foreach ([$distCore, $distUpdates, $distPlugins] as $directory) {
     if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
         throw new RuntimeException('Cannot create release directory: ' . $directory);
@@ -190,8 +190,8 @@ $coreExcluded = static function (string $relativePath) use ($normalize): bool {
         return true;
     }
     foreach ([
-        '.git/', '.github/', '.agents/', '.appsec-forge/', '.codex/', '.playwright-cli/', '.project-graph/', 'skill/', 'laravel/',
-        'backups/', '2- themes/', 'dist/', 'storage/', '.tmp/', 'tmp/', 'output/', 'plugins/', 'plugin-packages/', 'node_modules/',
+        '.git/', '.github/', '.agents/', '.appsec-forge/', '.codex/', '.playwright-cli/', '.project-graph/', 'skill/', 'skills/', 'laravel/',
+        'backups/', '2- themes/', 'bild/', 'dist/', 'storage/', '.tmp/', 'tmp/', 'output/', 'plugins/', 'plugin-packages/', 'node_modules/',
         'docs/', 'electron/', 'html/', 'scripts/', 'tests/', 'tools/',
     ] as $prefix) {
         if (strpos($path, $prefix) === 0) {
@@ -225,6 +225,8 @@ $templateRuntimeFiles = $walk(
 );
 $coreFiles = array_merge($coreFiles, $templateRuntimeFiles);
 ksort($coreFiles, SORT_STRING);
+require_once __DIR__ . '/release-compatibility.php';
+$coreFiles = ReleaseCompatibility::withLegacyEntryPoints($root, $coreFiles);
 
 // An update is a delta from one known, verified installer archive—not a Git
 // diff and not a second full installer. Resolve the exact preceding stable
@@ -232,7 +234,7 @@ ksort($coreFiles, SORT_STRING);
 $baselineCorePath = trim((string) getenv('PROMA_UPDATE_BASELINE_ARCHIVE'));
 if ($baselineCorePath === '') {
     $candidates = [];
-    foreach (glob($distCore . '/PromaPay-v*.zip') ?: [] as $candidate) {
+    foreach (array_merge(glob($root . '/dist/core/PromaPay-v*.zip') ?: [], glob($distCore . '/PromaPay-v*.zip') ?: []) as $candidate) {
         if (preg_match('/PromaPay-v(\d+\.\d+\.\d+)\.zip$/', $candidate, $matches)
             && version_compare($matches[1], $version, '<')) {
             $candidates[$matches[1]] = $candidate;

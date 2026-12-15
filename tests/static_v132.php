@@ -21,7 +21,7 @@ $assert((string) ($plugin['plugin_api_version'] ?? '') === (string) ($version['p
 
 $layout = (string) file_get_contents($root . '/app/views/layouts/app.php');
 $manager = (string) file_get_contents($root . '/app/core/PluginManager.php');
-$build = (string) file_get_contents($root . '/scripts/build_release.php');
+$build = (string) file_get_contents($root . '/scripts/build-release.php');
 $assert(strpos($layout, 'assetsForRoute($route)') !== false, 'Plugin assets are not route scoped in the application layout.');
 $assert(strpos($manager, 'function assetsForRoute') !== false, 'Route-scoped plugin asset resolver is missing.');
 $assert(strpos($layout, 'cdn.jsdelivr.net/npm/chart.js') === false, 'Remote Chart.js reference remains.');

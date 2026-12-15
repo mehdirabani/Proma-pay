@@ -93,11 +93,11 @@ foreach (['`delivered_at`', '`seen_at`', '`archived_at`', '`deleted_at`', '`acti
     $assert(strpos($canonicalSchema, $column) !== false, 'Canonical notification schema is missing ' . $column . '.');
 }
 
-$releaseBuilder = (string) file_get_contents($root . '/scripts/build_release.php');
+$releaseBuilder = (string) file_get_contents($root . '/scripts/build-release.php');
 $releaseVerifier = (string) file_get_contents($root . '/tools/verify-release.php');
 $releaseGate = (string) file_get_contents($root . '/tools/release-gate.php');
 foreach ([$releaseBuilder, $releaseVerifier] as $releaseTool) {
-    $assert(strpos($releaseTool, "'/dist/updates") !== false, 'Release update artifacts must use dist/updates.');
+    $assert(strpos($releaseTool, "'/bild/updates") !== false, 'Release update artifacts must use dist/updates.');
 }
 $assert(strpos($releaseBuilder, "'html/RTL/assets'") !== false, 'Release packaging must include the RTL theme runtime assets.');
 $assert(strpos($releaseVerifier, 'required UI runtime asset') !== false, 'Release verification must require the RTL theme runtime assets.');

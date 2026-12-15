@@ -93,7 +93,7 @@ $installPhp = $read('install.php');
 $expect(!preg_match('/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?`?ecommerce_/i', $installSql . $installPhp), 'Fresh install SQL creates an Ecommerce table.');
 $expect(!preg_match('/(?:ecommerce_enabled|landing_enabled)/i', $installSql . $installPhp), 'Fresh install seeds a retired store setting.');
 
-foreach (['scripts/build_release.php', 'scripts/build_candidate_artifacts.php'] as $builder) {
+foreach (['scripts/build-release.php', 'scripts/build-candidate-artifacts.php'] as $builder) {
     $source = $read($builder);
     $expect(str_contains($source, "'laravel/'"), 'Release builder does not explicitly exclude Laravel paths: ' . $builder);
     $expect(str_contains($source, "'retired_files'"), 'Release builder does not describe retired files: ' . $builder);

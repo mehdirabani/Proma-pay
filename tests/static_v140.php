@@ -56,7 +56,7 @@ $auth = (string) file_get_contents($root . '/app/core/Auth.php');
 $appJs = (string) file_get_contents($root . '/assets/js/app.js');
 $migration = (string) file_get_contents($root . '/database/migrations/2026_07_20_profile_auth_contract_payment_v140.sql');
 $installSql = (string) file_get_contents($root . '/database/proma-pay-install.sql');
-$releaseBuilder = (string) file_get_contents($root . '/scripts/build_release.php');
+$releaseBuilder = (string) file_get_contents($root . '/scripts/build-release.php');
 
 $assert(strpos($paymentRequest, 'public static function beginRequest') !== false, 'Payment request API was not renamed safely.');
 $assert(strpos($paymentRequest, 'public static function begin(') === false, 'PaymentRequest still overrides Model::begin with an incompatible signature.');
