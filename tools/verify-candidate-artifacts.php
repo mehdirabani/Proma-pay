@@ -175,6 +175,15 @@ foreach (($baselineManifest['files'] ?? []) as $file) {
     }
 }
 $seenRetiredFiles = [];
+$updateTargets = array_column($updateManifest['files'] ?? [], null, 'target');
+$seenMigrations = [];
+foreach (($updateManifest['migrations'] ?? []) as $migration) {
+    $assert(is_string($migration) && str_starts_with($migration, 'database/migrations/'), 'Update migration target is invalid.');
+    $assert(!isset($baselineHashes[$migration]), 'Update attempts to replay a baseline migration: ' . $migration);
+    $assert(isset($updateTargets[$migration]), 'Update migration is not included in its verified payload: ' . $migration);
+    $assert(!isset($seenMigrations[$migration]), 'Update contains a duplicate migration: ' . $migration);
+    $seenMigrations[$migration] = true;
+}
 foreach (($updateManifest['retired_files'] ?? []) as $retiredFile) {
     $assert(is_array($retiredFile), 'Update retired-file entry is invalid.');
     $retiredPath = str_replace('\\', '/', (string) ($retiredFile['path'] ?? ''));

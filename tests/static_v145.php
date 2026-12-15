@@ -11,7 +11,7 @@ $assert = static function ($condition, string $message): void {
 
 $version = require $root . '/config/version.php';
 $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '1.4.9', '>='), 'Core version must not regress below V1.4.9.');
-$assert(in_array(($version['release_channel'] ?? ''), ['stable', 'candidate'], true), 'Current core release channel is invalid.');
+$assert(in_array(($version['release_channel'] ?? ''), ['stable', 'candidate', 'rc'], true), 'Current core release channel is invalid.');
 $assert(trim((string) file_get_contents($root . '/health-static.txt')) === 'proma-static-ok', 'Static health probe is missing.');
 
 $router = (string) file_get_contents($root . '/app/core/Router.php');

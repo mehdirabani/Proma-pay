@@ -35,7 +35,7 @@ $guarantorService = $read('app/models/ContractGuarantorService.php');
 $integration = $read('tests/integration_guarantor_document_v159.php');
 
 $applicationVersion = (string) ($version['application'] ?? '');
-$assert(preg_match('/^\d+\.\d+\.\d+$/', $applicationVersion) === 1 && ($version['display'] ?? '') === 'V' . $applicationVersion, 'Core version metadata is inconsistent.');
+$assert(preg_match('/^\d+\.\d+\.\d+(?:-rc\.\d+)?$/', $applicationVersion) === 1 && ($version['display'] ?? '') === 'V' . $applicationVersion, 'Core version metadata is inconsistent.');
 $assert((bool) preg_match('/^\d+\.\d+\.\d+(?:\.\d+)?(?:-[a-zA-Z0-9][a-zA-Z0-9.-]*)?$/', (string) ($settings['asset_version'] ?? '')) && ($manifest['version'] ?? '') === 'v' . $applicationVersion && ($package['version'] ?? '') === $applicationVersion, 'Asset cache-bust version or package metadata is inconsistent.');
 $assert(strpos($worker, 'proma-pay-v' . str_replace('.', '-', $applicationVersion) . '-') !== false, 'Service worker cache prefix was not invalidated.');
 $assert(strpos($layout, 'proma-v2 proma-v2-role-') !== false && strpos($layout, 'data-navigation-toggle') !== false, 'Role-aware responsive shell is missing.');

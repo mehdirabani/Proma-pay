@@ -15,6 +15,7 @@ if (!$localQaOnly && $releaseChannel === 'stable' && version_compare((string) ($
     }
 }
 $staticTests = [
+    'tests/release_version.php',
     'tests/Database/FreshInstallSchemaTest.php',
     'tests/project_structure.php',
     'tests/release_layout_compatibility.php',

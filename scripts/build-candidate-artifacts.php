@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/app/helpers/RetiredCoreFiles.php';
+require_once __DIR__ . '/version.php';
 
 /**
  * Builds reviewable Core and differential Update ZIPs without claiming that
@@ -13,7 +14,7 @@ require_once dirname(__DIR__) . '/app/helpers/RetiredCoreFiles.php';
 $root = dirname(__DIR__);
 $versionInfo = require $root . '/config/version.php';
 $version = (string) ($versionInfo['application'] ?? '0.0.0');
-if (!preg_match('/^\d+\.\d+\.\d+$/', $version)) {
+if (!ReleaseVersion::valid($version)) {
     throw new RuntimeException('Candidate packaging requires a semantic Core version.');
 }
 if (!class_exists('ZipArchive')) {
@@ -372,6 +373,15 @@ foreach ($coreFiles as $archivePath => $sourcePath) {
 ksort($updateFiles, SORT_STRING);
 $migrations = array_values(array_filter(array_keys($updateFiles), static fn (string $path): bool => strpos($path, 'database/migrations/') === 0));
 $newMigrations = array_values(array_filter($migrations, static fn (string $path): bool => !array_key_exists($path, $baselineFiles)));
+// Same-day phased migrations depend on earlier phases, not filename order.
+usort($newMigrations, static function (string $a, string $b): int {
+    $key = static function (string $path): string {
+        return preg_replace_callback('/^(.*\/\d{4}_\d{2}_\d{2})_(.*)_phase(\d+)\.sql$/',
+            static fn (array $match): string => $match[1] . '_phase' . str_pad($match[3], 4, '0', STR_PAD_LEFT) . '_' . $match[2], $path);
+    };
+    return strcmp($key($a), $key($b));
+});
+
 $updateManifestFiles = [];
 foreach ($updateFiles as $archivePath => $sourcePath) {
     $updateManifestFiles[] = [
@@ -398,7 +408,9 @@ $updateManifest = [
     'production_availability_certified' => false,
     'files' => $updateManifestFiles,
     'retired_files' => $retiredBaselineFiles,
-    'migrations' => $migrations,
+    // Existing baseline migrations may be unrecorded on older installations.
+    // Replaying them can duplicate columns or rewrite business data.
+    'migrations' => $newMigrations,
     'preserves' => ['config/database.php', 'plugins/', 'storage/', 'uploads/'],
 ];
 $updateJson = json_encode($updateManifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);

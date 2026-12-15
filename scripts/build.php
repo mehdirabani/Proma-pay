@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 // Reviewable local build. Production releases keep their stricter release gate.
 $root = dirname(__DIR__);
+require_once __DIR__ . '/version.php';
 if (in_array('--help', $argv, true)) {
     echo "Usage: php scripts/build.php [--release]\n";
     echo "Default: lint, static/unit tests, candidate Core, Update, plugins and full bundle in bild/.\n";
@@ -14,6 +15,8 @@ if (!class_exists(ZipArchive::class) || !extension_loaded('mbstring') || !extens
     fwrite(STDERR, "Build requires PHP zip, mbstring and openssl extensions.\n");
     exit(1);
 }
+$versionInfo = require $root . '/config/version.php';
+ReleaseVersion::assertBuildRevision($root, (string) $versionInfo['application']);
 $run = static function (string $script, array $arguments = []) use ($root): void {
     $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/' . $script);
     foreach ($arguments as $argument) {

@@ -12,7 +12,7 @@ $assert = static function ($condition, string $message): void {
 $version = require $root . '/config/version.php';
 $applicationVersion = (string) ($version['application'] ?? '');
 $assert(version_compare($applicationVersion, '1.4.3', '>='), 'Core version must be V1.4.3 or newer.');
-$assert(in_array(($version['release_channel'] ?? ''), ['stable', 'candidate'], true), 'Current release channel is invalid.');
+$assert(in_array(($version['release_channel'] ?? ''), ['stable', 'candidate', 'rc'], true), 'Current release channel is invalid.');
 
 foreach ([
     'app/controllers/ProfileReviewsController.php',

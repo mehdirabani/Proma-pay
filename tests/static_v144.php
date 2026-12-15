@@ -11,7 +11,7 @@ $assert = static function ($condition, string $message): void {
 
 $version = require $root . '/config/version.php';
 $assert(version_compare((string) ($version['application'] ?? ''), '1.4.4', '>='), 'Core version must be V1.4.4 or newer.');
-$assert(in_array(($version['release_channel'] ?? ''), ['stable', 'candidate'], true), 'Current release channel is invalid.');
+$assert(in_array(($version['release_channel'] ?? ''), ['stable', 'candidate', 'rc'], true), 'Current release channel is invalid.');
 
 foreach ([
     'database/migrations/2026_07_23_release_v144.sql',

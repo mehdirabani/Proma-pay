@@ -71,8 +71,9 @@ deleted. Root-level `tmp/`, `.tmp/`, `output/`, `.playwright-cli/`, `backups/`
 and unrelated theme archives are no longer part of the working layout.
 
 The installation guide and system requirements live in `docs/INSTALLATION.md`
-and `docs/REQUIREMENTS.md`. The standalone presentation is preserved under
-`docs/presentation/`, including its updated font paths and Tailwind configuration.
+and `docs/REQUIREMENTS.md`. Standalone presentation files and unused vendor demo
+sources have been removed. The five runtime theme asset folders remain available
+under `html/RTL/assets/` because application pages reference them.
 
 ## Local skills
 
