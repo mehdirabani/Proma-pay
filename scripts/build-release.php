@@ -311,6 +311,9 @@ $coreZip->close();
 
 $updateFiles = [];
 foreach ($coreFiles as $archivePath => $sourcePath) {
+    if ($archivePath === 'database/proma-pay-install.sql') {
+        continue;
+    }
     $hash = strtolower(hash_file('sha256', $sourcePath));
     if (($baselineFiles[$archivePath] ?? null) !== $hash) {
         $updateFiles[$archivePath] = $sourcePath;
