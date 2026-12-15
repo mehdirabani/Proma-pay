@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/helpers/functions.php';
-require_once $root . '/models/PortfolioRiskAnalyticsService.php';
+require_once $root . '/app/helpers/functions.php';
+require_once $root . '/app/models/PortfolioRiskAnalyticsService.php';
 $read = static function (string $path) use ($root): string {
     $content = file_get_contents($root . '/' . $path);
     if ($content === false) throw new RuntimeException('Missing file: ' . $path);
@@ -15,14 +15,14 @@ $assert = static function (bool $ok, string $message): void {
 };
 
 $version = require $root . '/config/version.php';
-$service = $read('models/PortfolioRiskAnalyticsService.php');
-$riskEngine = $read('helpers/CreditRiskEngine.php');
-$riskController = $read('controllers/RiskController.php');
-$dashboardController = $read('controllers/DashboardController.php');
-$dashboardView = $read('views/dashboard/admin.php');
-$portfolioView = $read('views/risk/portfolio.php');
-$detailView = $read('views/risk/portfolio-detail.php');
-$layout = $read('views/layouts/app.php');
+$service = $read('app/models/PortfolioRiskAnalyticsService.php');
+$riskEngine = $read('app/helpers/CreditRiskEngine.php');
+$riskController = $read('app/controllers/RiskController.php');
+$dashboardController = $read('app/controllers/DashboardController.php');
+$dashboardView = $read('app/views/dashboard/admin.php');
+$portfolioView = $read('app/views/risk/portfolio.php');
+$detailView = $read('app/views/risk/portfolio-detail.php');
+$layout = $read('app/views/layouts/app.php');
 
 $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '7.0.4', '>='), 'Portfolio analytics must remain available in Core 7.0.4 and later.');
 $filters = PortfolioRiskAnalyticsService::normalizeFilters([

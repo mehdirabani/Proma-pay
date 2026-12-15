@@ -12,14 +12,14 @@ $assert = static function (bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 };
 $version = require $root . '/config/version.php';
-$engine = $read('helpers/FinancialReconciliationEngine.php');
-$center = $read('helpers/FinancialReconciliationCenter.php');
-$installments = $read('helpers/InstallmentReconciliationService.php');
-$controller = $read('controllers/FinancialReconciliationController.php');
+$engine = $read('app/helpers/FinancialReconciliationEngine.php');
+$center = $read('app/helpers/FinancialReconciliationCenter.php');
+$installments = $read('app/helpers/InstallmentReconciliationService.php');
+$controller = $read('app/controllers/FinancialReconciliationController.php');
 $migration = $read('database/migrations/2026_10_27_v704_financial_reconciliation_center.sql');
 $issueTypeMigration = $read('database/migrations/2026_10_27_v704_financial_reconciliation_issue_type.sql');
 $installSchema = $read('database/proma-pay-install.sql');
-$detailView = $read('views/financial-reconciliation/show.php');
+$detailView = $read('app/views/financial-reconciliation/show.php');
 $gate = $read('tools/release-gate.php');
 
 $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '7.0.4', '>='), 'The reconciliation feature must remain available in Core 7.0.4 and later.');

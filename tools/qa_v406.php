@@ -18,6 +18,6 @@ if($mode==='init') {
     echo "QA_V406_FROM_V404_AND_REAL_BACKUP_CREATED\n";
 }
 if($mode==='overlay') {
-    foreach(['helpers/BackupService.php','helpers/FilesystemPathGuard.php','helpers/ScriptUpdateService.php','controllers/UpdatesController.php','views/settings/index.php','assets/js/app.js'] as $file) copy($root.'/'.$file,$app.'/'.$file);
+    foreach(['app/helpers/BackupService.php','app/helpers/FilesystemPathGuard.php','app/helpers/ScriptUpdateService.php','app/controllers/UpdatesController.php','app/views/settings/index.php','assets/js/app.js'] as $file) copy($root.'/'.$file,$app.'/'.$file);
     echo "QA_V406_MAINTENANCE_FIX_OVERLAY_OK\n";
 }

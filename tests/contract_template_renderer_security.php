@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/models/ContractTemplateRenderer.php';
+require_once $root . '/app/models/ContractTemplateRenderer.php';
 
 if (!class_exists('DOMDocument')) {
     fwrite(STDOUT, "BLOCKED ContractTemplateRendererSecurityTest: DOM extension is unavailable\n");

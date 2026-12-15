@@ -13,15 +13,15 @@ $assert = static function (bool $ok, string $message): void {
 };
 
 $version = require $root . '/config/version.php';
-$center = $read('models/CollectionCommandCenter.php');
-$performance = $read('models/CollectionPerformanceService.php');
-$calls = $read('models/OperatorCall.php');
-$overdue = $read('models/OverdueAggregationService.php');
-$criteria = $read('models/OverdueFilterCriteria.php');
-$controllers = $read('controllers/CollectionsController.php') . $read('controllers/OperatorController.php') . $read('controllers/OverdueController.php');
-$workspace = $read('views/collections/index.php');
-$timeline = $read('views/collections/timeline.php');
-$report = $read('views/collections/performance.php');
+$center = $read('app/models/CollectionCommandCenter.php');
+$performance = $read('app/models/CollectionPerformanceService.php');
+$calls = $read('app/models/OperatorCall.php');
+$overdue = $read('app/models/OverdueAggregationService.php');
+$criteria = $read('app/models/OverdueFilterCriteria.php');
+$controllers = $read('app/controllers/CollectionsController.php') . $read('app/controllers/OperatorController.php') . $read('app/controllers/OverdueController.php');
+$workspace = $read('app/views/collections/index.php');
+$timeline = $read('app/views/collections/timeline.php');
+$report = $read('app/views/collections/performance.php');
 $migration = $read('database/migrations/2026_10_27_v704_collection_operations_workspace.sql');
 $install = $read('database/proma-pay-install.sql');
 

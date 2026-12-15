@@ -15,6 +15,7 @@ if (!$localQaOnly && $releaseChannel === 'stable' && version_compare((string) ($
     }
 }
 $staticTests = [
+    'tests/project_structure.php',
     'tests/backup_restore_validation_v404.php',
     'tests/backup_integrity_v405.php',
     'tests/backup_restore_copy_failure.php',
@@ -186,7 +187,7 @@ $lintDirectoryIterator = new RecursiveCallbackFilterIterator(
             return true;
         }
         $relativeDirectory = strtolower(str_replace('\\', '/', substr($item->getPathname(), strlen($root) + 1)));
-        return !preg_match('#^(?:\.git|dist|html|storage|tmp|skill|backups|2- themes)(?:/|$)#', $relativeDirectory)
+        return !preg_match('#^(?:\.git|bild|dist|html|storage|tmp|skill|skills|output|backups|2- themes)(?:/|$)#', $relativeDirectory)
             && !preg_match('#(?:^|/)(?:node_modules|vendor)(?:/|$)#', $relativeDirectory);
     }
 );
@@ -196,7 +197,7 @@ foreach ($iterator as $file) {
         continue;
     }
     $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
-    if (preg_match('#^(?:\.git|dist|html|storage|tmp|skill|backups|2- themes)/#', $relative)
+    if (preg_match('#^(?:\.git|bild|dist|html|storage|tmp|skill|skills|output|backups|2- themes)/#', $relative)
         || preg_match('#(?:^|/)(?:node_modules|vendor)/#', $relative)) {
         continue;
     }

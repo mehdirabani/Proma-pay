@@ -1,9 +1,9 @@
 <?php
 
 $root = dirname(__DIR__, 2);
-$auth = file_get_contents($root . '/controllers/AuthController.php');
-$errors = file_get_contents($root . '/core/ErrorHandler.php');
-$telemetry = file_get_contents($root . '/core/RequestTelemetry.php');
+$auth = file_get_contents($root . '/app/controllers/AuthController.php');
+$errors = file_get_contents($root . '/app/core/ErrorHandler.php');
+$telemetry = file_get_contents($root . '/app/core/RequestTelemetry.php');
 $failures = [];
 if (strpos($auth, 'ErrorHandler::respond(429') === false || strpos($auth, "'Retry-After'") === false) $failures[] = 'Login throttling does not return controlled HTTP 429.';
 if (strpos($errors, "429 =>") === false) $failures[] = 'Core 429 error experience is missing.';

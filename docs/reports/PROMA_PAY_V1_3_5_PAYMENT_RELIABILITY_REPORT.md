@@ -17,10 +17,10 @@
 
 ## Files changed
 
-- `models/Payment.php`
-- `controllers/InstallmentsController.php`
-- `helpers/PaymentGroupService.php`
-- `controllers/PaymentsController.php`
-- `models/SystemOutbox.php`
-- `models/PaymentRequest.php`
+- `app/models/Payment.php`
+- `app/controllers/InstallmentsController.php`
+- `app/helpers/PaymentGroupService.php`
+- `app/controllers/PaymentsController.php`
+- `app/models/SystemOutbox.php`
+- `app/models/PaymentRequest.php`
 - `database/migrations/2026_07_13_payment_reliability_v135.sql`

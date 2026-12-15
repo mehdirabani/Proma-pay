@@ -8,11 +8,11 @@
 
 ## وضعیت V1.3.6
 
-- `core/ErrorHandler.php` تنها نقطه‌ی پاسخ خطا است.
-- `core/HttpException.php` برای کدهای مورد انتظار HTTP استفاده می‌شود.
+- `app/core/ErrorHandler.php` تنها نقطه‌ی پاسخ خطا است.
+- `app/core/HttpException.php` برای کدهای مورد انتظار HTTP استفاده می‌شود.
 - `Router`, `Controller`, `Auth`, `Csrf` و `PluginManager` به این مسیر متصل شده‌اند.
 - bootstrap افزونه و dispatch آن در catch محدود قرار دارد و خطای آن log می‌شود.
-- صفحه‌ی `views/errors/system.php` وابستگی به layout، session یا DB ندارد.
+- صفحه‌ی `app/views/errors/system.php` وابستگی به layout، session یا DB ندارد.
 - فایل‌های `static-errors/500.html` و `static-errors/503.html` در خرابی bootstrap قابل استفاده‌اند.
 
 ## حریم خصوصی

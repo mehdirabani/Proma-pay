@@ -96,8 +96,8 @@ $sellerSignatureHtml = $sellerSignaturePath !== ''
   </main>
   <?php $receiptMarkup = ob_get_clean(); ?>
   <div class="receipt-page">
-    <section class="receipt-copy"><article class="contract-print-page contract-print-body repair-contract-page"><?php require dirname(__DIR__, 4) . '/views/contracts/letterhead.php'; ?><?= $receiptMarkup ?></article></section>
-    <?php if ($copyMode === 'duplicate'): ?><section class="receipt-copy"><article class="contract-print-page contract-print-body repair-contract-page"><?php require dirname(__DIR__, 4) . '/views/contracts/letterhead.php'; ?><?= str_replace('نسخه مشتری', 'نسخه مرکز تعمیر', $receiptMarkup) ?></article></section><?php endif; ?>
+    <section class="receipt-copy"><article class="contract-print-page contract-print-body repair-contract-page"><?php require dirname(__DIR__, 4) . '/app/views/contracts/letterhead.php'; ?><?= $receiptMarkup ?></article></section>
+    <?php if ($copyMode === 'duplicate'): ?><section class="receipt-copy"><article class="contract-print-page contract-print-body repair-contract-page"><?php require dirname(__DIR__, 4) . '/app/views/contracts/letterhead.php'; ?><?= str_replace('نسخه مشتری', 'نسخه مرکز تعمیر', $receiptMarkup) ?></article></section><?php endif; ?>
   </div>
   <script src="<?= e(asset_url('plugins/PromaRepair/assets/js/qrcode-generator.js')) ?>"></script>
   <script>

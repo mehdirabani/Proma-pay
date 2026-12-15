@@ -53,7 +53,7 @@ core/PluginManager
   → migration و جدول‌های افزونه
 ```
 
-مرزهای اصلی در `core/Router.php`, `core/PluginManager.php`, `core/PluginManifest.php`, `core/PluginServiceProviderInterface.php`, `core/Model.php` و `models/PluginRegistry.php` هستند. منطق اصلی قراردادها در `models/Contract.php`, اقساط و محاسبات در `models/Installment.php` و `helpers/FinanceHelper.php` و `helpers/MoneyMath.php`، اسناد در `models/ContractDocument.php`، پرداخت در `controllers/PaymentsController.php` و `helpers/PaymentGroupService.php` قرار دارد. UI عمدتاً PHP server-rendered است.
+مرزهای اصلی در `app/core/Router.php`, `app/core/PluginManager.php`, `app/core/PluginManifest.php`, `app/core/PluginServiceProviderInterface.php`, `app/core/Model.php` و `app/models/PluginRegistry.php` هستند. منطق اصلی قراردادها در `app/models/Contract.php`, اقساط و محاسبات در `app/models/Installment.php` و `app/helpers/FinanceHelper.php` و `app/helpers/MoneyMath.php`، اسناد در `app/models/ContractDocument.php`، پرداخت در `app/controllers/PaymentsController.php` و `app/helpers/PaymentGroupService.php` قرار دارد. UI عمدتاً PHP server-rendered است.
 
 Plugin Manager افزونه‌ها را از `plugin.json` کشف می‌کند و provider افزونه route، مجوز و hook را ثبت می‌کند. Migrationهای افزونه در manifest فهرست شده، checksum و نتیجه اجرای آن‌ها در registry ثبت می‌شود. migrationهای Core زیر `database/migrations/` و schema نصب تازه در `database/proma-pay-install.sql` است. در head شاخه PR #15، schema پایه 81 دستور ساخت جدول و 59 migration مرکزی دارد؛ 6 افزونه رسمی حفظ شده‌اند و در مسیر `tests/` و `plugins/*/tests/` تعداد 173 فایل PHP/JS/CJS آزمون و fixture پیدا شد (169 فایل PHP). پوشه CI با workflow در این head وجود ندارد. این مرزبندی برای افزودن API و مدیریت Merchant مناسب‌تر از واردکردن WordPress به Core است.
 
@@ -61,7 +61,7 @@ Plugin Manager افزونه‌ها را از `plugin.json` کشف می‌کند 
 
 | جریان | قابلیت فعلی و مسیرهای اصلی | استفاده مجدد و محدودیت |
 |---|---|---|
-| ورود HTTP و دسترسی | `index.php` → `bootstrap.php` → `core/Router.php` → `core/Auth.php`, CSRF و permissionها | مرز درخواست و دسترسی موجود است؛ احراز هویت کاربر داخلی جایگزین کلید، scope، امضای درخواست و محدودیت نرخ API فروشگاه نیست. |
+| ورود HTTP و دسترسی | `index.php` → `bootstrap.php` → `app/core/Router.php` → `app/core/Auth.php`, CSRF و permissionها | مرز درخواست و دسترسی موجود است؛ احراز هویت کاربر داخلی جایگزین کلید، scope، امضای درخواست و محدودیت نرخ API فروشگاه نیست. |
 | قرارداد | `ContractsController` → `Contract::createWithInstallments()` → اقساط, ضمانت عمومی, snapshot ضامن و سند قرارداد | قرارداد موجود مرجع مشتری و اقساط است. این مسیر هنگام ساخت، قرارداد را `active` ثبت می‌کند؛ نباید بدون state machine و کنترل‌های Woo به‌عنوان checkout ناقص فراخوانی شود. |
 | محاسبه اقساط | `FinanceHelper::installmentAmount()` و `MoneyMath` → `Contract::generateInstallments()` | روش ساده و مرکب و عدد صحیح/گردکردن موجود است؛ روش مانده‌کاهشی و quote نسخه‌دار در مدل قرارداد فعلی وجود ندارد. هر قسط با مبلغ رُندشده برابر درج می‌شود؛ باید قرارداد نهایی و جمع اقساط به‌صورت صریح snapshot و تطبیق داده شوند. |
 | ضمانت | `contract_guarantees`, `ContractDocument::saveGuarantee()` و اسناد قرارداد | اطلاعات عمومی نوع/تعداد/مبلغ/شناسه دارد. موجودیت مستقل چک صیادی، تایید صیاد، ذی‌نفع، تاریخ ثبت/تایید، تاریخچه رویداد و شرط تطابق تاریخ با اولین قسط مشاهده نشد. |

@@ -11,16 +11,16 @@ if (!preg_match('/(?:^|;)dbname=proma_qa_v204(?:;|$)/i', $dsn)
 
 $root = dirname(__DIR__);
 foreach ([
-    'helpers/functions.php', 'helpers/MoneyMath.php', 'helpers/InstallmentFinancialCalculator.php',
-    'core/HttpException.php', 'core/Model.php', 'helpers/SchemaGuard.php',
-    'helpers/MerchantApiCredentialToken.php', 'helpers/MerchantAccessContext.php',
-    'helpers/MerchantAuditMetadata.php', 'helpers/MerchantGuaranteeCalculator.php',
-    'helpers/MerchantGuaranteePolicy.php', 'helpers/MerchantApiGateway.php',
-    'helpers/MerchantApiPluginIntegration.php',
-    'models/MerchantAuditLog.php', 'models/MerchantApiCredentialRepository.php',
-    'models/MerchantCentralGuaranteePolicyRepository.php',
-    'models/MerchantApiGatewayRepository.php',
-    'models/SystemOutbox.php',
+    'app/helpers/functions.php', 'app/helpers/MoneyMath.php', 'app/helpers/InstallmentFinancialCalculator.php',
+    'app/core/HttpException.php', 'app/core/Model.php', 'app/helpers/SchemaGuard.php',
+    'app/helpers/MerchantApiCredentialToken.php', 'app/helpers/MerchantAccessContext.php',
+    'app/helpers/MerchantAuditMetadata.php', 'app/helpers/MerchantGuaranteeCalculator.php',
+    'app/helpers/MerchantGuaranteePolicy.php', 'app/helpers/MerchantApiGateway.php',
+    'app/helpers/MerchantApiPluginIntegration.php',
+    'app/models/MerchantAuditLog.php', 'app/models/MerchantApiCredentialRepository.php',
+    'app/models/MerchantCentralGuaranteePolicyRepository.php',
+    'app/models/MerchantApiGatewayRepository.php',
+    'app/models/SystemOutbox.php',
 ] as $file) {
     require_once $root . '/' . $file;
 }

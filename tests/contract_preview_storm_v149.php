@@ -10,9 +10,9 @@ $assert = static function (bool $condition, string $message): void {
 };
 
 $appJs = (string) file_get_contents($root . '/assets/js/app.js');
-$controller = (string) file_get_contents($root . '/controllers/ContractsController.php');
-$router = (string) file_get_contents($root . '/core/Router.php');
-$guard = (string) file_get_contents($root . '/core/RequestFloodGuard.php');
+$controller = (string) file_get_contents($root . '/app/controllers/ContractsController.php');
+$router = (string) file_get_contents($root . '/app/core/Router.php');
+$guard = (string) file_get_contents($root . '/app/core/RequestFloodGuard.php');
 
 foreach ([
     'class ContractPreviewController',

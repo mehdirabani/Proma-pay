@@ -15,8 +15,8 @@ $assert(version_compare($applicationVersion, '1.4.3', '>='), 'Core version must 
 $assert(in_array(($version['release_channel'] ?? ''), ['stable', 'candidate'], true), 'Current release channel is invalid.');
 
 foreach ([
-    'controllers/ProfileReviewsController.php',
-    'views/profile-reviews/index.php',
+    'app/controllers/ProfileReviewsController.php',
+    'app/views/profile-reviews/index.php',
     'database/migrations/2026_07_22_release_v143.sql',
     'tests/integration_v143_release.php',
     'tests/http_v143_modal_smoke.php',
@@ -26,10 +26,10 @@ foreach ([
     $assert(is_file($root . '/' . $requiredFile), 'Required V1.4.3 file is missing: ' . $requiredFile);
 }
 
-$contract = (string) file_get_contents($root . '/models/Contract.php');
-$controller = (string) file_get_contents($root . '/controllers/ContractsController.php');
-$contractIndex = (string) file_get_contents($root . '/views/contracts/index.php');
-$contractShow = (string) file_get_contents($root . '/views/contracts/show.php');
+$contract = (string) file_get_contents($root . '/app/models/Contract.php');
+$controller = (string) file_get_contents($root . '/app/controllers/ContractsController.php');
+$contractIndex = (string) file_get_contents($root . '/app/views/contracts/index.php');
+$contractShow = (string) file_get_contents($root . '/app/views/contracts/show.php');
 foreach (['purgeContractHistory', 'contractDeletionSnapshot', 'gateway_warning_accepted', 'contract_deletion_archives'] as $token) {
     $assert(strpos($contract, $token) !== false, 'Safe contract purge is missing token: ' . $token);
 }
@@ -41,14 +41,14 @@ foreach ([$contractIndex, $contractShow] as $deleteView) {
     $assert(!preg_match('/name="(?:reason|typed_contract_number|include_related_history|accept_gateway_notice|purge_contract_history|confirm_gateway_warning)"[^>]*\bdisabled\b/i', $deleteView), 'Contract delete confirmation controls must not be disabled.');
 }
 
-$loginThrottle = (string) file_get_contents($root . '/models/LoginThrottle.php');
+$loginThrottle = (string) file_get_contents($root . '/app/models/LoginThrottle.php');
 $assert(strpos($loginThrottle, "'scope_type' => 'ip'") === false, 'Pure IP login lockout remains enabled.');
 $assert(strpos($loginThrottle, "'type' => 'combined'") !== false, 'Identifier and IP scoped throttling is missing.');
 
-$profileController = (string) file_get_contents($root . '/controllers/ProfileReviewsController.php');
-$profileModel = (string) file_get_contents($root . '/models/ProfileRequest.php');
-$profileView = (string) file_get_contents($root . '/views/profile-reviews/index.php');
-$layout = (string) file_get_contents($root . '/views/layouts/app.php');
+$profileController = (string) file_get_contents($root . '/app/controllers/ProfileReviewsController.php');
+$profileModel = (string) file_get_contents($root . '/app/models/ProfileRequest.php');
+$profileView = (string) file_get_contents($root . '/app/views/profile-reviews/index.php');
+$layout = (string) file_get_contents($root . '/app/views/layouts/app.php');
 $assert(strpos($profileController, 'ProfileRequest::paginated') !== false, 'Profile-review workspace is not paginated.');
 $assert(strpos($profileModel, 'statusSummary') !== false && strpos($profileModel, 'reviewer_name') !== false, 'Profile review audit hydration is incomplete.');
 $assert(strpos($profileView, 'تاریخچه این حساب') !== false && strpos($profileView, 'selection_submitted') !== false, 'Profile-review history or safe partial selection is missing.');
@@ -71,11 +71,11 @@ $assert(strpos($appJs, 'fieldLabelNormalized') !== false, 'Legacy form labels ar
 $assert(strpos($appJs, "modal.addEventListener('proma:modal-opened', update)") !== false, 'Payment previews must be lazy-loaded when their modal opens.');
 $assert(strpos($appJs, 'fetchJsonCached') !== false && strpos($appJs, 'jsonGetCache.size > 120') !== false, 'Bounded GET request deduplication is missing.');
 $assert(strpos($appJs, 'initSubmitGuards();') !== false && strpos($appJs, 'disableSubmitBound') !== false, 'Duplicate-submit guards are not safely reusable.');
-$amendmentWorkspace = (string) file_get_contents($root . '/views/contracts/_amendment_workspace.php');
+$amendmentWorkspace = (string) file_get_contents($root . '/app/views/contracts/_amendment_workspace.php');
 $assert(strpos($contractShow, "url('installments/store')") === false, 'Legacy direct custom-installment writes must not bypass the amendment approval flow.');
 $assert(strpos($amendmentWorkspace, 'data-preview-amendment') !== false && strpos($amendmentWorkspace, 'data-submit-amendment') !== false, 'Controlled contract amendment preview and approval request are missing.');
 
-$model = (string) file_get_contents($root . '/core/Model.php');
+$model = (string) file_get_contents($root . '/app/core/Model.php');
 foreach (['PROMA_DB_DSN', 'PROMA_DB_HOST', 'PROMA_DB_NAME', 'PROMA_DB_USER', 'PROMA_DB_PASSWORD'] as $environmentKey) {
     $assert(strpos($model, $environmentKey) !== false, 'Database environment override is missing: ' . $environmentKey);
 }

@@ -50,11 +50,11 @@ $assert(strpos($migration, "status ENUM('draft','published','retired') NOT NULL 
 $assert(strpos($migration, 'emergency_disabled TINYINT(1) NOT NULL DEFAULT 0') !== false, 'Connection kill switch is missing.');
 $assert(strpos($read('install.php'), "database/proma-pay-install.sql") !== false, 'Fresh installer no longer uses the canonical schema.');
 
-$connectionRepository = $read('models/MerchantConnectionRepository.php');
+$connectionRepository = $read('app/models/MerchantConnectionRepository.php');
 foreach (['c.merchant_id = ?', 'c.site_id = ?', 'c.emergency_disabled = 0', "s.verification_status = 'verified'", "m.status = 'active'"] as $guard) {
     $assert(strpos($connectionRepository, $guard) !== false, 'Scoped API read guard missing: ' . $guard);
 }
-$credentialRepository = $read('models/MerchantApiCredentialRepository.php');
+$credentialRepository = $read('app/models/MerchantApiCredentialRepository.php');
 foreach ([
     'k.token_hash = ?',
     "k.status = 'active'",
@@ -66,10 +66,10 @@ foreach ([
 ] as $guard) {
     $assert(strpos($credentialRepository, $guard) !== false, 'Credential/authentication guard missing: ' . $guard);
 }
-$auditMetadata = $read('helpers/MerchantAuditMetadata.php');
+$auditMetadata = $read('app/helpers/MerchantAuditMetadata.php');
 $assert(strpos($auditMetadata, 'token_hash') !== false, 'Audit metadata does not block credential fields.');
 $assert(strpos($auditMetadata, 'pmp_(?:test|live)_') !== false, 'Audit metadata does not reject raw Proma Pay credentials in values.');
-$directory = $read('models/MerchantDirectory.php');
+$directory = $read('app/models/MerchantDirectory.php');
 $assert(strpos($directory, "preg_match_all('/./us', \$text)") !== false, 'Merchant text length is not counted as Unicode characters.');
 
 $gate = $read('tools/release-gate.php');

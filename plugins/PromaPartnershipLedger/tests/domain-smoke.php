@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../../../helpers/functions.php';
+require_once __DIR__ . '/../../../app/helpers/functions.php';
 require_once __DIR__ . '/../src/Domain/Money.php';
 require_once __DIR__ . '/../src/Domain/ProfitCalculator.php';
 require_once __DIR__ . '/../src/Domain/InstallmentPricingCalculator.php';

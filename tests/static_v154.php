@@ -16,19 +16,19 @@ $assert(version_compare($applicationVersion, '1.5.4', '>='), 'Core version must 
 $assert(($version['display'] ?? '') === 'V' . $applicationVersion, 'Display version must be synchronized.');
 $assert((bool) preg_match('/^\d+\.\d+\.\d+(?:\.\d+)?$/', (string) ($settings['asset_version'] ?? '')), 'Asset cache-bust version must be valid.');
 
-$installmentController = (string) file_get_contents($root . '/controllers/InstallmentsController.php');
-$installmentModel = (string) file_get_contents($root . '/models/Installment.php');
-$installmentView = (string) file_get_contents($root . '/views/installments/index.php');
-$overdueCriteria = (string) file_get_contents($root . '/models/OverdueFilterCriteria.php');
-$overdueService = (string) file_get_contents($root . '/models/OverdueAggregationService.php');
-$overdueView = (string) file_get_contents($root . '/views/overdue/index.php');
+$installmentController = (string) file_get_contents($root . '/app/controllers/InstallmentsController.php');
+$installmentModel = (string) file_get_contents($root . '/app/models/Installment.php');
+$installmentView = (string) file_get_contents($root . '/app/views/installments/index.php');
+$overdueCriteria = (string) file_get_contents($root . '/app/models/OverdueFilterCriteria.php');
+$overdueService = (string) file_get_contents($root . '/app/models/OverdueAggregationService.php');
+$overdueView = (string) file_get_contents($root . '/app/views/overdue/index.php');
 $panels = (string) file_get_contents($root . '/assets/css/components/panels.css');
 $builder = (string) file_get_contents($root . '/scripts/build_release.php');
 $serviceWorker = (string) file_get_contents($root . '/service-worker.js');
 $appJavascript = (string) file_get_contents($root . '/assets/js/app.js');
-$adminDashboard = (string) file_get_contents($root . '/views/dashboard/admin.php');
-$lawyerDashboard = (string) file_get_contents($root . '/views/dashboard/lawyer.php');
-$customerDashboard = (string) file_get_contents($root . '/views/dashboard/customer.php');
+$adminDashboard = (string) file_get_contents($root . '/app/views/dashboard/admin.php');
+$lawyerDashboard = (string) file_get_contents($root . '/app/views/dashboard/lawyer.php');
+$customerDashboard = (string) file_get_contents($root . '/app/views/dashboard/customer.php');
 
 $assert(strpos($installmentController, 'exclude_legal_cases') !== false, 'Installment request parsing must retain legal-case exclusion.');
 $assert(strpos($installmentModel, 'exclude_legal_cases') !== false, 'Installment model must receive legal-case exclusion.');

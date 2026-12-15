@@ -10,10 +10,10 @@ if (!preg_match('/(?:^|;)dbname=proma_qa_v204(?:;|$)/i', $dsn)
 }
 
 $root = dirname(__DIR__);
-require_once $root . '/core/Model.php';
-require_once $root . '/helpers/SchemaGuard.php';
-require_once $root . '/helpers/MerchantMembershipPolicy.php';
-require_once $root . '/models/MerchantDashboardRepository.php';
+require_once $root . '/app/core/Model.php';
+require_once $root . '/app/helpers/SchemaGuard.php';
+require_once $root . '/app/helpers/MerchantMembershipPolicy.php';
+require_once $root . '/app/models/MerchantDashboardRepository.php';
 $pdo = new PDO(
     $dsn,
     trim((string) (getenv('PROMA_TEST_DB_USER') ?: 'root')),

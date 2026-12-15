@@ -59,15 +59,15 @@ $oldPatch = $openZip($previousPatchPath);
 $manualEntries = [
     'CHANGELOG.md',
     'config/version.php',
-    'helpers/BackupService.php',
+    'app/helpers/BackupService.php',
     'manifest.json',
     'package.json',
     'service-worker.js',
 ];
 $patchContents = [];
 foreach ($manualEntries as $entry) {
-    if ($entry === 'helpers/BackupService.php') {
-        $content = file_get_contents($root . '/helpers/BackupService.php');
+    if ($entry === 'app/helpers/BackupService.php') {
+        $content = file_get_contents($root . '/app/helpers/BackupService.php');
     } else {
         $content = $oldPatch->getFromName($entry);
     }

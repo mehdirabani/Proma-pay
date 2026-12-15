@@ -13,7 +13,7 @@ class User
         return strlen($digits) >= 4 ? substr($digits, -4) : '';
     }
 }
-require_once $root . '/core/Auth.php';
+require_once $root . '/app/core/Auth.php';
 
 $assert = static function ($condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
@@ -27,9 +27,9 @@ $persianDigitCustomHash = password_hash('۱۲۳۴۵۶۷۸', PASSWORD_DEFAULT);
 $assert(!Auth::verifyPasswordForUser(['role'=>'customer','mobile'=>'0912345678','customer_password_mode'=>'custom','password_hash'=>$persianDigitCustomHash], '12345678'), 'Custom passwords must be verified exactly without PIN digit normalization.');
 $assert(Auth::verifyPasswordForUser(['role'=>'admin','password_hash'=>password_hash('staff-pass-2026', PASSWORD_DEFAULT)], 'staff-pass-2026'), 'Staff login must continue to verify password hashes.');
 
-$controller = file_get_contents($root . '/controllers/ProfileController.php');
-$userModel = file_get_contents($root . '/models/User.php');
-$view = file_get_contents($root . '/views/profile/index.php');
+$controller = file_get_contents($root . '/app/controllers/ProfileController.php');
+$userModel = file_get_contents($root . '/app/models/User.php');
+$view = file_get_contents($root . '/app/views/profile/index.php');
 $assert(strpos($controller, "public function changePassword()") !== false && strpos($controller, "\$this->requireRole('customer')") !== false, 'Password changes must be restricted to an authenticated customer.');
 $assert(strpos($controller, 'Auth::verifyPasswordForUser($user, $current)') !== false && strpos($controller, '$this->onlyPost();') !== false, 'Password changes must verify the current credential and use the protected POST flow.');
 $assert(strpos($userModel, "password_hash((string) \$password, PASSWORD_DEFAULT), 'custom'") !== false, 'Custom passwords must be hashed and explicitly marked as custom mode.');

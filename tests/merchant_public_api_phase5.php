@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../helpers/functions.php';
-require_once __DIR__ . '/../helpers/MoneyMath.php';
-require_once __DIR__ . '/../helpers/InstallmentFinancialCalculator.php';
-require_once __DIR__ . '/../helpers/MerchantApiCredentialToken.php';
-require_once __DIR__ . '/../helpers/MerchantAccessContext.php';
-require_once __DIR__ . '/../core/HttpException.php';
-require_once __DIR__ . '/../helpers/MerchantApiGateway.php';
+require_once __DIR__ . '/../app/helpers/functions.php';
+require_once __DIR__ . '/../app/helpers/MoneyMath.php';
+require_once __DIR__ . '/../app/helpers/InstallmentFinancialCalculator.php';
+require_once __DIR__ . '/../app/helpers/MerchantApiCredentialToken.php';
+require_once __DIR__ . '/../app/helpers/MerchantAccessContext.php';
+require_once __DIR__ . '/../app/core/HttpException.php';
+require_once __DIR__ . '/../app/helpers/MerchantApiGateway.php';
 
 $assert = static function (bool $condition, string $message): void {
     if (!$condition) {

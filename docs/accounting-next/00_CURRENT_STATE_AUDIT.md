@@ -36,7 +36,7 @@ remote دارای شاخهٔ `codex/release-v1.4.1` با همان commit محل�
 
 ## DDL و مرز درخواست وب
 
-در کد PHP افزونه DDL مستقیم در controller/service معمولی پیدا نشد؛ DDL افزونه در migrationهای SQL متمرکز است. در Core، موارد DDL یافت‌شده مربوط به backup و جدول داخلی migration است (`helpers/BackupService.php` و `helpers/ScriptUpdateService.php`). این موارد باید در مرحلهٔ بعد با مسیرهای lifecycle و منع اجرای DDL در page request تطبیق داده شوند.
+در کد PHP افزونه DDL مستقیم در controller/service معمولی پیدا نشد؛ DDL افزونه در migrationهای SQL متمرکز است. در Core، موارد DDL یافت‌شده مربوط به backup و جدول داخلی migration است (`app/helpers/BackupService.php` و `app/helpers/ScriptUpdateService.php`). این موارد باید در مرحلهٔ بعد با مسیرهای lifecycle و منع اجرای DDL در page request تطبیق داده شوند.
 
 ## یکپارچگی مالی
 

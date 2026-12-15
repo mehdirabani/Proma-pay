@@ -1,15 +1,15 @@
 <?php
 
-require_once __DIR__ . '/helpers/functions.php';
+require_once __DIR__ . '/app/helpers/functions.php';
 
 date_default_timezone_set(app_config('timezone', 'Asia/Tehran'));
 
 spl_autoload_register(function ($class) {
     $paths = [
-        __DIR__ . '/core/' . $class . '.php',
-        __DIR__ . '/models/' . $class . '.php',
-        __DIR__ . '/helpers/' . $class . '.php',
-        __DIR__ . '/controllers/' . $class . '.php',
+        __DIR__ . '/app/core/' . $class . '.php',
+        __DIR__ . '/app/models/' . $class . '.php',
+        __DIR__ . '/app/helpers/' . $class . '.php',
+        __DIR__ . '/app/controllers/' . $class . '.php',
     ];
     foreach ($paths as $path) {
         if (is_file($path)) {

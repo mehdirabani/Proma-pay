@@ -69,7 +69,7 @@ $updateManifest = json_decode((string) $update->getFromName('proma-update.json')
 $assert(($updateManifest['version'] ?? '') === $version, 'Update RC version mismatch.');
 $assert(($updateManifest['minimum_version'] ?? '') === '1.4.1', 'Update minimum version is incorrect.');
 $assert(($updateManifest['channel'] ?? '') === 'rc' && ($updateManifest['stable_gate'] ?? '') === 'BLOCKED', 'Update archive does not identify the blocked RC channel.');
-foreach (['core/RequestTelemetry.php', 'core/CronLock.php', 'controllers/SystemHealthController.php', 'views/system-health/index.php', 'config/version.php'] as $required) {
+foreach (['app/core/RequestTelemetry.php', 'app/core/CronLock.php', 'app/controllers/SystemHealthController.php', 'app/views/system-health/index.php', 'config/version.php'] as $required) {
     $assert($update->locateName($required) !== false, 'Required RC update file is missing: ' . $required);
 }
 foreach (($updateManifest['files'] ?? []) as $file) {

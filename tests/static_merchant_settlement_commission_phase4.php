@@ -45,16 +45,16 @@ $assert(strpos($migration, 'uq_merchant_commission_reference_rule') !== false
     && strpos($migration, 'uq_merchant_reward_reference_rule') !== false, 'Commission and reward references are not idempotent.');
 $assert(strpos($migration, 'calculation_snapshot_json') !== false && strpos($migration, 'refund_window_days') !== false, 'Commission calculation/version lifecycle snapshots are missing.');
 $assert(!preg_match('/CREATE TABLE IF NOT EXISTS contract_guarantees\b/i', $migration), 'Phase 4 modifies the direct-sale guarantee schema.');
-$assert(strpos($read('models/MerchantPolicyRepository.php'), 'MerchantSettlementPolicy::resolve') !== false, 'Settlement policy is not validated before publication.');
-$assert(strpos($read('models/MerchantPolicyRepository.php'), 'MerchantCommissionPolicy::resolve') !== false, 'Commission policy is not validated before publication.');
-$assert(strpos($read('models/MerchantCommissionRepository.php'), 'recordVerifiedReferralReward') !== false, 'Verified referral reward ledger writer is missing.');
-$assert(strpos($read('models/MerchantCommissionRepository.php'), "status = 'paid'") !== false, 'Commission source events do not verify paid source state.');
-$assert(strpos($read('models/MerchantSettlementRepository.php'), 'adjustments_resolved') !== false, 'Pending settlement adjustments do not block eligibility.');
-$assert(strpos($read('models/MerchantSettlementRepository.php'), 'failPayoutAndRelease') !== false, 'Verified payout failure does not release reserved cash.');
-$assert(strpos($read('models/MerchantSettlementRepository.php'), 'lockPlatformExposureGuard') !== false, 'Global platform exposure checks are not serialized.');
-$assert(strpos($read('models/MerchantSettlementRepository.php'), 'shared_platform_hidden') !== false, 'Shared platform liquidity is exposed through tenant reads.');
-$assert(strpos($read('helpers/MerchantSettlementCalculator.php'), 'cash_product_price_toman') !== false, 'Settlement math does not start from cash product price.');
-$assert(strpos($read('helpers/MerchantSettlementCalculator.php'), 'total_customer_payable') === false, 'Installment interest is mixed into seller receivable.');
+$assert(strpos($read('app/models/MerchantPolicyRepository.php'), 'MerchantSettlementPolicy::resolve') !== false, 'Settlement policy is not validated before publication.');
+$assert(strpos($read('app/models/MerchantPolicyRepository.php'), 'MerchantCommissionPolicy::resolve') !== false, 'Commission policy is not validated before publication.');
+$assert(strpos($read('app/models/MerchantCommissionRepository.php'), 'recordVerifiedReferralReward') !== false, 'Verified referral reward ledger writer is missing.');
+$assert(strpos($read('app/models/MerchantCommissionRepository.php'), "status = 'paid'") !== false, 'Commission source events do not verify paid source state.');
+$assert(strpos($read('app/models/MerchantSettlementRepository.php'), 'adjustments_resolved') !== false, 'Pending settlement adjustments do not block eligibility.');
+$assert(strpos($read('app/models/MerchantSettlementRepository.php'), 'failPayoutAndRelease') !== false, 'Verified payout failure does not release reserved cash.');
+$assert(strpos($read('app/models/MerchantSettlementRepository.php'), 'lockPlatformExposureGuard') !== false, 'Global platform exposure checks are not serialized.');
+$assert(strpos($read('app/models/MerchantSettlementRepository.php'), 'shared_platform_hidden') !== false, 'Shared platform liquidity is exposed through tenant reads.');
+$assert(strpos($read('app/helpers/MerchantSettlementCalculator.php'), 'cash_product_price_toman') !== false, 'Settlement math does not start from cash product price.');
+$assert(strpos($read('app/helpers/MerchantSettlementCalculator.php'), 'total_customer_payable') === false, 'Installment interest is mixed into seller receivable.');
 $assert(strpos($read('tools/release-gate.php'), "'tests/merchant_settlement_commission_phase4.php'") !== false, 'Release gate omits Phase 4 unit test.');
 $assert(strpos($read('tools/release-gate.php'), "'tests/static_merchant_settlement_commission_phase4.php'") !== false, 'Release gate omits Phase 4 static test.');
 

@@ -18,7 +18,7 @@ $settlementDefinition = (string) preg_replace('/\) ENGINE=InnoDB.*$/s', '', $set
 $assert(substr_count($settlementDefinition, 'PRIMARY KEY') === 1, 'settlement_quotes must define exactly one primary key.');
 $assert(strpos($settlementDefinition, 'id BIGINT UNSIGNED AUTO_INCREMENT,') !== false, 'settlement_quotes id must not carry an inline duplicate primary key.');
 
-$paymentView = (string) file_get_contents($root . '/views/payments/index.php');
+$paymentView = (string) file_get_contents($root . '/app/views/payments/index.php');
 $assert(strpos($paymentView, 'proma-payment-row-actions') !== false, 'Payment actions require an inner alignment wrapper.');
 $assert(strpos($paymentView, '<td class="actions">') === false, 'Payment table cell must retain native table layout.');
 

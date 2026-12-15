@@ -24,7 +24,7 @@ dist/
     └── archive/v<major>/v<version>/     Historical Update packages and manifests
 ```
 
-New stable Core and Update packages continue to be built into the canonical `core/` and `updates/` folders. Historical packages and their version-specific reports/manifests are grouped under `archive/v<major>/v<version>/`; release tools resolve either active or archived paths.
+New stable Core and Update packages continue to be built into the canonical `app/core/` and `updates/` folders. Historical packages and their version-specific reports/manifests are grouped under `archive/v<major>/v<version>/`; release tools resolve either active or archived paths.
 
 Candidate delivery bundles are written to `releases/v<version>/`; the immutable bundle filename and its adjacent SHA-256 sidecar retain the candidate build identifier. Historical candidates are grouped under `candidates/archive/v<major>/` and previous delivery bundles under `releases/archive/v<version>/`, while new builds use their direct version paths.
 

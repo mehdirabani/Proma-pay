@@ -17,8 +17,8 @@ $assert = static function (bool $condition, string $message): void {
 };
 
 $htaccess = $read('.htaccess');
-$auth = $read('core/Auth.php');
-$dashboard = $read('controllers/DashboardController.php');
+$auth = $read('app/core/Auth.php');
+$dashboard = $read('app/controllers/DashboardController.php');
 $version = require $root . '/config/version.php';
 $settings = require $root . '/config/settings.php';
 $manifest = json_decode($read('manifest.json'), true, 512, JSON_THROW_ON_ERROR);

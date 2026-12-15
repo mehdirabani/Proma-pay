@@ -12,19 +12,19 @@ $assert = static function (bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 };
 
-$collections = $read('views/collections/index.php');
-$fileManager = $read('views/file-manager/index.php');
+$collections = $read('app/views/collections/index.php');
+$fileManager = $read('app/views/file-manager/index.php');
 $assert(strpos($collections, 'name="route" value="collections"') !== false,
     'Collections GET filters must submit their route with the filter values.');
 $assert(strpos($fileManager, 'name="route" value="file-manager"') !== false,
     'File manager GET filters must submit their route with the filter values.');
 $getRouteForms = [
-    'views/collections/performance.php' => 'collections/performance',
-    'views/legal/costs.php' => 'legal/costs',
-    'views/legal/lawyer-payments.php' => 'legal/lawyerPayments',
-    'views/merchant-portal/index.php' => 'merchant-portal',
-    'views/portal/history.php' => 'portal/history',
-    'views/profile-reviews/index.php' => 'profile-reviews',
+    'app/views/collections/performance.php' => 'collections/performance',
+    'app/views/legal/costs.php' => 'legal/costs',
+    'app/views/legal/lawyer-payments.php' => 'legal/lawyerPayments',
+    'app/views/merchant-portal/index.php' => 'merchant-portal',
+    'app/views/portal/history.php' => 'portal/history',
+    'app/views/profile-reviews/index.php' => 'profile-reviews',
 ];
 foreach ($getRouteForms as $path => $route) {
     $view = $read($path);
@@ -47,7 +47,7 @@ foreach ($viewIterator as $file) {
     }
 }
 
-$contracts = $read('views/contracts/index.php');
+$contracts = $read('app/views/contracts/index.php');
 $assert(strpos($contracts, 'proma-contracts-empty-state') !== false
     && substr_count($contracts, 'پاک‌کردن جستجو') >= 2,
     'Card and list views must provide a clear, searchable empty state.');
@@ -56,11 +56,11 @@ $assert(strpos($contracts, 'e($contractSearch)') !== false
     'Empty-state search text must be escaped and clearing must preserve the current view.');
 
 $authViews = [
-    'views/auth/login.php' => ['login-identifier', 'login-password'],
-    'views/auth/register.php' => ['register-full-name', 'register-national-id', 'register-mobile', 'register-email'],
-    'views/auth/forgot_password.php' => ['forgot-identifier'],
-    'views/auth/reset_password.php' => ['reset-code', 'reset-password', 'reset-password-confirmation'],
-    'views/auth/upgrade_password.php' => ['customer-new-password', 'customer-new-password-confirmation'],
+    'app/views/auth/login.php' => ['login-identifier', 'login-password'],
+    'app/views/auth/register.php' => ['register-full-name', 'register-national-id', 'register-mobile', 'register-email'],
+    'app/views/auth/forgot_password.php' => ['forgot-identifier'],
+    'app/views/auth/reset_password.php' => ['reset-code', 'reset-password', 'reset-password-confirmation'],
+    'app/views/auth/upgrade_password.php' => ['customer-new-password', 'customer-new-password-confirmation'],
 ];
 foreach ($authViews as $path => $ids) {
     $view = $read($path);
@@ -74,8 +74,8 @@ foreach ($authViews as $path => $ids) {
     $assert(strpos($view, '<h1 class="proma-auth-title"') !== false,
         $path . ' must start with a semantic page heading.');
 }
-$login = $read('views/auth/login.php');
-$reset = $read('views/auth/reset_password.php');
+$login = $read('app/views/auth/login.php');
+$reset = $read('app/views/auth/reset_password.php');
 $assert(strpos($login, 'disabled') === false,
     'The login page must not present an unexplained disabled security checkbox.');
 $assert(substr_count($login . $reset, 'data-password-toggle') === 2
@@ -147,7 +147,7 @@ foreach ($pluginTargets as $target) {
     $assert((bool) preg_match('/\bfunction\s+' . preg_quote($handler[1], '/') . '\s*\(/', $controllerSource),
         $requestedRoute . ' controller method must exist.');
 }
-$pluginManager = $read('core/PluginManager.php');
+$pluginManager = $read('app/core/PluginManager.php');
 $assert(strpos($pluginManager, 'public function menus()') !== false
     && strpos($pluginManager, 'return $active[$pluginId];') !== false
     && strpos($pluginManager, 'self::requirePermission($options[\'permission\'])') !== false,
@@ -160,12 +160,12 @@ $assert(strpos($robots, "User-agent: *") !== false && strpos($robots, 'Disallow:
 $assert(strpos($htaccess, 'RewriteRule ^sitemap\\.xml$ - [R=404,L,NC]') !== false
     && !is_file($root . '/sitemap.xml'),
     'A private application must return a real 404 and must not publish a fabricated sitemap.');
-foreach (['views/layouts/auth.php', 'views/layouts/public.php', 'views/layouts/app.php'] as $path) {
+foreach (['app/views/layouts/auth.php', 'app/views/layouts/public.php', 'app/views/layouts/app.php'] as $path) {
     $assert(strpos($read($path), 'noindex, nofollow, noarchive') !== false,
         $path . ' must keep application pages out of search results.');
 }
 
-$chatController = $read('controllers/ChatController.php');
+$chatController = $read('app/controllers/ChatController.php');
 $methodBody = static function (string $source, string $method, string $nextMethod): string {
     $start = strpos($source, 'public function ' . $method . '(');
     $end = strpos($source, 'public function ' . $nextMethod . '(', $start === false ? 0 : $start + 1);
@@ -175,7 +175,7 @@ $methodBody = static function (string $source, string $method, string $nextMetho
 $chatIndex = $methodBody($chatController, 'index', 'send');
 $chatFetch = $methodBody($chatController, 'fetch', 'markRead');
 $chatMarkRead = $methodBody($chatController, 'markRead', 'attachment');
-$chatView = $read('views/chat/index.php');
+$chatView = $read('app/views/chat/index.php');
 $assert($chatIndex !== '' && strpos($chatIndex, 'Chat::markRead(') === false
     && strpos($chatIndex, 'Chat::markChannelRead(') === false
     && $chatFetch !== '' && strpos($chatFetch, 'Chat::markRead(') === false
@@ -194,8 +194,8 @@ $assert(strpos($chatJs, "method: 'POST'") !== false
     && strpos($appJs, "chatForm.getAttribute('data-mark-read-url')") !== false,
     'The chat client must submit read state through the dedicated POST endpoint.');
 
-$contractsController = $read('controllers/ContractsController.php');
-$contractModel = $read('models/Contract.php');
+$contractsController = $read('app/controllers/ContractsController.php');
+$contractModel = $read('app/models/Contract.php');
 $contractIndex = $methodBody($contractsController, 'index', 'export');
 $contractExport = $methodBody($contractsController, 'export', 'cancellationSummary');
 $contractReferLegal = $methodBody($contractsController, 'referLegal', 'generateDocument');
@@ -209,10 +209,10 @@ $contractPrintVersion = $methodBody($contractsController, 'printDocumentVersion'
 $contractCanViewLegalCosts = $methodBody($contractsController, 'canViewLegalCosts', 'canEditLegalCosts');
 $contractCanViewFinancialSummary = $methodBody($contractsController, 'canViewFinancialSummary', 'canUpdateLegalLog');
 $contractAccessHelpers = substr($contractsController, strpos($contractsController, 'protected function authorizeContractAccess'));
-$contractIndexView = $read('views/contracts/index.php');
-$contractAmendmentView = $read('views/contracts/_amendment_workspace.php');
-$contractShowView = $read('views/contracts/show.php');
-$bookletView = $read('views/contracts/booklet.php');
+$contractIndexView = $read('app/views/contracts/index.php');
+$contractAmendmentView = $read('app/views/contracts/_amendment_workspace.php');
+$contractShowView = $read('app/views/contracts/show.php');
+$bookletView = $read('app/views/contracts/booklet.php');
 $contactDirectory = $methodBody($contractModel, 'contactDirectoryForContracts', 'search');
 $assert(strpos($contractIndex, "'operator_id' => \$readOnly ? (int) Auth::id() : null") !== false
     && strpos($contractModel, "'c.assigned_operator_id = ?'") !== false,
@@ -275,8 +275,8 @@ $assert(strpos($contractCanViewFinancialSummary, "\$user['role'] ?? '') === 'ope
     && strpos($contractCanViewFinancialSummary, 'return false;') !== false,
     'Operator department-manager status must not grant the full internal financial summary.');
 
-$overdueController = $read('controllers/OverdueController.php');
-$operatorController = $read('controllers/OperatorController.php');
+$overdueController = $read('app/controllers/OverdueController.php');
+$operatorController = $read('app/controllers/OperatorController.php');
 $operatorLegalReferral = $methodBody($operatorController, 'referLegal', 'authorizedContract');
 $overdueLegalReferral = $methodBody($overdueController, 'sendLawyer', 'followup');
 $contractLegalReferral = $methodBody($contractsController, 'referLegal', 'generateDocument');
@@ -288,18 +288,18 @@ $assert(strpos($operatorLegalReferral, 'LegalCase::latestForContract') !== false
     'Legal referral routes must reject open cases and prevent operator-assigned lawyer selection.');
 $assert(strpos($overdueController, "'lawyers' => Auth::role() === 'admin' ? User::all('lawyer') : []") !== false
     && strpos($overdueController, "if (Auth::role() === 'operator') \$criteria->lawyerId = null") !== false
-    && strpos($operatorView = $read('views/operator/index.php'), "if (empty(\$contract['legal_case_count']))") !== false
-    && strpos($overdueView = $read('views/overdue/index.php'), "if (Auth::role() === 'admin'): ?><label>وکیل مسئول") !== false,
+    && strpos($operatorView = $read('app/views/operator/index.php'), "if (empty(\$contract['legal_case_count']))") !== false
+    && strpos($overdueView = $read('app/views/overdue/index.php'), "if (Auth::role() === 'admin'): ?><label>وکیل مسئول") !== false,
     'Operator collection screens and filters must not expose lawyer directory or assign a legal case to a selected lawyer.');
 
-$collectionController = $read('controllers/CollectionsController.php');
+$collectionController = $read('app/controllers/CollectionsController.php');
 $collectionTimelineController = $methodBody($collectionController, 'timeline', 'runAutomation');
-$collectionModel = $read('models/CollectionCommandCenter.php');
+$collectionModel = $read('app/models/CollectionCommandCenter.php');
 $collectionTimelineMethod = $methodBody($collectionModel, 'timeline', 'countOverdue');
-$collectionTimelineView = $read('views/collections/timeline.php');
-$overdueController = $read('controllers/OverdueController.php');
+$collectionTimelineView = $read('app/views/collections/timeline.php');
+$overdueController = $read('app/controllers/OverdueController.php');
 $overdueExport = $methodBody($overdueController, 'export', 'discount');
-$overdueView = $read('views/overdue/index.php');
+$overdueView = $read('app/views/overdue/index.php');
 $assert(strpos($collectionTimelineController, "Auth::role() === 'admin'") !== false
     && strpos($collectionTimelineMethod, 'if ($includeLegalDetails)') !== false
     && strpos($collectionTimelineMethod, 'array_intersect_key($financialSummary') !== false
@@ -310,17 +310,17 @@ $assert(strpos($overdueExport, "\$includeLegalDetails = Auth::role() === 'admin'
     && strpos($overdueView, "if (!\$isOperator): ?><small>هزینه حقوقی") !== false
     && strpos($overdueView, "if (!\$isOperator): ?>") !== false,
     'Operator overdue summaries and exports must omit legal-cost and case-detail breakdowns.');
-$profileController = $read('controllers/ProfileController.php');
+$profileController = $read('app/controllers/ProfileController.php');
 $profileAvatarFile = $methodBody($profileController, 'avatarFile', 'uploadIdentity');
 $assert(strpos($profileAvatarFile, "Auth::role() === 'operator'") !== false
     && strpos($profileAvatarFile, 'assigned_operator_id = ?') !== false
     && strpos($profileAvatarFile, 'ErrorHandler::abort(404)') !== false,
     'Operators may retrieve only their own or an assigned customer avatar by direct file route.');
 
-$calendarController = $read('controllers/CalendarController.php');
+$calendarController = $read('app/controllers/CalendarController.php');
 $calendarStore = $methodBody($calendarController, 'store', 'delete');
 $calendarDelete = $methodBody($calendarController, 'delete', 'requestedJalaliMonth');
-$calendarView = $read('views/calendar/index.php');
+$calendarView = $read('app/views/calendar/index.php');
 $assert(strpos($calendarStore, "Auth::role() === 'admin'") !== false
     && strpos($calendarStore, "(int) Auth::id()") !== false
     && strpos($calendarView, "if (Auth::role() === 'admin'): ?><label class=\"full\">کاربر مرتبط") !== false,
@@ -330,9 +330,9 @@ $assert(strpos($calendarDelete, 'SELECT id, user_id, assigned_user_id, created_b
     && strpos($calendarDelete, 'Event::deleteEvent((int) $id)') !== false,
     'Calendar event deletion must enforce owner/creator scope in the backend.');
 
-$usersController = $read('controllers/UsersController.php');
+$usersController = $read('app/controllers/UsersController.php');
 $userSearch = $methodBody($usersController, 'search', 'medalStore');
-$chatModel = $read('models/Chat.php');
+$chatModel = $read('app/models/Chat.php');
 $chatContacts = $methodBody($chatModel, 'contactsFor', 'channelsFor');
 $chatAllowed = $methodBody($chatModel, 'allowed', 'customerUnits');
 $chatControllerIndex = $methodBody($chatController, 'index', 'send');
@@ -351,12 +351,12 @@ $assert(strpos($chatControllerIndex, "Auth::role() === 'operator'") !== false
     && strpos($chatControllerIndex, 'id, full_name, department, role') !== false,
     'Operator chat profiles must not expose internal contact phone or email.');
 
-$legalController = $read('controllers/LegalController.php');
-$legalModel = $read('models/LegalCase.php');
-$lawyerController = $read('controllers/LawyerController.php');
-$lawyerView = $read('views/lawyer/index.php');
-$legalCostsView = $read('views/legal/costs.php');
-$legalIndexView = $read('views/legal/index.php');
+$legalController = $read('app/controllers/LegalController.php');
+$legalModel = $read('app/models/LegalCase.php');
+$lawyerController = $read('app/controllers/LawyerController.php');
+$lawyerView = $read('app/views/lawyer/index.php');
+$legalCostsView = $read('app/views/legal/costs.php');
+$legalIndexView = $read('app/views/legal/index.php');
 $legalCostsController = $methodBody($legalController, 'costs', 'approveCost');
 $legalCaseModelUpdate = $methodBody($legalModel, 'updateCase', 'deleteCase');
 $legalMutationGuard = $methodBody($legalModel, 'canMutate', 'overdueCountForCase');
@@ -391,8 +391,8 @@ $assert(strpos($legalCostsController, 'COUNT(*) AS total') !== false
     && strpos($legalCostsView, 'render_pagination($pagination, $costsPageUrl)') !== false
     && strpos($legalCostsView, "'company_payment' => \$companyPayment") !== false,
     'Legal cost filtering must preserve route and active filters across paginated results.');
-$legalCostsService = $read('helpers/LegalCaseCostService.php');
-$legalSummaryService = $read('helpers/ContractLegalCostSummaryService.php');
+$legalCostsService = $read('app/helpers/LegalCaseCostService.php');
+$legalSummaryService = $read('app/helpers/ContractLegalCostSummaryService.php');
 $contractShowMethod = $methodBody($contractsController, 'show', 'changeInstallment');
 $contractLogWrite = $methodBody($contractsController, 'storeLegalLog', 'updateLegalLog');
 $contractAccessHelpers = substr($contractsController, strpos($contractsController, 'protected function authorizeContractAccess'));
@@ -412,23 +412,23 @@ $assert(strpos($contractLegalAttachment, 'LegalCase::canAccess($legalCase, Auth:
     && strpos($contractLegalAttachment, 'Content-Disposition: attachment') !== false
     && strpos($contractLegalAttachment, 'Cache-Control: private, no-store') !== false,
     'Lawyer attachment downloads must require exact case assignment and use private attachment headers.');
-$legalCaseLogModel = $read('models/LegalCaseLog.php');
+$legalCaseLogModel = $read('app/models/LegalCaseLog.php');
 $assert(strpos($legalCaseLogModel, 'پرونده بایگانی‌شده فقط قابل مشاهده است.') !== false
     && strpos($legalCaseLogModel, 'لاگ پروندهٔ بایگانی‌شده قابل تغییر نیست.') !== false
     && strpos($contractAccessHelpers, 'LegalCase::canMutate($currentLegalCase, $user)') !== false,
     'Archived legal cases and their linked logs must stay read-only for managers and lawyers.');
-$legalDocuments = $read('helpers/LegalDocumentService.php');
+$legalDocuments = $read('app/helpers/LegalDocumentService.php');
 $assert(strpos($legalDocuments, 'Model::begin();') !== false
     && strpos($legalDocuments, 'self::lockWritableCase') !== false
     && strpos($legalDocuments, "'internal_draft'") !== false
     && strpos($legalDocuments, 'Model::rollBack();') !== false,
     'Legal documents must remain drafts by default and persist confirmation atomically with actor checks.');
-$legalEligibleView = $read('views/legal/eligible.php');
-$contractsView = $read('views/contracts/show.php');
-$operatorView = $read('views/operator/index.php');
+$legalEligibleView = $read('app/views/legal/eligible.php');
+$contractsView = $read('app/views/contracts/show.php');
+$operatorView = $read('app/views/operator/index.php');
 $appJs = $read('assets/js/app.js');
 $feather = $read('html/RTL/assets/js/icons/feather-icon/feather.min.js');
-$lawyerDashboard = $read('views/dashboard/lawyer.php');
+$lawyerDashboard = $read('app/views/dashboard/lawyer.php');
 $assert(strpos($legalEligibleView, 'data-legal-case-initiation') !== false
     && strpos($legalEligibleView, 'data-legal-referral-confirm') !== false
     && strpos($contractsView, 'data-legal-referral-confirm') !== false

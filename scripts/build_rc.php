@@ -125,7 +125,7 @@ $candidates = array_values(array_unique(array_merge(
     ['config/version.php', 'manifest.json', 'package.json', 'service-worker.js']
 )));
 sort($candidates, SORT_STRING);
-$runtimeRoots = ['assets/', 'config/', 'controllers/', 'core/', 'database/', 'helpers/', 'html/RTL/assets/', 'models/', 'views/'];
+$runtimeRoots = ['assets/', 'config/', 'app/controllers/', 'core/', 'database/', 'app/helpers/', 'html/RTL/assets/', 'app/models/', 'app/views/'];
 $runtimeRootFiles = ['.htaccess', 'bootstrap.php', 'index.php', 'install.php', 'installer.php', 'manifest.json', 'package.json', 'service-worker.js'];
 $updateFiles = [];
 foreach ($candidates as $candidate) {

@@ -7,7 +7,7 @@ final class Csrf
     public static function token(): string { return 'repair-secret-test-csrf'; }
 }
 
-require dirname(__DIR__, 2) . '/core/Auth.php';
+require dirname(__DIR__, 2) . '/app/core/Auth.php';
 
 $root = dirname(__DIR__, 2);
 $controller = (string) file_get_contents($root . '/plugins/PromaRepair/src/Controllers/RepairController.php');

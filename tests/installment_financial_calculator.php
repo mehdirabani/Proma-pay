@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/helpers/functions.php';
-require_once $root . '/helpers/MoneyMath.php';
-require_once $root . '/helpers/InstallmentFinancialCalculator.php';
+require_once $root . '/app/helpers/functions.php';
+require_once $root . '/app/helpers/MoneyMath.php';
+require_once $root . '/app/helpers/InstallmentFinancialCalculator.php';
 
 $assert = static function (bool $condition, string $message): void {
     if (!$condition) {

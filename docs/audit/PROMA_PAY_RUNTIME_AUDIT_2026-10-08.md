@@ -58,7 +58,7 @@
 
 ## فایل‌های تغییرکرده در این ممیزی
 
-- `views/customers/index.php` و `assets/css/app.css`: اصلاح خروجی CSP.
+- `app/views/customers/index.php` و `assets/css/app.css`: اصلاح خروجی CSP.
 - `plugins/PromaRepair/src/Support/TechnicianSession.php`: مجوز محدود مسیر مالی شخصی تعمیرکار.
 - `tests/static_csp_customer_progress.php` و `tests/Plugins/TechnicianFinanceRouteGuardTest.php`: پوشش رگرسیون.
 - چند fixture یکپارچهٔ مشتری: استفاده از سیاست رمز چهار رقم پایانی موبایل.

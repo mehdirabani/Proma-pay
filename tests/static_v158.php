@@ -12,13 +12,13 @@ $assert = static function (bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 };
 
-$legalController = $read('controllers/LegalController.php');
-$legalCase = $read('models/LegalCase.php');
-$documentService = $read('helpers/LegalDocumentService.php');
-$settings = $read('models/Settings.php');
-$settingsView = $read('views/settings/index.php');
-$legalView = $read('views/legal/show.php');
-$legalCostSummary = $read('helpers/ContractLegalCostSummaryService.php');
+$legalController = $read('app/controllers/LegalController.php');
+$legalCase = $read('app/models/LegalCase.php');
+$documentService = $read('app/helpers/LegalDocumentService.php');
+$settings = $read('app/models/Settings.php');
+$settingsView = $read('app/views/settings/index.php');
+$legalView = $read('app/views/legal/show.php');
+$legalCostSummary = $read('app/helpers/ContractLegalCostSummaryService.php');
 $qaSeed = $read('tests/qa_seed_roles_v150.php');
 $overdueIntegration = $read('tests/integration_overdue_aggregation_v153.php');
 

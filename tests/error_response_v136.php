@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/helpers/functions.php';
-require_once $root . '/core/HttpException.php';
-require_once $root . '/core/ErrorHandler.php';
+require_once $root . '/app/helpers/functions.php';
+require_once $root . '/app/core/HttpException.php';
+require_once $root . '/app/core/ErrorHandler.php';
 
 $assert = static function ($condition, string $message): void {
     if (!$condition) {
@@ -26,7 +26,7 @@ $encoded = json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
 $assert(strpos($encoded, 'trace') === false, 'JSON error payload exposes a stack trace field.');
 $assert(strpos((string) $encoded, 'SQLSTATE') === false, 'JSON error payload exposes SQL details.');
 
-$view = (string) file_get_contents($root . '/views/errors/system.php');
+$view = (string) file_get_contents($root . '/app/views/errors/system.php');
 $assert(strpos($view, 'onclick=') === false, 'Error page must not depend on inline JavaScript.');
 $assert(strpos($view, 'dir="rtl"') !== false, 'Error page must declare RTL direction.');
 

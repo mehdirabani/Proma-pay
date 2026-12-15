@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/helpers/RetiredCoreFiles.php';
+require_once dirname(__DIR__) . '/app/helpers/RetiredCoreFiles.php';
 
 /**
  * Builds reviewable Core and differential Update ZIPs without claiming that

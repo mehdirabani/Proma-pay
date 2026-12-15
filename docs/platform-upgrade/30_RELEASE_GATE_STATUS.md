@@ -18,7 +18,7 @@ Focused checks executed after the latest updater changes:
 
 | Check | Result |
 | --- | --- |
-| PHP lint: `helpers/ScriptUpdateService.php`, `tests/update_preflight.php`, `tests/update_file_rollback.php` | Pass |
+| PHP lint: `app/helpers/ScriptUpdateService.php`, `tests/update_preflight.php`, `tests/update_file_rollback.php` | Pass |
 | `tests/update_preflight.php` | `UPDATE_PREFLIGHT_OK` |
 | `tests/update_archive_limits.php` (oversized manifest and bounded ZIP reads) | `UPDATE_ARCHIVE_LIMITS_OK` |
 | `tests/update_file_rollback.php` (post-preflight file failure after replacing an existing file and creating a new one) | `UPDATE_FILE_ROLLBACK_OK` |

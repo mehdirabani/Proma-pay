@@ -43,11 +43,11 @@ $assert(strpos($migration, 'legal_approval_reference VARCHAR(190)') !== false, '
 $assert(!preg_match('/^\s*(?:DROP|TRUNCATE|DELETE|UPDATE)\s+/im', $migration), 'Migration destructively changes existing guarantee records.');
 $assert(strpos($migration, 'ALTER TABLE contract_guarantees') === false, 'WooCommerce guarantee migration alters the direct-sales guarantee table.');
 
-$calculator = $read('helpers/MerchantGuaranteeCalculator.php');
+$calculator = $read('app/helpers/MerchantGuaranteeCalculator.php');
 foreach (["'scheduled_installments'", "'nearest_rial_half_up'", "'cheque_due_date' => \$normalized[0]['due_date']", 'PHP_INT_MAX'] as $guard) {
     $assert(strpos($calculator, $guard) !== false, 'Integer guarantee calculation invariant missing: ' . $guard);
 }
-$guaranteeRepository = $read('models/MerchantChequeGuaranteeRepository.php');
+$guaranteeRepository = $read('app/models/MerchantChequeGuaranteeRepository.php');
 foreach ([
     "'guarantee:create'",
     'l.order_status = \'contracted\'',
@@ -59,14 +59,14 @@ foreach ([
 ] as $guard) {
     $assert(strpos($guaranteeRepository, $guard) !== false, 'Guarantee state/tenant guard missing: ' . $guard);
 }
-$linkRepository = $read('models/MerchantContractLinkRepository.php');
+$linkRepository = $read('app/models/MerchantContractLinkRepository.php');
 $assert(strpos($linkRepository, 'context->connectionId()') !== false && strpos($linkRepository, 'context->merchantId()') !== false, 'Woo contract link is not scoped to the authenticated connection.');
-$policyRepository = $read('models/MerchantPolicyRepository.php');
+$policyRepository = $read('app/models/MerchantPolicyRepository.php');
 $assert(strpos($policyRepository, "'policy.manage'") !== false, 'Connection policy publishing lacks a merchant permission check.');
-$centralRepository = $read('models/MerchantCentralGuaranteePolicyRepository.php');
+$centralRepository = $read('app/models/MerchantCentralGuaranteePolicyRepository.php');
 $assert(strpos($centralRepository, "PluginManager::requirePermission('merchant.guarantee_policy.manage')") !== false, 'Central policy publishing lacks a system-admin check.');
 
-$contractModel = $read('models/Contract.php');
+$contractModel = $read('app/models/Contract.php');
 $assert(strpos($contractModel, "SchemaGuard::tableExists('merchant_contract_links')") !== false, 'Contract edits do not guard only WooCommerce-linked schedules.');
 $assert(strpos($contractModel, 'assertScheduleDateChangeAllowed') !== false, 'First due date edits do not check Sayadi status.');
 $assert(strpos($contractModel, 'assertCurrentScheduleMatchesConfirmedGuarantee') !== false, 'Changed Woo schedule totals can bypass guarantee snapshot validation.');

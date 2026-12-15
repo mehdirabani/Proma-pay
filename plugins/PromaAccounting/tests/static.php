@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__, 3);
-require_once $root . '/helpers/functions.php';
-require_once $root . '/core/PluginManifest.php';
+require_once $root . '/app/helpers/functions.php';
+require_once $root . '/app/core/PluginManifest.php';
 require_once dirname(__DIR__) . '/src/Services/Money.php';
 
 $manifest = PluginManifest::read(dirname(__DIR__));

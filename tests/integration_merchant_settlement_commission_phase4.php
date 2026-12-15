@@ -10,13 +10,13 @@ if (!preg_match('/(?:^|;)dbname=proma_qa_v204(?:;|$)/i', $dsn)) {
 
 $root = dirname(__DIR__);
 foreach ([
-    'helpers/functions.php', 'helpers/MoneyMath.php', 'core/Model.php', 'helpers/SchemaGuard.php',
-    'helpers/MerchantApiCredentialToken.php', 'helpers/MerchantAccessContext.php',
-    'helpers/MerchantAuditMetadata.php', 'models/MerchantAuditLog.php',
-    'helpers/MerchantSettlementCalculator.php', 'helpers/MerchantSettlementPolicy.php',
-    'helpers/MerchantCommissionPolicy.php', 'helpers/MerchantSettlementCalendar.php',
-    'models/MerchantLiquidityRepository.php', 'models/MerchantSettlementRepository.php',
-    'models/MerchantCommissionRepository.php',
+    'app/helpers/functions.php', 'app/helpers/MoneyMath.php', 'app/core/Model.php', 'app/helpers/SchemaGuard.php',
+    'app/helpers/MerchantApiCredentialToken.php', 'app/helpers/MerchantAccessContext.php',
+    'app/helpers/MerchantAuditMetadata.php', 'app/models/MerchantAuditLog.php',
+    'app/helpers/MerchantSettlementCalculator.php', 'app/helpers/MerchantSettlementPolicy.php',
+    'app/helpers/MerchantCommissionPolicy.php', 'app/helpers/MerchantSettlementCalendar.php',
+    'app/models/MerchantLiquidityRepository.php', 'app/models/MerchantSettlementRepository.php',
+    'app/models/MerchantCommissionRepository.php',
 ] as $file) {
     require $root . '/' . $file;
 }

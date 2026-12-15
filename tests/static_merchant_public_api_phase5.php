@@ -16,11 +16,11 @@ $assert = static function (bool $condition, string $message): void {
     }
 };
 
-$gateway = $read('helpers/MerchantApiGateway.php');
-$repository = $read('models/MerchantApiGatewayRepository.php');
+$gateway = $read('app/helpers/MerchantApiGateway.php');
+$repository = $read('app/models/MerchantApiGatewayRepository.php');
 $migration = $read('database/migrations/2026_10_23_public_api_gateway_phase5.sql');
 $quoteMigration = $read('database/migrations/2026_10_23_checkout_quote_snapshot_phase7.sql');
-$pluginIntegration = $read('helpers/MerchantApiPluginIntegration.php');
+$pluginIntegration = $read('app/helpers/MerchantApiPluginIntegration.php');
 $installer = $read('database/proma-pay-install.sql');
 $frontController = $read('api/v1/index.php');
 $bootstrap = $read('bootstrap.php');

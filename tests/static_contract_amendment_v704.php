@@ -11,14 +11,14 @@ $read = static function (string $path) use ($root): string {
 $assert = static function (bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 };
-$contract = $read('models/Contract.php');
-$installment = $read('models/Installment.php');
-$contractDocument = $read('models/ContractDocument.php');
-$service = $read('helpers/ContractAmendmentService.php');
-$change = $read('helpers/InstallmentChangeService.php');
-$import = $read('helpers/PreparedExcelImportService.php');
-$controller = $read('controllers/ContractsController.php');
-$view = $read('views/contracts/_amendment_workspace.php');
+$contract = $read('app/models/Contract.php');
+$installment = $read('app/models/Installment.php');
+$contractDocument = $read('app/models/ContractDocument.php');
+$service = $read('app/helpers/ContractAmendmentService.php');
+$change = $read('app/helpers/InstallmentChangeService.php');
+$import = $read('app/helpers/PreparedExcelImportService.php');
+$controller = $read('app/controllers/ContractsController.php');
+$view = $read('app/views/contracts/_amendment_workspace.php');
 $js = $read('assets/js/app.js');
 $migration = $read('database/migrations/2026_10_27_v704_contract_amendment_versioning.sql');
 

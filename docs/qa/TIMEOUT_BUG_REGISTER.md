@@ -9,10 +9,10 @@
 | PHP-WORKER-001 | High | PHP/web server | Worker metrics unavailable | Request telemetry | Capacity audit | BLOCKED |
 | DB-LOCK-001 | High | MariaDB | Incident process/lock state unavailable | Query telemetry | DB audit | BLOCKED |
 | DB-SLOWQUERY-001 | High | Accounting dashboard | Repeated aggregates and unbounded ledger total | Accounting repository and migration | Bounded query test | PASSED |
-| SESSION-LOCK-001 | High | Accounting dashboard | Session remained open during all widgets | `core/Auth.php`, Accounting controller | Session-lock test | PASSED |
+| SESSION-LOCK-001 | High | Accounting dashboard | Session remained open during all widgets | `app/core/Auth.php`, Accounting controller | Session-lock test | PASSED |
 | ACC-DASHBOARD-001 | High | plugin/accounting/dashboard | Heavy unused query and no widget isolation | Accounting controller/repository/view | Static and real HTTP plugin isolation tests | PASSED |
 | EXT-TIMEOUT-001 | High | Zibal/IPPanel/OpenRouter/Zarinpal | Long or missing connection bounds | HTTP clients | External timeout test | PASSED |
-| CRON-OVERLAP-001 | High | outbox/calendar cron | No non-blocking overlap lock | `core/CronLock.php`, cron controller | Cron lock static test | PASSED |
+| CRON-OVERLAP-001 | High | outbox/calendar cron | No non-blocking overlap lock | `app/core/CronLock.php`, cron controller | Cron lock static test | PASSED |
 | RETRY-STORM-001 | High | Chat/notification polling | Fixed timers, hidden tabs and overlap | `assets/js/app.js` | Polling test | PASSED |
 | RATE-LIMIT-001 | Medium | Login | Lock response redirected instead of controlled 429 | Auth controller | Rate-limit test | PASSED |
 | HEALTH-001 | Medium | Operations | No safe consolidated admin diagnostics | System health controller/view | PHP lint, live/ready HTTP and admin role smoke | PASSED |

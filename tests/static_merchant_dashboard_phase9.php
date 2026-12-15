@@ -12,9 +12,9 @@ $assert = static function (bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 };
 
-$controller = $read('controllers/MerchantPortalController.php');
-$repository = $read('models/MerchantDashboardRepository.php');
-$view = $read('views/merchant-portal/index.php');
+$controller = $read('app/controllers/MerchantPortalController.php');
+$repository = $read('app/models/MerchantDashboardRepository.php');
+$view = $read('app/views/merchant-portal/index.php');
 $css = $read('assets/css/merchant-portal.css');
 $assert(strpos($controller, 'Auth::requireLogin()') !== false
     && strpos($controller, 'MerchantDashboardRepository::membershipsForUser') !== false

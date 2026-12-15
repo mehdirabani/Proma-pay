@@ -1,14 +1,14 @@
 <?php
 
 $root = dirname(__DIR__, 2);
-$auth = file_get_contents($root . '/core/Auth.php');
-$user = file_get_contents($root . '/models/User.php');
-$controller = file_get_contents($root . '/controllers/AuthController.php');
-$reset = file_get_contents($root . '/models/PasswordReset.php');
-$profileController = file_get_contents($root . '/controllers/ProfileController.php');
-$profileView = file_get_contents($root . '/views/profile/index.php');
-$registrationView = file_get_contents($root . '/views/auth/register.php');
-$resetView = file_get_contents($root . '/views/auth/reset_password.php');
+$auth = file_get_contents($root . '/app/core/Auth.php');
+$user = file_get_contents($root . '/app/models/User.php');
+$controller = file_get_contents($root . '/app/controllers/AuthController.php');
+$reset = file_get_contents($root . '/app/models/PasswordReset.php');
+$profileController = file_get_contents($root . '/app/controllers/ProfileController.php');
+$profileView = file_get_contents($root . '/app/views/profile/index.php');
+$registrationView = file_get_contents($root . '/app/views/auth/register.php');
+$resetView = file_get_contents($root . '/app/views/auth/reset_password.php');
 $policy = file_get_contents($root . '/docs/security/CUSTOMER_LOGIN_POLICY.md');
 $failures = [];
 

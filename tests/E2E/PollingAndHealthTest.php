@@ -2,9 +2,9 @@
 
 $root = dirname(__DIR__, 2);
 $app = file_get_contents($root . '/assets/js/app.js');
-$router = file_get_contents($root . '/core/Router.php');
+$router = file_get_contents($root . '/app/core/Router.php');
 $bootstrap = file_get_contents($root . '/bootstrap.php');
-$health = file_get_contents($root . '/controllers/HealthController.php');
+$health = file_get_contents($root . '/app/controllers/HealthController.php');
 $failures = [];
 foreach (['AbortController', 'document.hidden', 'visibilitychange', 'maxInterval', 'pagehide'] as $token) {
     if (strpos($app, $token) === false) $failures[] = 'Adaptive polling missing: ' . $token;

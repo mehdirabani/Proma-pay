@@ -9,14 +9,14 @@ $assert = static function (bool $condition, string $message): void {
     }
 };
 
-$layout = (string) file_get_contents($root . '/views/layouts/app.php');
-$templateView = (string) file_get_contents($root . '/views/settings/contracts.php');
+$layout = (string) file_get_contents($root . '/app/views/layouts/app.php');
+$templateView = (string) file_get_contents($root . '/app/views/settings/contracts.php');
 $adapter = (string) file_get_contents($root . '/assets/js/contract-template-editor.js');
 $appJs = (string) file_get_contents($root . '/assets/js/app.js');
-$pluginManager = (string) file_get_contents($root . '/core/PluginManager.php');
-$templateService = (string) file_get_contents($root . '/models/ContractTemplateService.php');
-$templateRenderer = (string) file_get_contents($root . '/models/ContractTemplateRenderer.php');
-$settingsController = (string) file_get_contents($root . '/controllers/SettingsController.php');
+$pluginManager = (string) file_get_contents($root . '/app/core/PluginManager.php');
+$templateService = (string) file_get_contents($root . '/app/models/ContractTemplateService.php');
+$templateRenderer = (string) file_get_contents($root . '/app/models/ContractTemplateRenderer.php');
+$settingsController = (string) file_get_contents($root . '/app/controllers/SettingsController.php');
 
 $routeScope = '$route = trim(urldecode((string) ($_GET[\'route\'] ?? \'dashboard\')), \'/\');';
 $templateRouteScope = '$needsContractTemplateEditor = $route === \'settings/contracts/template\'';

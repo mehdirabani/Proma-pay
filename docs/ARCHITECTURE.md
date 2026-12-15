@@ -18,27 +18,27 @@
 ```
 
 - `index.php` نقطهٔ ورود HTTP است و `bootstrap.php` بارگذاری کد، تنظیمات و مؤلفه‌های مشترک را انجام می‌دهد.
-- `core/Router.php` route را انتخاب می‌کند؛ Controller ورودی را اعتبارسنجی می‌کند و عملیات دامنه را به Model یا سرویس مربوط می‌سپارد.
-- `core/Auth.php`, `core/Csrf.php` و permissionهای کاربر برای نشست، درخواست‌های تغییردهنده و دسترسی به قابلیت‌ها استفاده می‌شوند.
-- `core/Model.php` دسترسی PDO به دیتابیس را فراهم می‌کند. اتصال واقعی نصب در `config/database.php` است؛ نمونهٔ بدون secret در `config/database.sample.php` نگه‌داری می‌شود.
-- صفحات HTML/PHP زیر `views/` و assetهای عمومی زیر `assets/` هستند. `html/RTL/` مجموعهٔ قالب و assetهای جانبی رابط است و نقطهٔ ورود منطق مالی Core محسوب نمی‌شود.
+- `app/core/Router.php` route را انتخاب می‌کند؛ Controller ورودی را اعتبارسنجی می‌کند و عملیات دامنه را به Model یا سرویس مربوط می‌سپارد.
+- `app/core/Auth.php`, `app/core/Csrf.php` و permissionهای کاربر برای نشست، درخواست‌های تغییردهنده و دسترسی به قابلیت‌ها استفاده می‌شوند.
+- `app/core/Model.php` دسترسی PDO به دیتابیس را فراهم می‌کند. اتصال واقعی نصب در `config/database.php` است؛ نمونهٔ بدون secret در `config/database.sample.php` نگه‌داری می‌شود.
+- صفحات HTML/PHP زیر `app/views/` و assetهای عمومی زیر `assets/` هستند. `html/RTL/` مجموعهٔ قالب و assetهای جانبی رابط است و نقطهٔ ورود منطق مالی Core محسوب نمی‌شود.
 
 ## ماژول‌ها و مرزها
 
 | بخش | مسیر | مسئولیت |
 |---|---|---|
-| HTTP و نشست | `index.php`, `bootstrap.php`, `core/` | راه‌اندازی، route، احراز هویت، CSRF، خطا و permission |
-| دامنهٔ اصلی | `controllers/`, `models/`, `helpers/`, `cron/` | مشتری، قرارداد، قسط، دریافت، وصول، حقوقی، فایل و گزارش |
+| HTTP و نشست | `index.php`, `bootstrap.php`, `app/core/` | راه‌اندازی، route، احراز هویت، CSRF، خطا و permission |
+| دامنهٔ اصلی | `app/controllers/`, `app/models/`, `app/helpers/`, `cron/` | مشتری، قرارداد، قسط، دریافت، وصول، حقوقی، فایل و گزارش |
 | پایداری داده | `database/migrations/` | ساخت و تکامل schema هسته |
 | افزونه‌ها | `plugins/<plugin>/` | قابلیت اختیاری با manifest، provider، route، permission و migration مستقل |
-| رابط | `views/`, `assets/`, `html/RTL/` | صفحات PHP، CSS، JavaScript، فونت و asset |
+| رابط | `app/views/`, `assets/`, `html/RTL/` | صفحات PHP، CSS، JavaScript، فونت و asset |
 | آزمون‌ها | `tests/`, `plugins/*/tests/` | آزمون‌های static، واحد، smoke، امنیتی و DB/HTTP |
 
 ## چرخهٔ افزونه
 
-1. `core/PluginManager.php` فهرست `plugins/*/plugin.json` را کشف می‌کند.
-2. `core/PluginManifest.php` شکل manifest و نیازمندی‌ها را می‌خواند؛ `core/PluginStatus.php` وضعیت چرخهٔ نصب را تعریف می‌کند.
-3. افزونهٔ معتبر provider کلاس خود را از `core/PluginServiceProviderInterface.php` متصل می‌کند. provider route، منو، hook، listener، permission و سرویس افزونه را ثبت می‌کند.
+1. `app/core/PluginManager.php` فهرست `plugins/*/plugin.json` را کشف می‌کند.
+2. `app/core/PluginManifest.php` شکل manifest و نیازمندی‌ها را می‌خواند؛ `app/core/PluginStatus.php` وضعیت چرخهٔ نصب را تعریف می‌کند.
+3. افزونهٔ معتبر provider کلاس خود را از `app/core/PluginServiceProviderInterface.php` متصل می‌کند. provider route، منو، hook، listener، permission و سرویس افزونه را ثبت می‌کند.
 4. route و مجوز افزونه از manifest و provider می‌آیند. Controller افزونه عملیات را انجام می‌دهد؛ دادهٔ افزونه در جدول‌های خودش و دادهٔ مرجع Core در جدول‌های اصلی باقی می‌ماند.
 5. فایل‌های migration در `plugin.json` فهرست می‌شوند و Plugin Manager وضعیت اجرای آن‌ها را ثبت می‌کند. ارتقا باید migration افزایشی و سازگار با نصب موجود داشته باشد.
 

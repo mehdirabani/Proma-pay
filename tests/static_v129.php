@@ -36,11 +36,11 @@ foreach ([
 }
 
 foreach (['app.php', 'auth.php', 'public.php'] as $layout) {
-    $source = (string) file_get_contents($root . '/views/layouts/' . $layout);
+    $source = (string) file_get_contents($root . '/app/views/layouts/' . $layout);
     $assert(strpos($source, 'assets/css/components/layout.css') !== false, 'Layout stylesheet is not loaded by ' . $layout);
 }
 
-$appLayout = (string) file_get_contents($root . '/views/layouts/app.php');
+$appLayout = (string) file_get_contents($root . '/app/views/layouts/app.php');
 $mainPosition = strpos($appLayout, '<main class="proma-page-content"');
 $successPosition = strpos($appLayout, "flash('success')");
 $contentPosition = strpos($appLayout, '<?= $content ?>');
@@ -53,7 +53,7 @@ foreach ([
     'lawyer.php' => 'v7-role-dashboard--lawyer',
     'customer.php' => 'proma-role-dashboard',
 ] as $dashboard => $expected) {
-    $source = (string) file_get_contents($root . '/views/dashboard/' . $dashboard);
+    $source = (string) file_get_contents($root . '/app/views/dashboard/' . $dashboard);
     $assert(strpos($source, $expected) !== false, 'Dashboard layout hook is missing from ' . $dashboard);
 }
 

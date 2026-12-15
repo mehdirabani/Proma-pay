@@ -26,7 +26,7 @@
 
 ## معماری زیبال
 
-- Client زیبال در `helpers/ZibalClient.php` قرار دارد و از API نسخه جاری زیبال استفاده می‌کند.
+- Client زیبال در `app/helpers/ZibalClient.php` قرار دارد و از API نسخه جاری زیبال استفاده می‌کند.
 - مبلغ داخلی تومان قبل از ارسال به زیبال در Client به ریال تبدیل می‌شود.
 - تنظیمات زیبال در جدول عمومی `settings` نگه‌داری می‌شوند.
 - شناسه `gateway_track_id` در جدول `payments` یکتا است.
@@ -103,13 +103,13 @@
 
 ## فایل‌های هسته تحت تأثیر
 
-- `core/PaymentGatewayProviderInterface.php` (جدید)
-- `core/PaymentGatewayRegistry.php` (جدید)
-- `helpers/ZibalGatewayProvider.php` (جدید)
-- `controllers/PaymentsController.php`
-- `models/Payment.php`
-- `helpers/PaymentGroupService.php`
-- `views/installments/index.php`
+- `app/core/PaymentGatewayProviderInterface.php` (جدید)
+- `app/core/PaymentGatewayRegistry.php` (جدید)
+- `app/helpers/ZibalGatewayProvider.php` (جدید)
+- `app/controllers/PaymentsController.php`
+- `app/models/Payment.php`
+- `app/helpers/PaymentGroupService.php`
+- `app/views/installments/index.php`
 - مستندات، تست‌های static و release builder
 
 هیچ service، repository، migration یا controller اختصاصی زرین‌پال در پوشه‌های عادی هسته قرار نمی‌گیرد.

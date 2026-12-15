@@ -12,8 +12,8 @@ $assert = static function ($condition, string $message): void {
 $version = require $root . '/config/version.php';
 $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '1.5.2', '>='), 'Core version must retain V1.5.2 panel capabilities.');
 
-$layout = (string) file_get_contents($root . '/views/layouts/app.php');
-$history = (string) file_get_contents($root . '/views/portal/history.php');
+$layout = (string) file_get_contents($root . '/app/views/layouts/app.php');
+$history = (string) file_get_contents($root . '/app/views/portal/history.php');
 $panels = (string) file_get_contents($root . '/assets/css/components/panels.css');
 $forms = (string) file_get_contents($root . '/assets/css/components/forms.css');
 

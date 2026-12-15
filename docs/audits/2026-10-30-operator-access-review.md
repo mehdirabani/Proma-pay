@@ -36,7 +36,7 @@
 | `financial-reconciliation` — GET/POST | مجاز طبق سیاست مالی موجود | اسکن batch، پرونده، شواهد و note/proposal مجاز؛ assign/decide/accept/verify/apply فقط admin؛ مسیر اپراتور در این اصلاحات تنگ‌تر نشد | تست/اسکن در هیچ DB اجرا نشده است |
 | `notifications` و `profile` و `profile/avatarFile/{id}` | دسترسی به رکورد جاری کاربر | اعلان‌ها با user جاری خوانده/بایگانی/حذف می‌شوند؛ پروفایل و درخواست ویرایش به user جاری وصل است؛ avatar اپراتور فقط برای خودش یا مشتری تخصیص‌یافته برگردانده می‌شود؛ انتشار اعلان فقط admin | مرور سورس؛ آزمون endpoint اجرا نشده |
 
-Routeها از dispatch پویا در `core/Router.php` به شکل `{controller}/{action}/{params...}` ساخته می‌شوند؛ نام‌های بالا به متدهای واقعی controller اشاره دارند و از روی منو حدس زده نشده‌اند.
+Routeها از dispatch پویا در `app/core/Router.php` به شکل `{controller}/{action}/{params...}` ساخته می‌شوند؛ نام‌های بالا به متدهای واقعی controller اشاره دارند و از روی منو حدس زده نشده‌اند.
 
 ## کنترل‌های حساسیتی که اعمال شد
 

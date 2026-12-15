@@ -7,7 +7,7 @@ if (!class_exists('ZipArchive')) {
     exit(0);
 }
 
-require dirname(__DIR__) . '/helpers/BackupService.php';
+require dirname(__DIR__) . '/app/helpers/BackupService.php';
 
 $base = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'proma-backup-copy-regression-' . bin2hex(random_bytes(8));
 $archivePath = $base . '.zip';

@@ -48,12 +48,12 @@ Proma Pay یک سامانهٔ PHP اختصاصی با MVC داخلی، PDO، MyS
 
 | حوزه | مسیرهای واقعی | وضعیت / مرز استفاده |
 |---|---|---|
-| Router و Plugin Manager | `core/Router.php`, `core/PluginManager.php`, `core/PluginManifest.php`, `core/PluginServiceProviderInterface.php` | معماری Core و افزونه‌های داخلی موجود است؛ WordPress افزونهٔ مستقل خود را دارد و نباید به‌صورت افزونهٔ Core جا زده شود. |
-| قرارداد و اقساط | `models/Contract.php`, `models/Installment.php`, `helpers/InstallmentFinancialCalculator.php`, `helpers/MoneyMath.php` | قرارداد فروش مستقیم و برنامهٔ اقساط فعلی حفظ می‌شوند. calculator نسخه‌دار سه روش flat، compound و reducing balance را دارد؛ قرارداد Woo باید از snapshot و state machine خودش عبور کند. |
-| ضمانت | `helpers/MerchantGuaranteePolicy.php`, `helpers/MerchantGuaranteeCalculator.php`, `database/migrations/2026_10_23_guarantee_engine_phase3.sql` | چک صیادی کانال Woo نوع ثابت و یک‌برگ دارد؛ مبلغ از جمع برنامهٔ اقساط، ضریب نسخه‌دار اتصال و تاریخ از قسط اول ساخته می‌شود. ثبت و تأیید صیاد واقعی به adapter مجاز یا بررسی مستند نیاز دارد. |
-| API فروشنده | `helpers/MerchantApiGateway.php`, `helpers/MerchantAccessContext.php`, `api/v1/` | احراز اتصال و scopeهای دقیق، idempotency و مسیرهای نسخه‌دار در سورس موجود است. افزونهٔ WP فقط endpointهای allowlist‌شده را فراخوانی می‌کند. |
-| چندفروشنده | `database/migrations/2026_10_23_multi_merchant_core_phase2.sql`, `models/Merchant*.php`, `controllers/MerchantPortalController.php` | فروشنده، سایت، اتصال، عضویت، اعتبارنامه و نسخهٔ سیاست با مرزبندی tenant در مدل وجود دارند. هرگونه migration واقعی باید با DB آزمایشی جداگانه تأیید شود. |
-| تسویه و کمیسیون | `helpers/MerchantSettlementCalculator.php`, `helpers/MerchantSettlementService.php`, `helpers/MerchantCommissionService.php`, `database/migrations/2026_10_23_settlement_commission_phase4.sql` | ثبت تعهد، ذخیرهٔ نقدینگی، دستهٔ پرداخت، کمیسیون و reversalهای تعریف‌شده موجودند؛ اتصال بانکی و تصمیم حقوقی دربارهٔ مالک مطالبات موجود نیست. |
+| Router و Plugin Manager | `app/core/Router.php`, `app/core/PluginManager.php`, `app/core/PluginManifest.php`, `app/core/PluginServiceProviderInterface.php` | معماری Core و افزونه‌های داخلی موجود است؛ WordPress افزونهٔ مستقل خود را دارد و نباید به‌صورت افزونهٔ Core جا زده شود. |
+| قرارداد و اقساط | `app/models/Contract.php`, `app/models/Installment.php`, `app/helpers/InstallmentFinancialCalculator.php`, `app/helpers/MoneyMath.php` | قرارداد فروش مستقیم و برنامهٔ اقساط فعلی حفظ می‌شوند. calculator نسخه‌دار سه روش flat، compound و reducing balance را دارد؛ قرارداد Woo باید از snapshot و state machine خودش عبور کند. |
+| ضمانت | `app/helpers/MerchantGuaranteePolicy.php`, `app/helpers/MerchantGuaranteeCalculator.php`, `database/migrations/2026_10_23_guarantee_engine_phase3.sql` | چک صیادی کانال Woo نوع ثابت و یک‌برگ دارد؛ مبلغ از جمع برنامهٔ اقساط، ضریب نسخه‌دار اتصال و تاریخ از قسط اول ساخته می‌شود. ثبت و تأیید صیاد واقعی به adapter مجاز یا بررسی مستند نیاز دارد. |
+| API فروشنده | `app/helpers/MerchantApiGateway.php`, `app/helpers/MerchantAccessContext.php`, `api/v1/` | احراز اتصال و scopeهای دقیق، idempotency و مسیرهای نسخه‌دار در سورس موجود است. افزونهٔ WP فقط endpointهای allowlist‌شده را فراخوانی می‌کند. |
+| چندفروشنده | `database/migrations/2026_10_23_multi_merchant_core_phase2.sql`, `app/models/Merchant*.php`, `app/controllers/MerchantPortalController.php` | فروشنده، سایت، اتصال، عضویت، اعتبارنامه و نسخهٔ سیاست با مرزبندی tenant در مدل وجود دارند. هرگونه migration واقعی باید با DB آزمایشی جداگانه تأیید شود. |
+| تسویه و کمیسیون | `app/helpers/MerchantSettlementCalculator.php`, `app/helpers/MerchantSettlementService.php`, `app/helpers/MerchantCommissionService.php`, `database/migrations/2026_10_23_settlement_commission_phase4.sql` | ثبت تعهد، ذخیرهٔ نقدینگی، دستهٔ پرداخت، کمیسیون و reversalهای تعریف‌شده موجودند؛ اتصال بانکی و تصمیم حقوقی دربارهٔ مالک مطالبات موجود نیست. |
 | حسابداری داخلی | `plugins/PromaAccounting/`, `plugins/PromaAffiliate/`, `plugins/PromaInventoryPartners/`, `plugins/PromaSignConnect/`, `plugins/PromaZarinpal/`, `plugins/PromaRepair/` | افزونه‌های موجود در حد قراردادهای رویدادی به چرخهٔ فروشنده متصل می‌شوند. Affiliate reward، کمیسیون فروشنده و سود مشتری باید ledgerهای جدا بمانند. |
 | افزونهٔ WordPress | `wordpress-plugins/proma-pay-woocommerce/` | اتصال چندگانه، رمزنگاری credential، cache سیاست، لاگ کم‌داده، quote، Classic Checkout، Blocks، HPOS و adapter پیش‌پرداخت در سورس وجود دارند. نسخهٔ فعلی RC و آزمایشی است. |
 
@@ -61,7 +61,7 @@ Proma Pay یک سامانهٔ PHP اختصاصی با MVC داخلی، PDO، MyS
 
 | فاز | مسیرهای مهم / commit حاضر در تاریخچه |
 |---|---|
-| ۱ — موتور مالی | `helpers/InstallmentFinancialCalculator.php`; `793c67a` |
+| ۱ — موتور مالی | `app/helpers/InstallmentFinancialCalculator.php`; `793c67a` |
 | ۲ — هستهٔ چندفروشنده | `MerchantAccessContext`, `MerchantAccount`, `MerchantConnection`; `ca7b750` |
 | ۳ — ضمانت | `MerchantGuarantee*`; `bdd0cec` |
 | ۴ — تسویه و کمیسیون | `MerchantSettlement*`, `MerchantCommission*`; `bcdbd3b` |
@@ -69,7 +69,7 @@ Proma Pay یک سامانهٔ PHP اختصاصی با MVC داخلی، PDO، MyS
 | ۶ — افزونهٔ WordPress | `wordpress-plugins/proma-pay-woocommerce`; `6e6a40b` |
 | ۷ — Checkout و snapshot | `class-promapaywc-commerce.php`, `2026_10_23_checkout_quote_snapshot_phase7.sql`; `c929aae` |
 | ۸ — اتصال افزونه‌های موجود | `SystemOutbox` و providerهای افزونه؛ `2988b72` |
-| ۹ — پنل و گزارش فروشنده | `controllers/MerchantPortalController.php`, `views/merchant-portal/`; `4045f3c` |
+| ۹ — پنل و گزارش فروشنده | `app/controllers/MerchantPortalController.php`, `app/views/merchant-portal/`; `4045f3c` |
 | ۱۰ — بستهٔ آزمایشی و release gate | `tools/package-woocommerce-plugin.php`, `tests/woocommerce_release_package_phase10.php`; `3043bab`, `30001a0`, `8aeed40` |
 
 وجود commitها به‌معنی اجرای دوباره یا موفقیت فعلی همهٔ آزمون‌های فازها نیست. در این نشست هیچ تست PHP به‌دلیل نبود runtime اجرا نشد.

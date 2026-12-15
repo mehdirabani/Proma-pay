@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/helpers/functions.php';
-require_once $root . '/core/Model.php';
-require_once $root . '/models/ContractTemplateRenderer.php';
-require_once $root . '/models/ContractPrintProfile.php';
-require_once $root . '/models/ContractDocument.php';
-require_once $root . '/models/ContractTemplateService.php';
+require_once $root . '/app/helpers/functions.php';
+require_once $root . '/app/core/Model.php';
+require_once $root . '/app/models/ContractTemplateRenderer.php';
+require_once $root . '/app/models/ContractPrintProfile.php';
+require_once $root . '/app/models/ContractDocument.php';
+require_once $root . '/app/models/ContractTemplateService.php';
 
 $assert = static function ($condition, string $message): void {
     if (!$condition) {
@@ -52,9 +52,9 @@ $assert(strpos($printCss, 'thead { display: table-header-group; }') !== false, '
 $assert(strpos($printCss, '.contract-print-page { width: auto; min-height: auto; margin: 0; padding: 0;') !== false, 'Duplicate print padding was not removed.');
 $assert(strpos($printCss, 'line-height: 2') === false, 'Legacy global line height remains.');
 
-$settingsView = (string) file_get_contents($root . '/views/settings/index.php');
+$settingsView = (string) file_get_contents($root . '/app/views/settings/index.php');
 $assert(strpos($settingsView, 'name="contract_template_body"') === false, 'Legacy giant settings form still submits the template.');
-$contractView = (string) file_get_contents($root . '/views/settings/contracts.php');
+$contractView = (string) file_get_contents($root . '/app/views/settings/contracts.php');
 foreach (['کپی متن قالب فعلی', 'ذخیره پیش‌نویس', 'تنظیمات ظاهر و چاپ', 'نسخه‌های قالب', 'پیش‌نمایش زنده A4'] as $label) {
     $assert(strpos($contractView, $label) !== false, 'Contract settings UI is missing: ' . $label);
 }

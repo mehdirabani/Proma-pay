@@ -12,11 +12,11 @@ $assert = static function (bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 };
 
-$notifications = $read('views/notifications/index.php');
-$legalCosts = $read('views/legal/costs.php');
-$banners = $read('views/settings/customer-banners.php');
-$notificationController = $read('controllers/NotificationsController.php');
-$bannerModel = $read('models/PortalBanner.php');
+$notifications = $read('app/views/notifications/index.php');
+$legalCosts = $read('app/views/legal/costs.php');
+$banners = $read('app/views/settings/customer-banners.php');
+$notificationController = $read('app/controllers/NotificationsController.php');
+$bannerModel = $read('app/models/PortalBanner.php');
 $outboxWorker = $read('cron/outbox.php');
 $pluginJs = $read('plugins/PromaPartnershipLedger/assets/js/inventory-partners-v111.js');
 $qaRouter = $read('tests/qa_server_router_v150.php');

@@ -15,7 +15,7 @@ $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '1.3.8', 
 $assert((bool) preg_match('/^V\d+\.\d+\.\d+(?:-rc\.\d+)?$/', (string) ($version['display'] ?? '')), 'Display version must use semantic Vx.y.z format.');
 
 foreach ([
-    'models/FileRecord.php',
+    'app/models/FileRecord.php',
     'database/migrations/2026_07_18_file_registry_v138.sql',
     'docs/qa/core-redesign/CURRENT_SOURCE_AND_UI_AUDIT.md',
     'docs/debug/CONTRACT_CANCELLATION_ROOT_CAUSE.md',
@@ -34,29 +34,29 @@ foreach (['CREATE TABLE IF NOT EXISTS files', 'CREATE TABLE IF NOT EXISTS file_r
 }
 $assert(!preg_match('/\b(drop\s+table|truncate\s+table|delete\s+from)\b/i', $migration), 'File registry migration contains a destructive statement.');
 
-$uploadHelper = (string) file_get_contents($root . '/helpers/UploadHelper.php');
+$uploadHelper = (string) file_get_contents($root . '/app/helpers/UploadHelper.php');
 $assert(strpos($uploadHelper, 'registerManagedFile') !== false, 'UploadHelper does not register uploaded files.');
 $assert(strpos($uploadHelper, 'FileRecord::archiveByPath') !== false, 'UploadHelper does not preserve managed files during lifecycle archival.');
 
-$fileController = (string) file_get_contents($root . '/controllers/FileManagerController.php');
+$fileController = (string) file_get_contents($root . '/app/controllers/FileManagerController.php');
 foreach (['storeManagedUpload', 'updateMetadata', 'replace(', 'softDelete', 'backfillStorage'] as $needle) {
     $assert(strpos($fileController, $needle) !== false, 'File manager controller is missing ' . $needle . '.');
 }
-$fileView = (string) file_get_contents($root . '/views/file-manager/index.php');
+$fileView = (string) file_get_contents($root . '/app/views/file-manager/index.php');
 $assert(strpos($fileView, 'storage_path') === false, 'File manager view must not expose storage paths.');
 
-$event = (string) file_get_contents($root . '/models/Event.php');
-$calendar = (string) file_get_contents($root . '/controllers/CalendarController.php');
+$event = (string) file_get_contents($root . '/app/models/Event.php');
+$calendar = (string) file_get_contents($root . '/app/controllers/CalendarController.php');
 $assert(strpos($event, "e.event_type != 'installment'") !== false, 'Calendar visibility does not exclude installment events server-side.');
 $assert(strpos($calendar, "Auth::role() === 'customer'") !== false, 'Only customers should receive automatic installment calendar events.');
 
-$overdue = (string) file_get_contents($root . '/views/overdue/index.php');
+$overdue = (string) file_get_contents($root . '/app/views/overdue/index.php');
 $assert(strpos($overdue, 'normalize_iran_phone') !== false && (strpos($overdue, 'data-copy-phone') !== false || strpos($overdue, 'data-contact-directory') !== false), 'Overdue contact action is incomplete.');
 
-$contracts = (string) file_get_contents($root . '/views/contracts/index.php');
+$contracts = (string) file_get_contents($root . '/app/views/contracts/index.php');
 $assert(strpos($contracts, 'لغو قطعی قرارداد') !== false, 'Cancellation modal primary action is not explicit.');
 
-$medals = (string) file_get_contents($root . '/views/medals/index.php');
+$medals = (string) file_get_contents($root . '/app/views/medals/index.php');
 $assert(strpos($medals, 'بازبینی و همگام‌سازی مدال‌ها') !== false && strpos($medals, 'proma-medal-grid') !== false, 'Medal management redesign is incomplete.');
 
 $appJs = (string) file_get_contents($root . '/assets/js/app.js');

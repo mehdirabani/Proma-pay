@@ -14,9 +14,9 @@ The update/install path uses multiple sequential database statements: plugin reg
 
 The risky pattern was present in shared helpers:
 
-- `core/Model::fetch()`
-- `core/Model::fetchAll()`
-- `core/Model::execute()`
+- `app/core/Model::fetch()`
+- `app/core/Model::fetchAll()`
+- `app/core/Model::execute()`
 - direct PDO calls in backup/reset/update helpers
 
 ## Fix now present

@@ -31,7 +31,7 @@ require $app.'/bootstrap.php';
 $db=Model::db()->query('SELECT DATABASE()')->fetchColumn();
 if($db!==($mode==='live'?'proma_pay_restore_20261007':$qaDb)) throw new RuntimeException('Wrong update database');
 $version=require $app.'/config/version.php';if($version['application']!=='4.0.4') throw new RuntimeException('Exact V4.0.4 required');
-require_once $root.'/helpers/RestoreIntegrityService.php';$before=RestoreIntegrityService::capture();
+require_once $root.'/app/helpers/RestoreIntegrityService.php';$before=RestoreIntegrityService::capture();
 RequestMaintenanceLock::exclusive();
 $name='proma-update-2026-10-08-10-00-00-v405.zip';
 if(!is_dir($app.'/storage/updates')) mkdir($app.'/storage/updates',0755,true);

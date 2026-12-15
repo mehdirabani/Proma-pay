@@ -1,6 +1,6 @@
 <?php
 
-require __DIR__ . '/helpers/functions.php';
+require __DIR__ . '/app/helpers/functions.php';
 
 session_name(app_config('session_name'));
 if (session_status() === PHP_SESSION_NONE) {

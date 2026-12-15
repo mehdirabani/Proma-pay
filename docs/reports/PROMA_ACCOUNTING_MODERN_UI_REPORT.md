@@ -98,7 +98,7 @@ label، focus visible، aria برای icon button، dialog قابل بستن ب�
 
 ## 25. Reusable components
 
-`views/components/ui.php` شامل PageHeader، UserCell، Status، MoneyEffect، Balance، EmptyState و FinancialDialog است.
+`app/views/components/ui.php` شامل PageHeader، UserCell، Status، MoneyEffect، Balance، EmptyState و FinancialDialog است.
 
 ## 26. CSS architecture
 

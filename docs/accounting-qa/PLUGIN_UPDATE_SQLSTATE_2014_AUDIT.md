@@ -13,7 +13,7 @@ Date: 2026-07-19
 
 ## PDO configuration
 
-`core/Model.php` configures:
+`app/core/Model.php` configures:
 
 - `PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION`
 - `PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC`

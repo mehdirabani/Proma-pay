@@ -28,8 +28,8 @@ foreach (['assets/css/accounting.css', 'assets/css/accounting-responsive.css', '
 $css = (string) file_get_contents($plugin . '/assets/css/accounting.css');
 $responsive = (string) file_get_contents($plugin . '/assets/css/accounting-responsive.css');
 $js = (string) file_get_contents($plugin . '/assets/js/accounting.js');
-$layout = (string) file_get_contents($root . '/views/layouts/app.php');
-$manager = (string) file_get_contents($root . '/core/PluginManager.php');
+$layout = (string) file_get_contents($root . '/app/views/layouts/app.php');
+$manager = (string) file_get_contents($root . '/app/core/PluginManager.php');
 
 foreach (['#6a1b9a', '#4a148c', '#8e24aa', '--pa-radius-lg: 16px', '--pa-shadow:', '--pa-control-height: 44px', '.proma-accounting-dialog', '.proma-accounting-data-card', '[data-theme="dark"] .proma-accounting'] as $token) {
     $assert(stripos($css, $token) !== false, 'Design-system token or component missing: ' . $token);

@@ -12,18 +12,18 @@ $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '1.5.7', 
 $assert(($version['display'] ?? '') === 'V' . ($version['application'] ?? ''), 'Current version metadata is not synchronized.');
 $assert((bool) preg_match('/^\d+\.\d+\.\d+(?:\.\d+)?$/', (string) ($settings['asset_version'] ?? '')), 'Current asset cache-bust version is invalid.');
 
-$engine = (string) file_get_contents($root . '/helpers/InstallmentFinancialStateService.php');
-$comparison = (string) file_get_contents($root . '/helpers/PenaltyComparisonService.php');
-$presentation = (string) file_get_contents($root . '/helpers/CustomerPenaltyPresentationService.php');
-$allocation = (string) file_get_contents($root . '/helpers/PaymentAllocationService.php');
-$paymentGroups = (string) file_get_contents($root . '/helpers/PaymentGroupService.php');
-$receipt = (string) file_get_contents($root . '/models/PaymentReceipt.php');
-$quotes = (string) file_get_contents($root . '/helpers/SettlementQuoteService.php');
+$engine = (string) file_get_contents($root . '/app/helpers/InstallmentFinancialStateService.php');
+$comparison = (string) file_get_contents($root . '/app/helpers/PenaltyComparisonService.php');
+$presentation = (string) file_get_contents($root . '/app/helpers/CustomerPenaltyPresentationService.php');
+$allocation = (string) file_get_contents($root . '/app/helpers/PaymentAllocationService.php');
+$paymentGroups = (string) file_get_contents($root . '/app/helpers/PaymentGroupService.php');
+$receipt = (string) file_get_contents($root . '/app/models/PaymentReceipt.php');
+$quotes = (string) file_get_contents($root . '/app/helpers/SettlementQuoteService.php');
 $accounting = (string) file_get_contents($root . '/plugins/PromaAccounting/src/AccountingServiceProvider.php');
-$legalCase = (string) file_get_contents($root . '/models/LegalCase.php');
-$installment = (string) file_get_contents($root . '/models/Installment.php');
+$legalCase = (string) file_get_contents($root . '/app/models/LegalCase.php');
+$installment = (string) file_get_contents($root . '/app/models/Installment.php');
 $migration = (string) file_get_contents($root . '/database/migrations/2026_07_29_legal_penalty_projection_v156.sql');
-$settingsView = (string) file_get_contents($root . '/views/settings/index.php');
+$settingsView = (string) file_get_contents($root . '/app/views/settings/index.php');
 $serviceWorker = (string) file_get_contents($root . '/service-worker.js');
 
 $assert(strpos($engine, "installment-financial-state-v4-due-date-legal") !== false, 'Financial engine version was not advanced for the due-date legal policy.');

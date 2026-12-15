@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/helpers/functions.php';
-require_once $root . '/core/PluginManifest.php';
-require_once $root . '/core/PluginHooks.php';
+require_once $root . '/app/helpers/functions.php';
+require_once $root . '/app/core/PluginManifest.php';
+require_once $root . '/app/core/PluginHooks.php';
 require_once $root . '/plugins/PromaAccounting/src/Services/Money.php';
 
 $assert = static function ($condition, string $message): void {

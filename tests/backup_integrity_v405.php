@@ -1,6 +1,6 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__) . '/helpers/RestoreIntegrityService.php';
+require dirname(__DIR__) . '/app/helpers/RestoreIntegrityService.php';
 class IntegrityResult {
     private int $position=0;
     public function __construct(private array $rows) {}
@@ -30,7 +30,7 @@ foreach(['value-change','null-change','duplicate-loss'] as $case) {
     $rejected=false; try{RestoreIntegrityService::assertPreserved($before);}catch(RuntimeException $e){$rejected=true;}
     if(!$rejected) throw new RuntimeException('Data loss accepted: '.$case);
 }
-require dirname(__DIR__).'/helpers/BackupService.php';
+require dirname(__DIR__).'/app/helpers/BackupService.php';
 $split=new ReflectionMethod(BackupService::class,'splitSqlStatements');
 $statements=iterator_to_array($split->invoke(null,"INSERT INTO users (id,note) VALUES (1,'CREATE TABLE fake (id INT);'); CREATE TABLE real (id INT);"));
 $names=[]; foreach($statements as $statement) if(preg_match('/^\s*CREATE\s+TABLE\s+(\w+)/i',$statement,$m)) $names[]=$m[1];

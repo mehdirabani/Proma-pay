@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../helpers/MerchantGuaranteeCalculator.php';
-require_once __DIR__ . '/../helpers/MerchantGuaranteePolicy.php';
+require_once __DIR__ . '/../app/helpers/MerchantGuaranteeCalculator.php';
+require_once __DIR__ . '/../app/helpers/MerchantGuaranteePolicy.php';
 
 function merchantGuaranteeAssert(bool $condition, string $message): void
 {

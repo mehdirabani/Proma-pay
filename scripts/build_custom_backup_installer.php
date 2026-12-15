@@ -163,7 +163,7 @@ PHP;
     $customInstallerName = 'custom-install-' . bin2hex(random_bytes(16)) . '.php';
     $customInstallSource = str_replace($installedGuard, $customInstalledGuard, $installSource);
     $customInstallSource = str_replace($marker, rtrim($fragment) . "\n\n" . $marker, $customInstallSource);
-    $backupService = file_get_contents($root . '/helpers/BackupService.php');
+    $backupService = file_get_contents($root . '/app/helpers/BackupService.php');
     $versionSource = $base->getFromName('config/version.php');
     $manifestSource = $base->getFromName('manifest.json');
     $changelogSource = $base->getFromName('CHANGELOG.md');
@@ -181,7 +181,7 @@ PHP;
 
     $modifiedFiles = [
         $customInstallerName => $customInstallSource,
-        'helpers/BackupService.php' => $backupService,
+        'app/helpers/BackupService.php' => $backupService,
         'config/version.php' => $versionSource,
         'manifest.json' => $manifestSource,
         'CHANGELOG.md' => $changelogSource,

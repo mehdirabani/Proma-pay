@@ -10,7 +10,7 @@ DirectoryIndex index.php
 
     # PHP source, configuration, operational scripts, tests and internal docs
     # are application internals. They are loaded by PHP, never by HTTP.
-    RewriteRule ^(?:config|core|controllers|models|helpers|services|views|database|cron|scripts|tools|tests|docs)(?:/|$) - [F,L,NC]
+    RewriteRule ^(?:app|bild|skills|config|core|controllers|models|helpers|services|views|database|cron|scripts|tools|tests|docs)(?:/|$) - [F,L,NC]
     RewriteRule ^electron(?:/|$) - [F,L,NC]
     RewriteRule ^bootstrap\.php$ - [F,L,NC]
     # Keep plugin implementation files private while leaving public plugin assets accessible.

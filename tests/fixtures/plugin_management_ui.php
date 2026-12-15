@@ -17,7 +17,7 @@ $plugins = [
 ];
 $pluginApiVersion = '1.0';
 ob_start();
-require dirname(__DIR__, 2) . '/views/plugins/index.php';
+require dirname(__DIR__, 2) . '/app/views/plugins/index.php';
 $content = ob_get_clean();
 ?>
 <!doctype html>

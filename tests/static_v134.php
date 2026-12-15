@@ -6,9 +6,9 @@ if (version_compare((string) ($version['application'] ?? '0'), '1.3.4', '<')) {
     throw new RuntimeException('Core version is below 1.3.4.');
 }
 foreach ([
-    'core/PaymentGatewayProviderInterface.php',
-    'core/PaymentGatewayRegistry.php',
-    'helpers/ZibalGatewayProvider.php',
+    'app/core/PaymentGatewayProviderInterface.php',
+    'app/core/PaymentGatewayRegistry.php',
+    'app/helpers/ZibalGatewayProvider.php',
     'plugins/PromaZarinpal/plugin.json',
     'docs/debug/PROMA_ZARINPAL_PLUGIN_AUDIT.md',
 ] as $file) {
@@ -16,9 +16,9 @@ foreach ([
         throw new RuntimeException('Missing V1.3.4 file: ' . $file);
     }
 }
-$controller = file_get_contents($root . '/controllers/PaymentsController.php');
-$view = file_get_contents($root . '/views/installments/index.php');
-$groups = file_get_contents($root . '/helpers/PaymentGroupService.php');
+$controller = file_get_contents($root . '/app/controllers/PaymentsController.php');
+$view = file_get_contents($root . '/app/views/installments/index.php');
+$groups = file_get_contents($root . '/app/helpers/PaymentGroupService.php');
 $pluginSettings = file_get_contents($root . '/plugins/PromaZarinpal/src/Services/ZarinpalSettingsService.php');
 $pluginManifest = file_get_contents($root . '/plugins/PromaZarinpal/plugin.json');
 $build = file_get_contents($root . '/scripts/build_release.php');

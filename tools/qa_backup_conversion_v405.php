@@ -22,7 +22,7 @@ if ($mode === 'init') {
     $z=new ZipArchive(); if ($z->open($root.'/dist/candidates/archive/v4/v4.0.4/core/PromaPay-Full-v4.0.4.zip')!==true) throw new RuntimeException('Missing verified archive');
     $z->extractTo($app); $z->close();
     foreach ($second ? [$targetName] : [$rawName,$targetName] as $name) $server->exec("CREATE DATABASE `$name` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
-    foreach (['helpers/BackupService.php','helpers/RestoreIntegrityService.php','core/PluginManager.php','controllers/BackupController.php','views/backup/data.php','views/settings/index.php','config/version.php','config/settings.php','manifest.json','package.json','service-worker.js'] as $file) {
+    foreach (['app/helpers/BackupService.php','app/helpers/RestoreIntegrityService.php','app/core/PluginManager.php','app/controllers/BackupController.php','app/views/backup/data.php','app/views/settings/index.php','config/version.php','config/settings.php','manifest.json','package.json','service-worker.js'] as $file) {
         if (!is_dir(dirname($app.'/'.$file))) mkdir(dirname($app.'/'.$file),0755,true);
         copy($root.'/'.$file,$app.'/'.$file);
     }

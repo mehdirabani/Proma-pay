@@ -10,7 +10,7 @@ class SchemaGuard
     }
 }
 
-require dirname(__DIR__) . '/helpers/BackupService.php';
+require dirname(__DIR__) . '/app/helpers/BackupService.php';
 
 if (BackupService::log('restore', 'test.zip', 'success', 'synthetic') !== false) {
     fwrite(STDERR, "Expected a failed best-effort log to return false.\n");

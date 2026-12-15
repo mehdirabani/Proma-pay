@@ -12,14 +12,14 @@ $assert = static function (bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 };
 
-$contract = $read('models/Contract.php');
-$portal = $read('controllers/PortalController.php');
-$dashboard = $read('controllers/DashboardController.php');
-$history = $read('views/portal/history.php');
-$guaranteed = $read('views/portal/guaranteed.php');
-$profile = $read('controllers/ProfileController.php');
+$contract = $read('app/models/Contract.php');
+$portal = $read('app/controllers/PortalController.php');
+$dashboard = $read('app/controllers/DashboardController.php');
+$history = $read('app/views/portal/history.php');
+$guaranteed = $read('app/views/portal/guaranteed.php');
+$profile = $read('app/controllers/ProfileController.php');
 $loginPolicy = $read('docs/security/CUSTOMER_LOGIN_POLICY.md');
-$user = $read('models/User.php');
+$user = $read('app/models/User.php');
 
 $guarantorStart = strpos($contract, 'public static function guaranteedForCustomer(');
 $guarantorEnd = $guarantorStart === false ? false : strpos($contract, 'protected static function listWhere(', $guarantorStart);

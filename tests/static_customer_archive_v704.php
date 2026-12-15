@@ -18,15 +18,15 @@ $assert = static function (bool $condition, string $message): void {
 
 $schema = $read('database/proma-pay-install.sql');
 $migration = $read('database/migrations/2026_10_26_v704_secure_customer_archiving.sql');
-$users = $read('models/User.php');
-$contracts = $read('models/Contract.php');
-$preparedImport = $read('helpers/PreparedExcelImportService.php');
-$customersController = $read('controllers/CustomersController.php');
-$router = $read('core/Router.php');
-$auth = $read('core/Auth.php');
-$customersIndex = $read('views/customers/index.php');
-$customersShow = $read('views/customers/show.php');
-$reset = $read('helpers/SystemResetService.php');
+$users = $read('app/models/User.php');
+$contracts = $read('app/models/Contract.php');
+$preparedImport = $read('app/helpers/PreparedExcelImportService.php');
+$customersController = $read('app/controllers/CustomersController.php');
+$router = $read('app/core/Router.php');
+$auth = $read('app/core/Auth.php');
+$customersIndex = $read('app/views/customers/index.php');
+$customersShow = $read('app/views/customers/show.php');
+$reset = $read('app/helpers/SystemResetService.php');
 
 $protectedConstraints = [
     'fk_contract_customer', 'fk_legal_customer', 'fk_payment_receipts_customer',

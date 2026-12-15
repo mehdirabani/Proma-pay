@@ -27,12 +27,12 @@ npm exec --yes --package=tailwindcss@3.4.17 -- tailwindcss -c ./slider/tailwind.
 
 | حوزه | وضعیت بررسی‌شده | مبنای مشاهده |
 | --- | --- | --- |
-| پروندهٔ مشتری | پیاده‌سازی‌شده | `controllers/CustomersController.php`، `models/Customer360Service.php` و نماهای مشتری |
-| قرارداد و مستندات | پیاده‌سازی‌شده | `models/Contract.php` و `views/contracts/` |
-| برنامهٔ اقساط | پیاده‌سازی‌شده | ساخت اقساط در `models/Contract.php` و نماهای قرارداد |
-| پرداخت و سابقه | پیاده‌سازی‌شده | `models/Payment.php` و `controllers/PaymentsController.php` |
-| معوقات و وصول | پیاده‌سازی‌شده | `models/Installment.php`، `controllers/CollectionsController.php` و `controllers/OverdueController.php` |
-| گزارش‌ها و تنظیمات مالی | پیاده‌سازی‌شده | `controllers/DashboardController.php`، `views/dashboard/admin.php` و `views/settings/` |
+| پروندهٔ مشتری | پیاده‌سازی‌شده | `app/controllers/CustomersController.php`، `app/models/Customer360Service.php` و نماهای مشتری |
+| قرارداد و مستندات | پیاده‌سازی‌شده | `app/models/Contract.php` و `app/views/contracts/` |
+| برنامهٔ اقساط | پیاده‌سازی‌شده | ساخت اقساط در `app/models/Contract.php` و نماهای قرارداد |
+| پرداخت و سابقه | پیاده‌سازی‌شده | `app/models/Payment.php` و `app/controllers/PaymentsController.php` |
+| معوقات و وصول | پیاده‌سازی‌شده | `app/models/Installment.php`، `app/controllers/CollectionsController.php` و `app/controllers/OverdueController.php` |
+| گزارش‌ها و تنظیمات مالی | پیاده‌سازی‌شده | `app/controllers/DashboardController.php`، `app/views/dashboard/admin.php` و `app/views/settings/` |
 | WooCommerce | پیاده‌سازی محدود به محیط آزمایشی | `plugins/wordpress-plugins/proma-pay-woocommerce/readme.txt` و کد افزونه؛ فقط توکن‌های `pmp_test_` پذیرفته می‌شوند |
 | برنامهٔ توسعهٔ آینده | نامشخص | سند roadmap عمومی در فایل‌های بررسی‌شده پیدا نشد؛ قابلیت آینده‌ای فرض نشده است |
 

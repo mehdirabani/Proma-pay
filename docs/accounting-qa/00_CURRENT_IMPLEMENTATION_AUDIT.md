@@ -22,7 +22,7 @@ Date: 2026-07-18
 - JavaScript file count: 1
 - CSS file count: 2
 - Primary view count: 10
-- Shared Accounting modal component: `views/components/ui.php`
+- Shared Accounting modal component: `app/views/components/ui.php`
 
 ## Important findings
 

@@ -5,12 +5,12 @@ $_SERVER['REQUEST_METHOD'] = 'CLI'; $_SERVER['REMOTE_ADDR'] = '198.51.100.49'; r
 if (Model::db()->query('SELECT DATABASE()')->fetchColumn() !== 'proma_pay_restore_20261007' || (require $app . '/config/version.php')['application'] !== '4.0.4') throw new RuntimeException('Unexpected live baseline');
 $oldArchive = dirname(__DIR__) . '/dist/candidates/archive/v4/v4.0.4-before-mysqldump-comment-compat-20261008/core/PromaPay-v4.0.4.zip';
 $old = new ZipArchive(); if ($old->open($oldArchive) !== true) throw new RuntimeException('Missing previous verified 404 core');
-$oldBytes = $old->getFromName('helpers/BackupService.php'); $old->close();
-$path = $app . '/helpers/BackupService.php';
+$oldBytes = $old->getFromName('app/helpers/BackupService.php'); $old->close();
+$path = $app . '/app/helpers/BackupService.php';
 if (!hash_equals(hash('sha256', $oldBytes), hash_file('sha256', $path))) throw new RuntimeException('Unexpected live BackupService drift');
 $new = new ZipArchive(); if ($new->open(dirname(__DIR__) . '/dist/candidates/archive/v4/v4.0.4/core/PromaPay-v4.0.4.zip') !== true) throw new RuntimeException('Missing final 404 core');
-$bytes = $new->getFromName('helpers/BackupService.php'); $new->close();
-if (!hash_equals(hash_file('sha256', dirname(__DIR__) . '/helpers/BackupService.php'), hash('sha256', $bytes))) throw new RuntimeException('Final source/archive mismatch');
+$bytes = $new->getFromName('app/helpers/BackupService.php'); $new->close();
+if (!hash_equals(hash_file('sha256', dirname(__DIR__) . '/app/helpers/BackupService.php'), hash('sha256', $bytes))) throw new RuntimeException('Final source/archive mismatch');
 RequestMaintenanceLock::exclusive();
 try {
     $backup = BackupService::create('before-v404-sql-compat');

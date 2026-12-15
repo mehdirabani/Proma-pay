@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../helpers/functions.php';
-require_once __DIR__ . '/../helpers/MerchantSettlementCalculator.php';
-require_once __DIR__ . '/../helpers/MerchantSettlementPolicy.php';
-require_once __DIR__ . '/../helpers/MerchantCommissionPolicy.php';
-require_once __DIR__ . '/../helpers/MerchantSettlementCalendar.php';
+require_once __DIR__ . '/../app/helpers/functions.php';
+require_once __DIR__ . '/../app/helpers/MerchantSettlementCalculator.php';
+require_once __DIR__ . '/../app/helpers/MerchantSettlementPolicy.php';
+require_once __DIR__ . '/../app/helpers/MerchantCommissionPolicy.php';
+require_once __DIR__ . '/../app/helpers/MerchantSettlementCalendar.php';
 
 function merchantPhase4Assert(bool $condition, string $message): void
 {

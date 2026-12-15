@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/helpers/ScriptUpdateService.php';
+require dirname(__DIR__) . '/app/helpers/ScriptUpdateService.php';
 
 class BackupService
 {
@@ -31,7 +31,7 @@ $targetPath = $root . '/' . $relativePath;
 $packagePaths = [];
 $installedContent = 'customer customization';
 $expectedContent = 'baseline retired source';
-$coreSource = 'helpers/RetiredCoreFiles.php';
+$coreSource = 'app/helpers/RetiredCoreFiles.php';
 $coreHash = strtolower(hash_file('sha256', $root . '/' . $coreSource));
 
 $createPackage = static function (string $suffix, string $expectedRetiredHash) use ($root, $coreSource, $coreHash, &$packagePaths): string {

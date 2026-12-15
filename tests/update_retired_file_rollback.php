@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/helpers/ScriptUpdateService.php';
+require dirname(__DIR__) . '/app/helpers/ScriptUpdateService.php';
 
 class BackupService
 {

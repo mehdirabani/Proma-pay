@@ -1,7 +1,7 @@
 <?php
 
-require_once dirname(__DIR__, 3) . '/core/PluginManifest.php';
-require_once dirname(__DIR__, 3) . '/core/Controller.php';
+require_once dirname(__DIR__, 3) . '/app/core/PluginManifest.php';
+require_once dirname(__DIR__, 3) . '/app/core/Controller.php';
 require_once __DIR__ . '/../src/Controllers/PartnershipLedgerController.php';
 
 $root = dirname(__DIR__);

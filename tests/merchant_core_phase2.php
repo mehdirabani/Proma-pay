@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/../helpers/MerchantSiteOrigin.php';
-require_once __DIR__ . '/../helpers/MerchantPolicyDocument.php';
-require_once __DIR__ . '/../helpers/MerchantApiCredentialToken.php';
-require_once __DIR__ . '/../helpers/MerchantAccessContext.php';
-require_once __DIR__ . '/../helpers/MerchantMembershipPolicy.php';
-require_once __DIR__ . '/../helpers/MerchantAuditMetadata.php';
-require_once __DIR__ . '/../models/MerchantAuditLog.php';
+require_once __DIR__ . '/../app/helpers/MerchantSiteOrigin.php';
+require_once __DIR__ . '/../app/helpers/MerchantPolicyDocument.php';
+require_once __DIR__ . '/../app/helpers/MerchantApiCredentialToken.php';
+require_once __DIR__ . '/../app/helpers/MerchantAccessContext.php';
+require_once __DIR__ . '/../app/helpers/MerchantMembershipPolicy.php';
+require_once __DIR__ . '/../app/helpers/MerchantAuditMetadata.php';
+require_once __DIR__ . '/../app/models/MerchantAuditLog.php';
 
 function merchantPhase2Assert(bool $condition, string $message): void
 {

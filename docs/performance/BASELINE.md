@@ -7,7 +7,7 @@ Status: **focused financial integration verified; full numeric performance basel
 
 ## Available measurement points
 
-`core/RequestTelemetry.php` records request duration, HTTP status, query count, cumulative query duration, query errors, slowest normalized query fingerprint, external calls, plugin IDs, recent spans, and peak memory. Normal successful requests are sampled (default 5%); slow requests and errors are retained. Request logs are bounded by `PROMA_REQUEST_LOG_MAX_BYTES` and written to `storage/logs/request-YYYY-MM-DD.jsonl`.
+`app/core/RequestTelemetry.php` records request duration, HTTP status, query count, cumulative query duration, query errors, slowest normalized query fingerprint, external calls, plugin IDs, recent spans, and peak memory. Normal successful requests are sampled (default 5%); slow requests and errors are retained. Request logs are bounded by `PROMA_REQUEST_LOG_MAX_BYTES` and written to `storage/logs/request-YYYY-MM-DD.jsonl`.
 
 PHP 8.2.12 is available through `C:\xampp\php\php.exe`; MariaDB 10.4.32 was run against a new, isolated QA datadir and database (`proma_qa_v204`, port 33387). Focused payment-allocation, legal-penalty, legal-cost, installment-edit, and concurrency integration tests passed. No seeded 1k/5k/25k workload or browser timing run has been performed, so p50/p95/p99, query-growth and Core Web Vitals remain **unmeasured**; numeric claims here would be fabricated. No test used production/customer data.
 

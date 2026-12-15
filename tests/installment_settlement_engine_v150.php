@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/helpers/functions.php';
-require_once $root . '/helpers/MoneyMath.php';
+require_once $root . '/app/helpers/functions.php';
+require_once $root . '/app/helpers/MoneyMath.php';
 
 // This unit test intentionally avoids a database; integration coverage uses
 // the same public services against MariaDB in the release gate.
@@ -14,9 +14,9 @@ class Model
     public static function fetchAll($sql, $params = []) { return self::$payments; }
 }
 
-require_once $root . '/helpers/InstallmentFinancialStateService.php';
-require_once $root . '/helpers/PaymentAllocationService.php';
-require_once $root . '/helpers/InstallmentSettlementService.php';
+require_once $root . '/app/helpers/InstallmentFinancialStateService.php';
+require_once $root . '/app/helpers/PaymentAllocationService.php';
+require_once $root . '/app/helpers/InstallmentSettlementService.php';
 
 $assert = static function ($condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);

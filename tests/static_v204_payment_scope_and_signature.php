@@ -12,16 +12,16 @@ $assert = static function (bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 };
 
-$document = $read('models/ContractDocument.php');
-$quote = $read('helpers/SettlementQuoteService.php');
-$group = $read('helpers/PaymentGroupService.php');
-$gateway = $read('helpers/ZibalGatewayProvider.php');
-$payments = $read('controllers/PaymentsController.php');
-$view = $read('views/installments/index.php');
-$contractView = $read('views/contracts/show.php');
-$customerController = $read('controllers/CustomersController.php');
-$fileManagerController = $read('controllers/FileManagerController.php');
-$fileRecord = $read('models/FileRecord.php');
+$document = $read('app/models/ContractDocument.php');
+$quote = $read('app/helpers/SettlementQuoteService.php');
+$group = $read('app/helpers/PaymentGroupService.php');
+$gateway = $read('app/helpers/ZibalGatewayProvider.php');
+$payments = $read('app/controllers/PaymentsController.php');
+$view = $read('app/views/installments/index.php');
+$contractView = $read('app/views/contracts/show.php');
+$customerController = $read('app/controllers/CustomersController.php');
+$fileManagerController = $read('app/controllers/FileManagerController.php');
+$fileRecord = $read('app/models/FileRecord.php');
 $styles = $read('assets/css/components/v2-system.css');
 $install = $read('database/proma-pay-install.sql');
 $migration = $read('database/migrations/2026_10_01_group_payment_allocation_scope.sql');

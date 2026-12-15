@@ -2,7 +2,7 @@
 
 // Regression: standard core route slugs resolve, while path-like controller
 // segments never reach the dynamic require path (including Windows separators).
-require dirname(__DIR__) . '/core/Router.php';
+require dirname(__DIR__) . '/app/core/Router.php';
 
 $resolver = new ReflectionMethod(Router::class, 'controllerTarget');
 

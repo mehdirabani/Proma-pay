@@ -2,7 +2,7 @@
 
 $root = dirname(__DIR__);
 
-$layout = file_get_contents($root . '/views/layouts/app.php');
+$layout = file_get_contents($root . '/app/views/layouts/app.php');
 $cssPath = $root . '/assets/css/components/role-redesign.css';
 $version = require $root . '/config/version.php';
 

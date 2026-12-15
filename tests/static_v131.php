@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/helpers/functions.php';
-require_once $root . '/core/Model.php';
-require_once $root . '/models/ContractTemplateRenderer.php';
-require_once $root . '/models/ContractPrintProfile.php';
-require_once $root . '/models/ContractDocument.php';
-require_once $root . '/models/ContractTemplateService.php';
+require_once $root . '/app/helpers/functions.php';
+require_once $root . '/app/core/Model.php';
+require_once $root . '/app/models/ContractTemplateRenderer.php';
+require_once $root . '/app/models/ContractPrintProfile.php';
+require_once $root . '/app/models/ContractDocument.php';
+require_once $root . '/app/models/ContractTemplateService.php';
 
 $assert = static function ($condition, string $message): void {
     if (!$condition) {
@@ -57,11 +57,11 @@ foreach (['font-size: var(--contract-body-font-size)', 'line-height: var(--contr
 }
 $assert(strpos($css, 'transform: scale(') === false && strpos($css, 'zoom:') === false, 'Actual print CSS must not scale the page.');
 
-$service = (string) file_get_contents($root . '/models/ContractTemplateService.php');
+$service = (string) file_get_contents($root . '/app/models/ContractTemplateService.php');
 foreach (['archiveVersion', 'deleteVersion', 'referenceCounts', 'template_version_deleted', 'template_version_archived'] as $needle) {
     $assert(strpos($service, $needle) !== false, 'Version retention service is missing: ' . $needle);
 }
-$layout = (string) file_get_contents($root . '/views/layouts/app.php');
+$layout = (string) file_get_contents($root . '/app/views/layouts/app.php');
 $assert(strpos($layout, '$pluginMenuGroups') !== false && strpos($layout, "'children' => []") !== false, 'Plugin sidebar grouping is missing.');
 $migration = (string) file_get_contents($root . '/database/migrations/2026_07_13_contract_print_compact_version_retention.sql');
 $assert(strpos($migration, 'archived_at') !== false && strpos($migration, 'ip_address') !== false, 'Retention migration is incomplete.');

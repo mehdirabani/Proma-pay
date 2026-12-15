@@ -37,11 +37,11 @@ All amounts are integer Toman. Date filters use Gregorian database dates; the UI
 
 ## Architecture and implementation
 
-- `models/PortfolioRiskAnalyticsService.php` performs a read-only MySQL transaction, keyset-scans installments in batches of 250, reuses canonical financial-state calculations, builds trend/aging/forecast aggregates, and pages source rows.
-- `controllers/RiskController.php` exposes admin-only report, drill-down, and Excel endpoints. Invalid metric names are rejected.
-- `controllers/DashboardController.php` now uses canonical collection, cohort, balance, overdue, and forecast KPIs.
-- `views/risk/portfolio.php` and `views/risk/portfolio-detail.php` provide the RTL report, filter forms, accessible data tables, clickable charts, page totals, and coverage notes. `assets/css/pages/portfolio-analytics.css` styles the page.
-- `helpers/CreditRiskEngine.php` exposes the existing rules fingerprint and shared six-hour freshness constant; report reads do not recalculate customer profiles.
+- `app/models/PortfolioRiskAnalyticsService.php` performs a read-only MySQL transaction, keyset-scans installments in batches of 250, reuses canonical financial-state calculations, builds trend/aging/forecast aggregates, and pages source rows.
+- `app/controllers/RiskController.php` exposes admin-only report, drill-down, and Excel endpoints. Invalid metric names are rejected.
+- `app/controllers/DashboardController.php` now uses canonical collection, cohort, balance, overdue, and forecast KPIs.
+- `app/views/risk/portfolio.php` and `app/views/risk/portfolio-detail.php` provide the RTL report, filter forms, accessible data tables, clickable charts, page totals, and coverage notes. `assets/css/pages/portfolio-analytics.css` styles the page.
+- `app/helpers/CreditRiskEngine.php` exposes the existing rules fingerprint and shared six-hour freshness constant; report reads do not recalculate customer profiles.
 - Excel output uses `SpreadsheetHelper::downloadPaginatedXlsx()` and exports source IDs, metric version/name, filters, period/as-of/extraction timestamps, status, source scope, contribution, principal, penalty, and coverage.
 - No new accounting engine, financial correction path, forecast probability model, or migration was introduced.
 

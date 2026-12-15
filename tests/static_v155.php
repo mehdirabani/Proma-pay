@@ -16,18 +16,18 @@ $assert(version_compare($applicationVersion, '1.5.5', '>='), 'Core version must 
 $assert(version_compare((string) ($version['application'] ?? '0'), '1.5.5', '>='), 'Display release must retain V1.5.5 capabilities.');
 $assert(version_compare((string) ($settings['asset_version'] ?? '0'), '1.5.5', '>='), 'Asset version must retain V1.5.5 capabilities.');
 
-$contractModel = (string) file_get_contents($root . '/models/Contract.php');
-$installmentsController = (string) file_get_contents($root . '/controllers/InstallmentsController.php');
-$overdueController = (string) file_get_contents($root . '/controllers/OverdueController.php');
-$installmentsView = (string) file_get_contents($root . '/views/installments/index.php');
-$overdueView = (string) file_get_contents($root . '/views/overdue/index.php');
-$layout = (string) file_get_contents($root . '/views/layouts/app.php');
-$booklet = (string) file_get_contents($root . '/views/contracts/booklet.php');
+$contractModel = (string) file_get_contents($root . '/app/models/Contract.php');
+$installmentsController = (string) file_get_contents($root . '/app/controllers/InstallmentsController.php');
+$overdueController = (string) file_get_contents($root . '/app/controllers/OverdueController.php');
+$installmentsView = (string) file_get_contents($root . '/app/views/installments/index.php');
+$overdueView = (string) file_get_contents($root . '/app/views/overdue/index.php');
+$layout = (string) file_get_contents($root . '/app/views/layouts/app.php');
+$booklet = (string) file_get_contents($root . '/app/views/contracts/booklet.php');
 $bookletCss = (string) file_get_contents($root . '/assets/css/components/booklet-print.css');
 $bookletJs = (string) file_get_contents($root . '/assets/js/booklet-print.js');
 $panels = (string) file_get_contents($root . '/assets/css/components/panels.css');
 $appJs = (string) file_get_contents($root . '/assets/js/app.js');
-$medals = (string) file_get_contents($root . '/views/medals/index.php');
+$medals = (string) file_get_contents($root . '/app/views/medals/index.php');
 $serviceWorker = (string) file_get_contents($root . '/service-worker.js');
 
 $assert(strpos($contractModel, 'contactDirectoryForContracts') !== false, 'Contact directory must be built in the Contract model.');

@@ -38,7 +38,7 @@ Target plugin version after QA: `1.2.0`
 ## Asset and architecture findings
 
 - `accounting.css` is correctly rooted at `.proma-accounting`, and no unscoped `input`, `table`, `button` or `.card` rules were found.
-- The active plugin CSS is hard-coded in `views/layouts/app.php` and loads globally on every authenticated page.
+- The active plugin CSS is hard-coded in `app/views/layouts/app.php` and loads globally on every authenticated page.
 - `assets/js/accounting.js` is not loaded by the real application layout. Switch synchronization, ledger preview, dirty-form warning and confirmation interception therefore do not reliably run outside the fixture.
 - The manifest declares plugin assets, but the core layout does not currently resolve those assets by active plugin route.
 - Responsive rules are mixed into the main stylesheet instead of the requested `accounting-responsive.css` layer.

@@ -13,15 +13,15 @@ $assert = static function (bool $condition, string $message): void {
 };
 
 $version = require $root . '/config/version.php';
-$calls = $read('models/OperatorCall.php');
-$overdueController = $read('controllers/OverdueController.php');
-$overdueView = $read('views/overdue/index.php');
+$calls = $read('app/models/OperatorCall.php');
+$overdueController = $read('app/controllers/OverdueController.php');
+$overdueView = $read('app/views/overdue/index.php');
 $overdueStyles = $read('assets/css/components/role-redesign.css');
-$contractsController = $read('controllers/ContractsController.php');
-$contractsView = $read('views/contracts/show.php');
-$paymentsModel = $read('models/Payment.php');
-$settlementQuotes = $read('helpers/SettlementQuoteService.php');
-$paymentGroups = $read('helpers/PaymentGroupService.php');
+$contractsController = $read('app/controllers/ContractsController.php');
+$contractsView = $read('app/views/contracts/show.php');
+$paymentsModel = $read('app/models/Payment.php');
+$settlementQuotes = $read('app/helpers/SettlementQuoteService.php');
+$paymentGroups = $read('app/helpers/PaymentGroupService.php');
 $deliveryBuilder = $read('scripts/build_candidate_delivery_bundle.php');
 
 $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '5.0.2', '>=') && strpos((string) ($version['display'] ?? ''), 'V') === 0, 'Core version no longer retains V5.0.2 features.');

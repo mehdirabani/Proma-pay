@@ -1,5 +1,5 @@
 <?php
-require dirname(__DIR__) . '/helpers/BackupService.php';
+require dirname(__DIR__) . '/app/helpers/BackupService.php';
 $validate = new ReflectionMethod(BackupService::class, 'validateDatabaseDump');
 $base = 'CREATE TABLE users (id INT); CREATE TABLE contracts (id INT); CREATE TABLE installments (id INT);';
 $validate->invoke(null, $base);

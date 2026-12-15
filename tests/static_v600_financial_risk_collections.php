@@ -13,20 +13,20 @@ $assert = static function (bool $ok, string $message): void {
 };
 
 $version = require $root . '/config/version.php';
-$engine = $read('helpers/FinancialDebtEngine.php');
-$compat = $read('helpers/ContractFinancialSummaryService.php');
-$ledger = $read('helpers/FinancialLedgerService.php');
-$payment = $read('models/Payment.php');
-$group = $read('helpers/PaymentGroupService.php');
-$risk = $read('helpers/CreditRiskEngine.php');
-$collection = $read('models/CollectionCommandCenter.php');
-$cron = $read('controllers/CronController.php');
-$announcement = $read('models/SystemAnnouncement.php');
-$notifications = $read('models/Notification.php');
+$engine = $read('app/helpers/FinancialDebtEngine.php');
+$compat = $read('app/helpers/ContractFinancialSummaryService.php');
+$ledger = $read('app/helpers/FinancialLedgerService.php');
+$payment = $read('app/models/Payment.php');
+$group = $read('app/helpers/PaymentGroupService.php');
+$risk = $read('app/helpers/CreditRiskEngine.php');
+$collection = $read('app/models/CollectionCommandCenter.php');
+$cron = $read('app/controllers/CronController.php');
+$announcement = $read('app/models/SystemAnnouncement.php');
+$notifications = $read('app/models/Notification.php');
 $migration = $read('database/migrations/2026_10_12_v600_financial_engine_risk_collections_announcements.sql');
 $install = $read('database/proma-pay-install.sql');
-$settings = $read('views/settings/index.php');
-$sellerSignature = $read('models/ContractDocument.php');
+$settings = $read('app/views/settings/index.php');
+$sellerSignature = $read('app/models/ContractDocument.php');
 
 $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '6.0.2', '>=') && version_compare((string) ($version['database'] ?? '0.0.0'), '2026.10.12', '>='), 'V6 financial/risk feature or minimum database schema version is missing.');
 $assert(strpos($engine, 'class FinancialDebtEngine') !== false && strpos($compat, 'FinancialDebtEngine::summarize') !== false, 'Legacy financial summary callers do not delegate to the V6 debt engine.');

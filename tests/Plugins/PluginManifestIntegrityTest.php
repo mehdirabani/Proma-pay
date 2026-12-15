@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__, 2);
-require_once $root . '/core/PluginManager.php';
+require_once $root . '/app/core/PluginManager.php';
 $core = require $root . '/config/version.php';
 $pluginApi = (string) ($core['plugin_api'] ?? '0.0');
 $pluginsRoot = $root . '/plugins';

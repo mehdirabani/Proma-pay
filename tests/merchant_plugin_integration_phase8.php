@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-require_once dirname(__DIR__) . '/helpers/MerchantApiCredentialToken.php';
-require_once dirname(__DIR__) . '/helpers/MerchantAccessContext.php';
-require_once dirname(__DIR__) . '/helpers/MerchantApiPluginIntegration.php';
+require_once dirname(__DIR__) . '/app/helpers/MerchantApiCredentialToken.php';
+require_once dirname(__DIR__) . '/app/helpers/MerchantAccessContext.php';
+require_once dirname(__DIR__) . '/app/helpers/MerchantApiPluginIntegration.php';
 
 $assert = static function (bool $condition, string $message): void {
     if (!$condition) {

@@ -15,7 +15,7 @@ $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '1.3.7', 
 $assert(preg_match('/^V\d+\.\d+\.\d+(?:-rc\.\d+)?$/', (string) ($version['display'] ?? '')) === 1, 'Display version must remain semantic.');
 
 $requiredFiles = [
-    'controllers/HealthController.php',
+    'app/controllers/HealthController.php',
     'assets/css/design-system/tokens.css',
     'database/migrations/2026_07_18_contract_lifecycle_schema_repair_v137.sql',
     'static-errors/400.html',
@@ -43,7 +43,7 @@ foreach (['previous_status VARCHAR(30) NULL', 'cancellation_metadata_json LONGTE
 }
 $assert(strpos($installSchema, "installer_column_exists(\$pdo, 'contracts', \$column)") !== false, 'Installer compatibility repair is missing for contracts lifecycle columns.');
 
-$router = (string) file_get_contents($root . '/core/Router.php');
+$router = (string) file_get_contents($root . '/app/core/Router.php');
 $healthPosition = strpos($router, "health/live");
 $pluginPosition = strpos($router, 'PluginManager::boot()');
 $assert($healthPosition !== false && $pluginPosition !== false && $healthPosition < $pluginPosition, 'Health routes must bypass plugin boot.');
@@ -51,7 +51,7 @@ $assert($healthPosition !== false && $pluginPosition !== false && $healthPositio
 $bootstrap = (string) file_get_contents($root . '/bootstrap.php');
 $assert(strpos($bootstrap, "['health/live', 'health/ready']") !== false, 'Health routes must bypass session startup.');
 
-$health = (string) file_get_contents($root . '/controllers/HealthController.php');
+$health = (string) file_get_contents($root . '/app/controllers/HealthController.php');
 $assert(strpos($health, 'databaseReady') !== false && strpos($health, 'storageReady') !== false, 'Readiness dependencies are incomplete.');
 $assert(strpos($health, 'http_response_code($ready ? 200 : 503)') !== false, 'Readiness must return 503 when unavailable.');
 
@@ -61,10 +61,10 @@ foreach (['cancelled_at', 'previous_status', 'cancellation_metadata_json', 'is_c
 }
 $assert(!preg_match('/\b(drop\s+table|truncate\s+table|delete\s+from)\b/i', $migration), 'Lifecycle repair migration contains a destructive command.');
 
-$updater = (string) file_get_contents($root . '/helpers/ScriptUpdateService.php');
+$updater = (string) file_get_contents($root . '/app/helpers/ScriptUpdateService.php');
 $assert(strpos($updater, "['failed', mb_substr") !== false && strpos($updater, "finished_at = NOW()") !== false, 'Failed update migrations are not recoverable.');
 
-$contract = (string) file_get_contents($root . '/models/Contract.php');
+$contract = (string) file_get_contents($root . '/app/models/Contract.php');
 $deleteStart = strpos($contract, 'public static function deleteContractSafely');
 $cancelStart = strpos($contract, 'public static function cancel(');
 $deleteMethod = substr($contract, $deleteStart, $cancelStart - $deleteStart);
@@ -73,16 +73,16 @@ $assert(strpos($deleteMethod, 'eligible_for_permanent_delete') !== false, 'Perma
 $assert(strpos($deleteMethod, 'hash_equals') !== false, 'Permanent deletion must require typed contract confirmation.');
 $assert(strpos($contract, 'contract_cancel_outbox') !== false && strpos($contract, 'contract_delete_outbox') !== false, 'Post-commit outbox failures are not isolated.');
 
-$installment = (string) file_get_contents($root . '/models/Installment.php');
+$installment = (string) file_get_contents($root . '/app/models/Installment.php');
 $assert(strpos($installment, 'برای قرارداد لغو یا تسویه‌شده عملیات دسته‌جمعی قسط قابل انجام نیست.') !== false, 'Cancelled contracts can still run bulk installment actions.');
 
-$contractDocument = (string) file_get_contents($root . '/models/ContractDocument.php');
+$contractDocument = (string) file_get_contents($root . '/app/models/ContractDocument.php');
 $assert(strpos($contractDocument, 'assertEditableContract') !== false && strpos($contractDocument, 'قرارداد لغوشده فقط قابل مشاهده و چاپ است') !== false, 'Cancelled contract documents are still mutable.');
 
-$contractsController = (string) file_get_contents($root . '/controllers/ContractsController.php');
+$contractsController = (string) file_get_contents($root . '/app/controllers/ContractsController.php');
 $assert(strpos($contractsController, 'confirm_delete_mistake') !== false && strpos($contractsController, 'confirm_contract_number') !== false, 'Delete controller confirmation is incomplete.');
 
-foreach (['views/contracts/index.php', 'views/contracts/show.php'] as $view) {
+foreach (['app/views/contracts/index.php', 'app/views/contracts/show.php'] as $view) {
     $source = (string) file_get_contents($root . '/' . $view);
     $assert(strpos($source, 'confirm_contract_number') !== false, 'Typed deletion confirmation is missing from ' . $view . '.');
     $deleteStart = strpos($source, 'delete-contract');
@@ -91,7 +91,7 @@ foreach (['views/contracts/index.php', 'views/contracts/show.php'] as $view) {
     $assert(strpos($deleteModal, 'correct_contract_payments') === false, 'Delete UI must not offer payment correction as a deletion bypass.');
 }
 
-$contractShow = (string) file_get_contents($root . '/views/contracts/show.php');
+$contractShow = (string) file_get_contents($root . '/app/views/contracts/show.php');
 $assert(strpos($contractShow, '$canManageActiveContract') !== false && strpos($contractShow, 'فقط برای مشاهده و چاپ') !== false, 'Cancelled contract UI still shows mutable controls.');
 
 $tokens = (string) file_get_contents($root . '/assets/css/design-system/tokens.css');
@@ -113,7 +113,7 @@ $assert(strpos($builder, 'Stable release packaging requires a stable semantic Co
 $assert(strpos($builder, "'/tools/release-gate.php'") !== false, 'Release builder does not enforce the strict gate before packaging.');
 $assert(strpos($builder, '$coreFiles') !== false && strpos($builder, '$baselineFiles') !== false, 'Update package must include installer changes only when they differ from its verified baseline.');
 
-$errorView = (string) file_get_contents($root . '/views/errors/system.php');
+$errorView = (string) file_get_contents($root . '/app/views/errors/system.php');
 $assert(strpos($errorView, 'صفحه اصلی') === false, 'Error page still contains a duplicate home action.');
 $assert(strpos($errorView, 'تلاش دوباره') !== false && strpos($errorView, 'بررسی وضعیت عملیات') !== false, 'Error actions are not context-aware.');
 

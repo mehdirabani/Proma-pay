@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/helpers/RetiredCoreFiles.php';
+require_once $root . '/app/helpers/RetiredCoreFiles.php';
 $fail = static function (string $message): void {
     throw new RuntimeException($message);
 };
@@ -46,9 +46,9 @@ $expect(RetiredCoreFiles::pruneBoundary('wordpress-plugins/proma-pay-woocommerce
 $expect(!RetiredCoreFiles::allows('plugins/wordpress-plugins/proma-pay-woocommerce/proma-pay-woocommerce.php'), 'The plugin-managed WooCommerce source under plugins/ must be preserved.');
 
 $retiredPaths = [
-    'controllers/EcommerceController.php',
-    'models/Ecommerce.php',
-    'views/ecommerce',
+    'app/controllers/EcommerceController.php',
+    'app/models/Ecommerce.php',
+    'app/views/ecommerce',
     'database/migrations/2026_07_10_ecommerce_module.sql',
     'database/migrations/2026_07_11_ecommerce_feature_flags.sql',
     'database/migrations/2026_07_11_ecommerce_order_review_fields.sql',
@@ -58,7 +58,7 @@ foreach ($retiredPaths as $relative) {
 }
 
 $runtimeFiles = [];
-foreach (['core', 'controllers', 'models', 'helpers', 'views'] as $directory) {
+foreach (['app/core', 'app/controllers', 'app/models', 'app/helpers', 'app/views'] as $directory) {
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $directory, FilesystemIterator::SKIP_DOTS));
     foreach ($iterator as $file) {
         if ($file->isFile() && strtolower($file->getExtension()) === 'php') {
@@ -70,7 +70,7 @@ $runtimeFiles[] = $root . '/install.php';
 $runtimeFiles[] = $root . '/database/proma-pay-install.sql';
 $forbiddenRuntime = '/(?:ecommerce_(?:products|orders|order_items|installment_requests)|ecommerce_enabled|landing_enabled|email_order_subject|ecommerce_is_enabled|landing_is_enabled|Ecommerce::|EcommerceController)/i';
 foreach ($runtimeFiles as $path) {
-    if (realpath($path) === realpath($root . '/helpers/RetiredCoreFiles.php')) {
+    if (realpath($path) === realpath($root . '/app/helpers/RetiredCoreFiles.php')) {
         continue;
     }
     $source = file_get_contents($path);
@@ -80,13 +80,13 @@ foreach ($runtimeFiles as $path) {
     $expect(!preg_match('/href\s*=\s*[\'\"][^\'\"]*ecommerce\//i', $source), 'A runtime view still links to the retired store: ' . substr($path, strlen($root) + 1));
 }
 
-$router = $read('core/Router.php');
+$router = $read('app/core/Router.php');
 $expectedRetiredRouteGuard = <<<'ROUTEGUARD'
 preg_match('/\\Aecommerce(?:\\/|\\z)/i', $route)
 ROUTEGUARD;
 $expect(str_contains($router, $expectedRetiredRouteGuard), 'Legacy Ecommerce routes are not guarded at the router boundary.');
 $expect(str_contains($router, "ErrorHandler::respond(410"), 'Legacy Ecommerce routes do not return HTTP 410.');
-$layout = $read('views/layouts/app.php');
+$layout = $read('app/views/layouts/app.php');
 $expect(!str_contains($layout, 'تجارت الکترونیک') && !str_contains($layout, 'ecommerce/cart'), 'The internal store menu or cart link remains in the shared layout.');
 $installSql = $read('database/proma-pay-install.sql');
 $installPhp = $read('install.php');
@@ -105,9 +105,9 @@ $expect(str_contains($releaseGate, "'tests/retired_modules_invariants.php'"), 'R
 $expect(str_contains($releaseGate, "'tests/update_retired_file_rollback.php'"), 'Retired-file rollback coverage is absent from the release gate.');
 $expect(str_contains($releaseGate, "'tests/update_retired_file_finalize.php'"), 'Legacy-updater finalization coverage is absent from the release gate.');
 
-$history = $read('views/portal/history.php');
+$history = $read('app/views/portal/history.php');
 $expect(str_contains($history, 'contract') && str_contains($history, 'installment'), 'Contract and installment history was removed with the store.');
-$email = $read('helpers/EmailService.php');
+$email = $read('app/helpers/EmailService.php');
 $expect(str_contains($email, 'function send') && !str_contains($email, 'orderSuccessTemplate'), 'Generic email service was removed or order email remains.');
 foreach (['PromaInventoryPartners', 'PromaAffiliate', 'PromaAccounting', 'PromaRepair', 'PromaSignConnect', 'PromaZarinpal'] as $plugin) {
     $expect(is_file($root . '/plugins/' . $plugin . '/plugin.json'), 'Official plugin manifest is missing: ' . $plugin);

@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/helpers/BackupService.php';
+require dirname(__DIR__) . '/app/helpers/BackupService.php';
 
 function backupStreamingAssert($condition, $message)
 {

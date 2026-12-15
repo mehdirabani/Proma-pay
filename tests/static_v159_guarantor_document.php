@@ -12,9 +12,9 @@ $assert = static function (bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 };
 
-$document = $read('models/ContractDocument.php');
-$contract = $read('models/Contract.php');
-$controller = $read('controllers/ContractsController.php');
+$document = $read('app/models/ContractDocument.php');
+$contract = $read('app/models/Contract.php');
+$controller = $read('app/controllers/ContractsController.php');
 $migration = $read('database/migrations/2026_09_06_contract_guarantor_snapshots.sql');
 
 $assert(strpos($document, 'function guarantorsForDocument') !== false, 'Canonical guarantor document read-model is missing.');
