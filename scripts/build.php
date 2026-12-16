@@ -34,8 +34,9 @@ $run = static function (string $script, array $arguments = []) use ($root): void
 // The package integrity test consumes this reproducible WordPress fixture.
 $run('tools/package-woocommerce-plugin.php');
 if (in_array('--release', $argv, true)) {
-    $run('scripts/build-release.php');
-    exit(0);
+    // Numeric version naming and the candidate channel must never bypass this.
+    $run('tools/availability-gate.php', ['--stable']);
+    $run('tools/release-gate.php');
 }
 $buildId = trim((string) getenv('PROMA_CANDIDATE_BUILD_ID')) ?: 'build-' . gmdate('Ymd-His');
 if (!preg_match('/^[a-z0-9][a-z0-9-]{0,22}$/i', $buildId)) {
@@ -43,8 +44,12 @@ if (!preg_match('/^[a-z0-9][a-z0-9-]{0,22}$/i', $buildId)) {
     exit(1);
 }
 putenv('PROMA_CANDIDATE_BUILD_ID=' . $buildId);
-$run('tools/release-gate.php', ['--local', '--static-only']);
-putenv('PROMA_CANDIDATE_GATE_STATUS=LOCAL_STATIC_UNIT_PASSED_INTEGRATION_BLOCKED');
+if (in_array('--release', $argv, true)) {
+    putenv('PROMA_CANDIDATE_GATE_STATUS=RELEASE_GATE_PASSED');
+} else {
+    $run('tools/release-gate.php', ['--local', '--static-only']);
+    putenv('PROMA_CANDIDATE_GATE_STATUS=LOCAL_STATIC_UNIT_PASSED_INTEGRATION_BLOCKED');
+}
 $run('scripts/build-candidate-artifacts.php');
 $run('scripts/build-candidate-plugin-artifacts.php');
 $run('tools/verify-candidate-artifacts.php');
