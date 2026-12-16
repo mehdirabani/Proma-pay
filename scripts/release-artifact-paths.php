@@ -22,6 +22,9 @@ final class ReleaseArtifactPaths
 
     private static function versioned(string $root, string $area, string $version, string $filename): string
     {
+        $versionRoot = $root . '/bild/core/v' . str_replace('.', '-', $version);
+        $versionPath = $versionRoot . ($area === 'updates' ? '/update/' : '/install/') . $filename;
+        if (is_file($versionPath)) return $versionPath;
         $activePath = $root . '/bild/' . $area . '/' . $filename;
         if (is_file($activePath)) {
             return $activePath;

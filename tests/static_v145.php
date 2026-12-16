@@ -97,7 +97,7 @@ $releaseBuilder = (string) file_get_contents($root . '/scripts/build-release.php
 $releaseVerifier = (string) file_get_contents($root . '/tools/verify-release.php');
 $releaseGate = (string) file_get_contents($root . '/tools/release-gate.php');
 foreach ([$releaseBuilder, $releaseVerifier] as $releaseTool) {
-    $assert(strpos($releaseTool, "'/bild/updates") !== false, 'Release update artifacts must use dist/updates.');
+    $assert(strpos($releaseTool, "'/update") !== false, 'Release update artifacts must use the versioned update directory.');
 }
 $assert(strpos($releaseBuilder, "'html/RTL/assets'") !== false, 'Release packaging must include the RTL theme runtime assets.');
 $assert(strpos($releaseVerifier, 'required UI runtime asset') !== false, 'Release verification must require the RTL theme runtime assets.');

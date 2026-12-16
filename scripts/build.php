@@ -17,6 +17,9 @@ if (!class_exists(ZipArchive::class) || !extension_loaded('mbstring') || !extens
 }
 $versionInfo = require $root . '/config/version.php';
 ReleaseVersion::assertBuildRevision($root, (string) $versionInfo['application']);
+if (($versionInfo['release_channel'] ?? '') === 'stable' && !in_array('--release', $argv, true)) {
+    throw new RuntimeException('Stable versions require php scripts/build.php --release and the complete production gate.');
+}
 $run = static function (string $script, array $arguments = []) use ($root): void {
     $command = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($root . '/' . $script);
     foreach ($arguments as $argument) {
@@ -45,4 +48,5 @@ putenv('PROMA_CANDIDATE_GATE_STATUS=LOCAL_STATIC_UNIT_PASSED_INTEGRATION_BLOCKED
 $run('scripts/build-candidate-artifacts.php');
 $run('scripts/build-candidate-plugin-artifacts.php');
 $run('tools/verify-candidate-artifacts.php');
-echo "BUILD_VERIFIED: bild/candidates/ (build ID: {$buildId})\n";
+require_once __DIR__ . '/artifact-paths.php';
+echo 'BUILD_VERIFIED: ' . coreArtifactDirectory($root, (string) $versionInfo['application']) . "\n";

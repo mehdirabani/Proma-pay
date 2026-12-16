@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once __DIR__ . '/artifact-paths.php';
 
 $root = dirname(__DIR__);
 require_once $root . '/scripts/release-artifact-paths.php';
@@ -18,8 +19,8 @@ $baselinePath = ReleaseArtifactPaths::core($root, $baselineVersion);
 if (!is_file($baselinePath)) {
     throw new RuntimeException('The exact V' . $baselineVersion . ' Core baseline archive is missing.');
 }
-$candidateRoot = $root . '/bild/candidates/v' . $version;
-$outputDir = $candidateRoot . '/updates';
+$candidateRoot = coreArtifactDirectory($root, $version);
+$outputDir = $candidateRoot . '/update';
 $updateName = 'PromaPay-Update-v' . $version . '-from-v' . $baselineVersion . '.zip';
 $updatePath = $outputDir . '/' . $updateName;
 $sidecarPath = $outputDir . '/PromaPay-Update-v' . $version . '-from-v' . $baselineVersion . '-manifest.json';

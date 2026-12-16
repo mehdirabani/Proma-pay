@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once __DIR__ . '/artifact-paths.php';
 
 /**
  * Build a complete Core replacement update without installed-file hash pins.
@@ -16,8 +17,8 @@ if ($candidateBuildId !== '' && !preg_match('/^[a-z0-9][a-z0-9-]{0,22}$/i', $can
 }
 $minimumVersion = '2.0.0';
 $baselineVersion = $minimumVersion;
-$candidateRoot = $root . '/bild/candidates/v' . $version . ($candidateBuildId !== '' ? '-' . strtolower($candidateBuildId) : '');
-$corePath = $candidateRoot . '/core/PromaPay-v' . $version . '.zip';
+$candidateRoot = coreArtifactDirectory($root, $version);
+$corePath = $candidateRoot . '/install/PromaPay-v' . $version . '.zip';
 $baselineCandidates = [
     ReleaseArtifactPaths::core($root, $baselineVersion),
     $root . '/bild/candidates/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
@@ -35,7 +36,7 @@ foreach ($baselineCandidates as $candidatePath) {
         break;
     }
 }
-$outputDirectory = $candidateRoot . '/updates';
+$outputDirectory = $candidateRoot . '/update';
 $artifactStem = 'PromaPay-Universal-Core-Update-v' . $version . '-from-v' . $minimumVersion;
 $outputPath = $outputDirectory . '/' . $artifactStem . '.zip';
 $manifestPath = $outputDirectory . '/' . $artifactStem . '-manifest.json';

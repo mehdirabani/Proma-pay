@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/scripts/artifact-paths.php';
 
 $root = dirname(__DIR__);
 $version = (string) ((require $root . '/config/version.php')['application'] ?? '0.0.0');
@@ -8,9 +9,9 @@ $candidateBuildId = trim((string) getenv('PROMA_CANDIDATE_BUILD_ID'));
 if ($candidateBuildId !== '' && !preg_match('/^[a-z0-9][a-z0-9-]{0,22}$/i', $candidateBuildId)) {
     throw new RuntimeException('Candidate build ID must be a short alphanumeric suffix.');
 }
-$candidateRoot = $root . '/bild/candidates/v' . $version . ($candidateBuildId !== '' ? '-' . strtolower($candidateBuildId) : '');
-$deliveryRoot = $root . '/bild/releases/v' . $version;
-$bundlePath = $deliveryRoot . '/PromaPay-v' . $version . '-Candidate-Delivery' . ($candidateBuildId !== '' ? '-' . strtolower($candidateBuildId) : '') . '.zip';
+$candidateRoot = coreArtifactDirectory($root, $version);
+$deliveryRoot = $candidateRoot . '/delivery';
+$bundlePath = $deliveryRoot . '/PromaPay-v' . $version . '-Delivery.zip';
 $checksumPath = $bundlePath . '.sha256';
 
 if (!class_exists('ZipArchive')) {
@@ -33,24 +34,26 @@ $addInput = static function (string $source, string $relative) use (&$files, $ve
 
 $addInput($candidateRoot . '/README.md', 'README.md');
 $addInput($candidateRoot . '/SHA256SUMS.txt', 'SHA256SUMS.txt');
-foreach (glob($candidateRoot . '/core/*.zip') ?: [] as $path) {
-    $addInput($path, 'core/' . basename($path));
+foreach (['install', 'install-with-plugins'] as $directory) {
+    foreach (glob($candidateRoot . '/' . $directory . '/*.zip') ?: [] as $path) $addInput($path, $directory . '/' . basename($path));
 }
-foreach (glob($candidateRoot . '/updates/*') ?: [] as $path) {
-    if (is_file($path)) $addInput($path, 'updates/' . basename($path));
+foreach (glob($candidateRoot . '/update/*') ?: [] as $path) {
+    if (is_file($path)) $addInput($path, 'update/' . basename($path));
 }
-foreach (glob($candidateRoot . '/plugins/*') ?: [] as $path) {
-    if (is_file($path)) $addInput($path, 'plugins/' . basename($path));
+foreach (currentPluginArchives($root) as $path) {
+    $relative = substr($path, strlen($root . '/bild/'));
+    $addInput($path, $relative);
+    $addInput(substr($path, 0, -4) . '-manifest.json', substr($relative, 0, -4) . '-manifest.json');
 }
 $addInput($root . '/docs/audit/FULL-BUG-AUDIT.md', 'audit/FULL-BUG-AUDIT.md');
 $addInput($root . '/docs/audit/FINAL-AUDIT-V' . $version . '.md', 'audit/FINAL-AUDIT-V' . $version . '.md');
 $addInput($root . '/docs/INSTALLATION.md', 'guides/INSTALLATION.fa.md');
 $addInput($root . '/docs/REQUIREMENTS.md', 'guides/REQUIREMENTS.md');
-$desktopPath = $root . '/bild/desktop/proma-pay Setup ' . $version . '.exe';
+$desktopPath = $candidateRoot . '/desktop/proma-pay Setup ' . $version . '.exe';
 if (is_file($desktopPath)) {
     $addInput($desktopPath, 'desktop/' . basename($desktopPath));
 }
-foreach (glob($root . '/bild/plugins/pre-release/proma-pay-woocommerce/*.zip') ?: [] as $woocommercePath) {
+foreach (glob($root . '/bild/plugins/proma-pay-woocommerce/v*/*.zip') ?: [] as $woocommercePath) {
     $addInput($woocommercePath, 'wordpress/' . basename($woocommercePath));
 }
 $releaseNotes = $root . '/docs/releases/V' . $version . '.md';
@@ -59,7 +62,7 @@ if (is_file($releaseNotes)) {
 }
 ksort($files, SORT_STRING);
 
-$corePath = $candidateRoot . '/core/PromaPay-v' . $version . '.zip';
+$corePath = $candidateRoot . '/install/PromaPay-v' . $version . '.zip';
 $core = new ZipArchive();
 if ($core->open($corePath) !== true) {
     throw new RuntimeException('Cannot read the candidate Core manifest.');
@@ -73,7 +76,7 @@ if (!is_array($releaseManifest) || ($releaseManifest['version'] ?? '') !== $vers
 }
 $releaseGateStatus = (string) ($releaseManifest['release_gate_status'] ?? 'UNKNOWN');
 $readiness = null;
-$readinessPath = $root . '/docs/qa/RELEASE_READINESS-v' . $version . '.json';
+$readinessPath = trim((string) getenv('PROMA_READINESS_FILE')) ?: $root . '/docs/qa/RELEASE_READINESS-v' . $version . '.json';
 if (is_file($readinessPath)) {
     $readiness = json_decode((string) file_get_contents($readinessPath), true, 512, JSON_THROW_ON_ERROR);
     if (($readiness['version'] ?? '') !== $version
@@ -82,7 +85,7 @@ if (is_file($readinessPath)) {
     }
     $addInput($readinessPath, 'qa/RELEASE_READINESS.json');
 }
-$updateManifestPath = $candidateRoot . '/updates/PromaPay-Update-v' . $version . '-manifest.json';
+$updateManifestPath = $candidateRoot . '/update/PromaPay-Update-v' . $version . '-manifest.json';
 $updateManifest = json_decode((string) file_get_contents($updateManifestPath), true, 512, JSON_THROW_ON_ERROR);
 $baselineVersion = (string) ($updateManifest['minimum_version'] ?? '');
 if (!preg_match('/^\d+\.\d+\.\d+$/', $baselineVersion)) {
@@ -99,9 +102,9 @@ if (($readiness['full_release_gate'] ?? '') === 'FAILED') {
 }
 $startHere = "Proma Pay V{$version} — Candidate delivery\r\n\r\n"
     . "وضعیت: {$releaseGateStatus}. این بسته Stable یا مجاز برای استقرار تولید نیست. {$qaDescription}\r\n\r\n"
-    . "- نصب پاک: core/PromaPay-v{$version}.zip\r\n"
-    . "- ارتقا از V{$baselineVersion}: updates/PromaPay-Update-v{$version}.zip\r\n"
-    . "- Core همراه با همهٔ افزونه‌ها: core/PromaPay-Full-v{$version}.zip\r\n"
+    . "- نصب پاک: install/PromaPay-v{$version}.zip\r\n"
+    . "- ارتقا از V{$baselineVersion}: update/PromaPay-Update-v{$version}.zip\r\n"
+    . "- Core همراه با همهٔ افزونه‌ها: install-with-plugins/PromaPay-Full-v{$version}.zip\r\n"
     . "- ZIP مستقل افزونه‌ها و manifestها: plugins/\r\n"
     . "- پیش‌نیاز افیلیت: پیش از نصب PromaAffiliate، PromaAccounting را نصب و فعال کنید.\r\n"
     . "- گزارش ممیزی و checksumها: audit/ و SHA256SUMS.txt\r\n";

@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once __DIR__ . '/artifact-paths.php';
 
 $root = dirname(__DIR__);
 $versionInfo = require $root . '/config/version.php';
@@ -29,9 +30,10 @@ if ($localGateCode !== 0) {
     throw new RuntimeException('Local release gate failed. No RC archive was produced.');
 }
 
-$distCore = $root . '/bild/core';
-$distUpdates = $root . '/bild/updates';
-$distPlugins = $root . '/bild/plugins';
+$releaseRoot = coreArtifactDirectory($root, $version);
+$distCore = $releaseRoot . '/install';
+$distUpdates = $releaseRoot . '/update';
+$distPlugins = $root . '/bild/plugins/PromaAccounting/v' . $accountingVersion;
 foreach ([$distCore, $distUpdates, $distPlugins] as $directory) {
     if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
         throw new RuntimeException('Cannot create RC directory: ' . $directory);
@@ -74,7 +76,7 @@ $fileManifest = static function (array $files): array {
 
 $excluded = static function (string $relative) use ($normalize): bool {
     $path = strtolower($normalize($relative));
-    if (in_array($path, ['.env', 'config/database.php', 'installed.lock', '1.xlsx'], true)) {
+    if (in_array($path, ['.env', 'config/database.php', 'config/deployment-release.php', 'installed.lock', '1.xlsx'], true)) {
         return true;
     }
     if (strpos($path, 'html/rtl/assets/') === 0) {

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-/** Core releases support stable SemVer and numbered release candidates. */
+/** Read historical SemVer identifiers; create new numeric releases only. */
 final class ReleaseVersion
 {
     public static function valid(string $version): bool
@@ -27,11 +27,13 @@ final class ReleaseVersion
     {
         $info = require $root . '/config/version.php';
         if (!self::valid($next) || !version_compare($next, (string) $info['application'], '>')) {
-            throw new InvalidArgumentException('Choose a newer MAJOR.MINOR.PATCH or MAJOR.MINOR.PATCH-rc.N version.');
+            throw new InvalidArgumentException('Choose a newer MAJOR.MINOR.PATCH version.');
         }
         $info['application'] = $next;
         $info['display'] = 'V' . $next;
-        $info['release_channel'] = str_contains($next, '-rc.') ? 'rc' : 'stable';
+        if (str_contains($next, '-')) throw new InvalidArgumentException('New versions must use MAJOR.MINOR.PATCH without a suffix.');
+        // A numeric version does not assert production certification.
+        $info['release_channel'] = 'candidate';
         $files = ['config/version.php' => "<?php\n\nreturn " . var_export($info, true) . ";\n"];
         foreach (['package.json', 'manifest.json'] as $name) {
             $source = (string) file_get_contents($root . '/' . $name);
@@ -39,7 +41,7 @@ final class ReleaseVersion
             $source = preg_replace_callback('/("version"\s*:\s*)"[^"]*"/', static fn ($m) => $m[1] . json_encode($value), $source, 1, $count);
             if ($count !== 1) throw new RuntimeException('Missing version metadata in ' . $name);
             if ($name === 'package.json') {
-                $source = preg_replace_callback('/("output"\s*:\s*)"[^"]*"/', static fn ($m) => $m[1] . json_encode('bild/desktop/v' . $next, JSON_UNESCAPED_SLASHES), $source, 1, $outputCount);
+                $source = preg_replace_callback('/("output"\s*:\s*)"[^"]*"/', static fn ($m) => $m[1] . json_encode('bild/core/v' . str_replace('.', '-', $next) . '/desktop', JSON_UNESCAPED_SLASHES), $source, 1, $outputCount);
                 if ($outputCount !== 1) throw new RuntimeException('Missing desktop output path.');
             }
             json_decode($source, true, 512, JSON_THROW_ON_ERROR);

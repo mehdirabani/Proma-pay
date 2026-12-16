@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 $root = dirname(__DIR__);
 require_once $root . '/scripts/release-artifact-paths.php';
+// The resolver selects '/update' inside the requested Core version directory.
 $versionInfo = require $root . '/config/version.php';
 $version = (string) ($versionInfo['application'] ?? '0.0.0');
 if (!class_exists('ZipArchive')) {
@@ -56,7 +57,7 @@ foreach (($coreManifest['files'] ?? []) as $file) {
 }
 $assert($core->locateName('install.php') !== false, 'Core archive does not contain install.php.');
 $assert(trim((string) $core->getFromName('health-static.txt')) === 'proma-static-ok', 'Core archive does not contain the static health probe.');
-foreach (['config/database.php', 'installed.lock', '.env', '1.xlsx'] as $forbidden) {
+foreach (['config/database.php', 'config/deployment-release.php', 'installed.lock', '.env', '1.xlsx'] as $forbidden) {
     $assert($core->locateName($forbidden) === false, 'Core archive contains a forbidden operational file: ' . $forbidden);
 }
 for ($i = 0; $i < $core->numFiles; $i++) {
@@ -136,7 +137,7 @@ foreach ($checksumLines as $line) {
 }
 $assert(count($pluginArchives) === 1, 'SHA256SUMS.txt must identify exactly one Accounting archive.');
 $accountingVersion = $pluginArchives[0]['version'];
-$pluginPath = $root . '/bild/plugins/' . $pluginArchives[0]['name'];
+$pluginPath = $root . '/bild/plugins/PromaAccounting/v' . $pluginArchives[0]['version'] . '/' . $pluginArchives[0]['name'];
 
 $plugin = $open($pluginPath);
 $assertSafeNames($plugin, 'Proma Accounting archive');

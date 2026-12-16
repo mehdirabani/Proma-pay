@@ -17,11 +17,11 @@ $assert = static function (bool $condition, string $message): void {
 };
 
 $assert(
-    strpos($builder, '$deliveryRoot = $root . \'/bild/releases/v\' . $version;') !== false,
+    strpos($builder, '$deliveryRoot = $candidateRoot . \'/delivery\';') !== false,
     'Candidate delivery bundles must be grouped under a version-specific releases directory.'
 );
 $assert(
-    strpos($builder, '$bundlePath = $deliveryRoot . \'/PromaPay-v\' . $version . \'-Candidate-Delivery\'') !== false,
+    strpos($builder, '$bundlePath = $deliveryRoot . \'/PromaPay-v\' . $version . \'-Delivery.zip\'') !== false,
     'Candidate delivery bundle names must retain the version and candidate build identifier.'
 );
 $assert(
@@ -57,7 +57,7 @@ $assert(
     'Release verification must resolve archived Core and Update artifacts by version.'
 );
 $assert(
-    strpos($builder, '/bild/candidates/v') !== false && strpos($builder, 'archivedCandidateRoot') === false,
+    strpos($builder, 'coreArtifactDirectory($root, $version)') !== false && strpos($builder, 'archivedCandidateRoot') === false,
     'Candidate delivery must use a freshly built active candidate, not a historical archive.'
 );
 

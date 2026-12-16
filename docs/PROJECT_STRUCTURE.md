@@ -41,7 +41,7 @@ plugin archives and a combined full installer, then verifies their manifests and
 SHA-256 hashes. Packages go to `bild/candidates/v<version>-<build-id>/`.
 `PROMA_CANDIDATE_BUILD_ID` optionally sets a unique immutable build suffix.
 
-`pnpm build:desktop` writes the Electron package to `bild/desktop/`.
+`pnpm build:desktop` writes the Electron package to `bild/core/v<hyphenated-version>/desktop/`.
 `php scripts/build.php --release` retains the stricter production release gate,
 including its isolated database, HTTP and availability requirements. Local builds
 are explicitly marked as candidates and do not certify database integration.

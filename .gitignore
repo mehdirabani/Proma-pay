@@ -1,4 +1,5 @@
 /config/database.php
+/config/deployment-release.php
 /installed.lock
 /tmp/
 /2- Themes/

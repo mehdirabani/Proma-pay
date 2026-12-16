@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/scripts/artifact-paths.php';
 
 require_once dirname(__DIR__) . '/app/helpers/RetiredCoreFiles.php';
 
@@ -12,11 +13,11 @@ $candidateBuildId = trim((string) getenv('PROMA_CANDIDATE_BUILD_ID'));
 if ($candidateBuildId !== '' && !preg_match('/^[a-z0-9][a-z0-9-]{0,22}$/i', $candidateBuildId)) {
     throw new RuntimeException('Candidate build ID must be a short alphanumeric suffix.');
 }
-$candidateRoot = $root . '/bild/candidates/v' . $version . ($candidateBuildId !== '' ? '-' . strtolower($candidateBuildId) : '');
-$corePath = $candidateRoot . '/core/PromaPay-v' . $version . '.zip';
-$fullPath = trim((string) getenv('PROMA_CANDIDATE_FULL_ARCHIVE')) ?: $candidateRoot . '/core/PromaPay-Full-v' . $version . '.zip';
-$updatePath = $candidateRoot . '/updates/PromaPay-Update-v' . $version . '.zip';
-$sidecarPath = $candidateRoot . '/updates/PromaPay-Update-v' . $version . '-manifest.json';
+$candidateRoot = coreArtifactDirectory($root, $version);
+$corePath = $candidateRoot . '/install/PromaPay-v' . $version . '.zip';
+$fullPath = trim((string) getenv('PROMA_CANDIDATE_FULL_ARCHIVE')) ?: $candidateRoot . '/install-with-plugins/PromaPay-Full-v' . $version . '.zip';
+$updatePath = $candidateRoot . '/update/PromaPay-Update-v' . $version . '.zip';
+$sidecarPath = $candidateRoot . '/update/PromaPay-Update-v' . $version . '-manifest.json';
 $checksumPath = $candidateRoot . '/SHA256SUMS.txt';
 
 $assert = static function ($condition, string $message): void {
@@ -77,7 +78,7 @@ foreach ([
 ] as $requiredAsset) {
     $assert($core->locateName($requiredAsset) !== false, 'Core archive is missing a runtime asset: ' . $requiredAsset);
 }
-foreach (['.env', 'config/database.php', 'installed.lock', '1.xlsx'] as $forbidden) {
+foreach (['.env', 'config/database.php', 'config/deployment-release.php', 'installed.lock', '1.xlsx'] as $forbidden) {
     $assert($core->locateName($forbidden) === false, 'Core archive includes operational data: ' . $forbidden);
 }
 for ($index = 0; $index < $core->numFiles; $index++) {
@@ -134,6 +135,7 @@ $assert($update->locateName('UPDATE_README.md') !== false, 'Update instructions 
 $baselineVersion = (string) ($updateManifest['baseline']['version'] ?? '');
 $assert(($updateManifest['minimum_version'] ?? '') === $baselineVersion, 'Update minimum version differs from its baseline.');
 $baselineCandidates = [
+    $root . '/bild/core/v' . str_replace('.', '-', $baselineVersion) . '/install/PromaPay-v' . $baselineVersion . '.zip',
     $root . '/bild/archive/candidates/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
     $root . '/bild/archive/candidates/archive/v' . explode('.', $baselineVersion, 2)[0] . '/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
     trim((string) getenv('PROMA_BASELINE_ARCHIVE')),
@@ -216,14 +218,14 @@ $sidecar = json_decode((string) file_get_contents($sidecarPath), true, 512, JSON
 $assert($sidecar === $updateManifest, 'Update sidecar does not match the embedded manifest.');
 $checksumLines = file($checksumPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 $expectedChecksums = [
-    basename($corePath) => hash_file('sha256', $corePath),
-    basename($fullPath) => hash_file('sha256', $fullPath),
-    basename($updatePath) => hash_file('sha256', $updatePath),
+    artifactChecksumName($root, $version, $corePath) => hash_file('sha256', $corePath),
+    artifactChecksumName($root, $version, $fullPath) => hash_file('sha256', $fullPath),
+    artifactChecksumName($root, $version, $updatePath) => hash_file('sha256', $updatePath),
 ];
-foreach (glob($candidateRoot . '/plugins/*.zip') ?: [] as $pluginArchive) {
-    $expectedChecksums[basename($pluginArchive)] = hash_file('sha256', $pluginArchive);
+foreach (currentPluginArchives($root) as $pluginArchive) {
+    $expectedChecksums[artifactChecksumName($root, $version, $pluginArchive)] = hash_file('sha256', $pluginArchive);
 }
-foreach (glob($candidateRoot . '/updates/*-from-v*.zip') ?: [] as $baselineUpdate) {
+foreach (glob($candidateRoot . '/update/*-from-v*.zip') ?: [] as $baselineUpdate) {
     $baselineArchive = $open($baselineUpdate);
     $baselineManifestRaw = $baselineArchive->getFromName('proma-update.json');
     $assert(is_string($baselineManifestRaw), 'Baseline update manifest is missing: ' . basename($baselineUpdate));

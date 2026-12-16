@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/scripts/artifact-paths.php';
 
 require_once dirname(__DIR__) . '/app/helpers/RetiredCoreFiles.php';
 require_once __DIR__ . '/version.php';
@@ -25,7 +26,7 @@ $candidateBuildId = trim((string) getenv('PROMA_CANDIDATE_BUILD_ID'));
 if ($candidateBuildId !== '' && !preg_match('/^[a-z0-9][a-z0-9-]{0,22}$/i', $candidateBuildId)) {
     throw new RuntimeException('Candidate build ID must be a short alphanumeric suffix.');
 }
-$candidateRoot = $root . '/bild/candidates/v' . $version . ($candidateBuildId !== '' ? '-' . strtolower($candidateBuildId) : '');
+$candidateRoot = coreArtifactDirectory($root, $version);
 $releaseGateStatus = trim((string) getenv('PROMA_CANDIDATE_GATE_STATUS')) ?: 'NOT_RUN';
 if (!in_array($releaseGateStatus, ['NOT_RUN', 'LOCAL_STATIC_UNIT_PASSED_INTEGRATION_BLOCKED', 'LOCAL_TARGETED_INTEGRATION_PASSED_FULL_GATE_PENDING', 'RELEASE_GATE_PASSED'], true)) {
     throw new RuntimeException('Unsupported candidate release gate status.');
@@ -37,8 +38,8 @@ $sourceState = [
     'source_status_entry_count' => count($sourceStatusEntries),
     'source_status_sha256' => hash('sha256', $sourceStatus),
 ];
-$coreDirectory = $candidateRoot . '/core';
-$updateDirectory = $candidateRoot . '/updates';
+$coreDirectory = $candidateRoot . '/install';
+$updateDirectory = $candidateRoot . '/update';
 foreach ([$coreDirectory, $updateDirectory] as $directory) {
     if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
         throw new RuntimeException('Cannot create candidate directory: ' . $directory);
@@ -112,7 +113,7 @@ $coreExcluded = static function (string $relativePath) use ($normalize): bool {
     if (preg_match('#^(?:booklet|contact-modal)-v[\w.-]*\.(?:png|pdf)$#i', $path)) {
         return true;
     }
-    if (in_array($path, ['.env', 'config/database.php', 'installed.lock', '1.xlsx'], true)
+    if (in_array($path, ['.env', 'config/database.php', 'config/deployment-release.php', 'installed.lock', '1.xlsx'], true)
         || preg_match('#(?:^|/)\.git(?:/|$)#i', $path)
         || preg_match('#(?:^|/)\.env(?:\.[^/]*)?$#i', $path)) {
         return true;
@@ -178,7 +179,7 @@ if ($explicitBaseline = trim((string) getenv('PROMA_BASELINE_ARCHIVE'))) {
     $baselineCandidates['0.0.0'] = $resolvedBaseline;
 } else {
     $baselinePriorities = [];
-    foreach (array_merge(glob($root . '/bild/archive/core/PromaPay-v*.zip') ?: [], glob($root . '/dist/core/PromaPay-v*.zip') ?: [], glob($root . '/bild/core/PromaPay-v*.zip') ?: []) as $candidate) {
+    foreach (array_merge(glob($root . '/bild/core/v*/install/PromaPay-v*.zip') ?: [], glob($root . '/bild/archive/core/PromaPay-v*.zip') ?: [], glob($root . '/dist/core/PromaPay-v*.zip') ?: [], glob($root . '/bild/core/PromaPay-v*.zip') ?: []) as $candidate) {
         if (preg_match('/PromaPay-v(\d+\.\d+\.\d+)\.zip$/', $candidate, $matches)
             && version_compare($matches[1], $version, '<')) {
             $baselineCandidates[$matches[1]] = $candidate;
@@ -440,8 +441,8 @@ if (file_put_contents($candidateRoot . '/README.md', $candidateReadme) === false
     throw new RuntimeException('Cannot write candidate status report.');
 }
 $checksumLines = [
-    hash_file('sha256', $corePath) . '  ' . basename($corePath),
-    hash_file('sha256', $updatePath) . '  ' . basename($updatePath),
+    hash_file('sha256', $corePath) . '  ' . artifactChecksumName($root, $version, $corePath),
+    hash_file('sha256', $updatePath) . '  ' . artifactChecksumName($root, $version, $updatePath),
 ];
 if (file_put_contents($checksumPath, implode(PHP_EOL, $checksumLines) . PHP_EOL) === false) {
     throw new RuntimeException('Cannot write candidate checksums.');

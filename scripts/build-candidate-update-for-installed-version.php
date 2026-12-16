@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once __DIR__ . '/artifact-paths.php';
 
 // Build one exact-baseline update candidate from an existing Core installer.
 $root = dirname(__DIR__);
@@ -19,7 +20,7 @@ $candidateBuildId = trim((string) getenv('PROMA_CANDIDATE_BUILD_ID'));
 if ($candidateBuildId !== '' && !preg_match('/^[a-z0-9][a-z0-9-]{0,22}$/i', $candidateBuildId)) {
     throw new InvalidArgumentException('Candidate build ID must be a short alphanumeric suffix.');
 }
-$candidateRoot = $root . '/bild/candidates/v' . $version . ($candidateBuildId !== '' ? '-' . strtolower($candidateBuildId) : '');
+$candidateRoot = coreArtifactDirectory($root, $version);
 $explicitBaseline = trim((string) getenv('PROMA_BASELINE_ARCHIVE'));
 $baselinePath = null;
 if ($explicitBaseline !== '') {
@@ -48,8 +49,8 @@ if ($explicitBaseline !== '') {
 if ($baselinePath === null) {
     throw new RuntimeException('No installer exists for baseline V' . $baselineVersion . '.');
 }
-$corePath = $candidateRoot . '/core/PromaPay-v' . $version . '.zip';
-$outputDirectory = $candidateRoot . '/updates';
+$corePath = $candidateRoot . '/install/PromaPay-v' . $version . '.zip';
+$outputDirectory = $candidateRoot . '/update';
 $suffix = '-from-v' . $baselineVersion;
 $updatePath = $outputDirectory . '/PromaPay-Update-v' . $version . $suffix . '.zip';
 $manifestPath = $outputDirectory . '/PromaPay-Update-v' . $version . $suffix . '-manifest.json';

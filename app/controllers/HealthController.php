@@ -25,6 +25,8 @@ class HealthController
             'ok' => $ready,
             'status' => $ready ? 'ok' : 'unavailable',
             'service' => 'proma-pay',
+            'release' => is_file(dirname(__DIR__, 2) . '/config/deployment-release.php')
+                ? require dirname(__DIR__, 2) . '/config/deployment-release.php' : null,
             'request_id' => ErrorHandler::requestId(),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         exit;

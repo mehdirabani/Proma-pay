@@ -5,11 +5,11 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $pluginRoot = $root . '/plugins/wordpress-plugins/proma-pay-woocommerce';
 $main = (string) file_get_contents($pluginRoot . '/proma-pay-woocommerce.php');
-if (!preg_match('/^\s*\*\s*Version:\s*(0\.8\.0-rc\.[0-9]+)\s*$/m', $main, $versionMatch)) {
-    throw new RuntimeException('Expected a versioned WooCommerce release candidate.');
+if (!preg_match('/^\s*\*\s*Version:\s*(0\.8\.0)\s*$/m', $main, $versionMatch)) {
+    throw new RuntimeException('Expected a numeric WooCommerce version.');
 }
 $version = $versionMatch[1];
-$packagePath = $root . '/bild/plugins/pre-release/proma-pay-woocommerce/PromaPay-WooCommerce-v' . $version . '.zip';
+$packagePath = $root . '/bild/plugins/proma-pay-woocommerce/v' . $version . '/PromaPay-WooCommerce-v' . $version . '.zip';
 $assert = static function (bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 };

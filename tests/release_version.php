@@ -2,6 +2,15 @@
 
 declare(strict_types=1);
 require dirname(__DIR__) . '/scripts/version.php';
+require dirname(__DIR__) . '/scripts/artifact-paths.php';
+if (coreArtifactDirectory('/project', '7.1.15') !== '/project/bild/core/v7-1-15'
+    || artifactChecksumName('/project', '7.1.15', '/project/bild/plugins/Example/v1.0.0/file.zip') !== '../../plugins/Example/v1.0.0/file.zip') {
+    throw new RuntimeException('Distribution paths do not preserve independent Core/plugin versions.');
+}
+foreach (['7.2.0-rc.1', '../7.2.0', '07.2.0'] as $invalidOutputVersion) {
+    try { coreArtifactDirectory('/project', $invalidOutputVersion); throw new LogicException('Unsafe distribution version accepted.'); }
+    catch (InvalidArgumentException $expected) {}
+}
 foreach (['0.1.0', '7.1.12', '7.2.0-rc.1', '7.2.0-rc.10'] as $valid) {
     if (!ReleaseVersion::valid($valid)) throw new RuntimeException('Valid release version rejected: ' . $valid);
 }
@@ -16,16 +25,16 @@ file_put_contents($directory . '/package.json', '{"version":"7.1.1","build":{"di
 file_put_contents($directory . '/manifest.json', '{"version":"v7.1.1"}');
 file_put_contents($directory . '/service-worker.js', "const CACHE_PREFIX = 'proma-pay-v7-1-1-';");
 try {
-    ReleaseVersion::update($directory, '7.1.2-rc.1');
+    ReleaseVersion::update($directory, '7.1.2');
     $info = require $directory . '/config/version.php';
     $package = json_decode((string) file_get_contents($directory . '/package.json'), true, 512, JSON_THROW_ON_ERROR);
-    if ($info['application'] !== '7.1.2-rc.1' || $info['release_channel'] !== 'rc'
+    if ($info['application'] !== '7.1.2' || $info['release_channel'] !== 'candidate'
         || $package['version'] !== $info['application']
-        || $package['build']['directories']['output'] !== 'bild/desktop/v7.1.2-rc.1'
-        || !str_contains((string) file_get_contents($directory . '/service-worker.js'), 'proma-pay-v7-1-2-rc-1-')) {
+        || $package['build']['directories']['output'] !== 'bild/core/v7-1-2/desktop'
+        || !str_contains((string) file_get_contents($directory . '/service-worker.js'), 'proma-pay-v7-1-2-')) {
         throw new RuntimeException('Release metadata or desktop output is inconsistent.');
     }
-    foreach (['7.1.1', '7.1.2-rc.1'] as $old) {
+    foreach (['7.1.1', '7.1.2'] as $old) {
         try {
             ReleaseVersion::update($directory, $old);
             throw new LogicException('An existing or older version was overwritten.');

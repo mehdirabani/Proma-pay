@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/scripts/artifact-paths.php';
 
 // Build candidate-only plugin archives and a combined full application bundle.
 $root = dirname(__DIR__);
@@ -9,11 +10,11 @@ $candidateBuildId = trim((string) getenv('PROMA_CANDIDATE_BUILD_ID'));
 if ($candidateBuildId !== '' && !preg_match('/^[a-z0-9][a-z0-9-]{0,22}$/i', $candidateBuildId)) {
     throw new RuntimeException('Candidate build ID must be a short alphanumeric suffix.');
 }
-$candidateRoot = $root . '/bild/candidates/v' . $coreVersion . ($candidateBuildId !== '' ? '-' . strtolower($candidateBuildId) : '');
-$corePath = $candidateRoot . '/core/PromaPay-v' . $coreVersion . '.zip';
-$defaultPluginOutput = $candidateRoot . '/plugins';
+$candidateRoot = coreArtifactDirectory($root, $coreVersion);
+$corePath = $candidateRoot . '/install/PromaPay-v' . $coreVersion . '.zip';
+$defaultPluginOutput = $root . '/bild/plugins';
 $pluginOutput = $defaultPluginOutput;
-$fullPath = $candidateRoot . '/core/PromaPay-Full-v' . $coreVersion . '.zip';
+$fullPath = $candidateRoot . '/install-with-plugins/PromaPay-Full-v' . $coreVersion . '.zip';
 $pluginsOnly = in_array('--plugins-only', $argv, true);
 foreach ($argv as $argument) {
     if (str_starts_with($argument, '--core-archive=')) {
@@ -90,43 +91,37 @@ foreach ($pluginNames as $pluginName) {
         $sourceFiles[$relative] = $item->getPathname();
     }
     ksort($sourceFiles, SORT_STRING);
-    $archivePath = $pluginOutput . '/' . $pluginName . '-v' . $pluginVersion . '.zip';
-    $sidecarPath = $pluginOutput . '/' . $pluginName . '-v' . $pluginVersion . '-manifest.json';
-    if (file_exists($archivePath) || file_exists($sidecarPath)) {
-        throw new RuntimeException('Candidate artifacts are immutable; existing path: ' . $archivePath);
-    }
-    $zip = new ZipArchive();
-    if ($zip->open($archivePath, ZipArchive::CREATE | ZipArchive::EXCL) !== true) {
-        throw new RuntimeException('Cannot create candidate plugin ZIP: ' . $archivePath);
-    }
+    $versionOutput = $pluginOutput . '/' . $pluginName . '/v' . $pluginVersion;
+    if (!is_dir($versionOutput) && !mkdir($versionOutput, 0775, true) && !is_dir($versionOutput)) throw new RuntimeException('Cannot create plugin version directory.');
+    $archivePath = $versionOutput . '/' . $pluginName . '-v' . $pluginVersion . '.zip';
+    $sidecarPath = $versionOutput . '/' . $pluginName . '-v' . $pluginVersion . '-manifest.json';
     $inventory = [];
     foreach ($sourceFiles as $relative => $sourcePath) {
         $archiveName = $pluginName . '/' . $relative;
-        $zip->addFile($sourcePath, $archiveName);
-        $inventory[] = [
-            'path' => $archiveName,
-            'size' => filesize($sourcePath),
-            'sha256' => strtolower(hash_file('sha256', $sourcePath)),
-        ];
+        $inventory[] = ['path' => $archiveName, 'size' => filesize($sourcePath), 'sha256' => strtolower(hash_file('sha256', $sourcePath))];
         $pluginSourceFiles[$archiveName] = $sourcePath;
     }
-    if (!$zip->close()) {
-        throw new RuntimeException('Cannot finalize plugin ZIP: ' . $archivePath);
+    if (file_exists($archivePath) || file_exists($sidecarPath)) {
+        if (!is_file($archivePath) || !is_file($sidecarPath)) throw new RuntimeException('Incomplete existing plugin version: ' . $archivePath);
+        $pluginPackageManifest = json_decode((string) file_get_contents($sidecarPath), true, 512, JSON_THROW_ON_ERROR);
+        if (($pluginPackageManifest['files'] ?? null) !== $inventory) {
+            throw new RuntimeException('Plugin contents changed; bump its version: ' . $pluginName);
+        }
+    } else {
+        $zip = new ZipArchive();
+        if ($zip->open($archivePath, ZipArchive::CREATE | ZipArchive::EXCL) !== true) throw new RuntimeException('Cannot create plugin ZIP.');
+        foreach ($sourceFiles as $relative => $sourcePath) $zip->addFile($sourcePath, $pluginName . '/' . $relative);
+        if (!$zip->close()) throw new RuntimeException('Cannot finalize plugin ZIP.');
+        $pluginPackageManifest = [
+            'app' => 'proma-pay', 'type' => 'optional-plugin',
+            'plugin_id' => $pluginId, 'plugin_name' => $pluginName, 'plugin_version' => $pluginVersion,
+            'built_at' => gmdate('c'), 'candidate_only' => true,
+            'release_gate_status' => $releaseGateStatus, 'production_availability_certified' => false,
+            'files' => $inventory,
+        ];
+        file_put_contents($sidecarPath, json_encode($pluginPackageManifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL);
+        file_put_contents($archivePath . '.sha256', hash_file('sha256', $archivePath) . '  ' . basename($archivePath) . PHP_EOL);
     }
-    $pluginPackageManifest = [
-        'app' => 'proma-pay',
-        'type' => 'optional-plugin-candidate',
-        'plugin_id' => $pluginId,
-        'plugin_name' => $pluginName,
-        'plugin_version' => $pluginVersion,
-        'core_version' => $coreVersion,
-        'built_at' => gmdate('c'),
-        'candidate_only' => true,
-        'release_gate_status' => $releaseGateStatus,
-        'production_availability_certified' => false,
-        'files' => $inventory,
-    ];
-    file_put_contents($sidecarPath, json_encode($pluginPackageManifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL);
     $plugins[$pluginName] = [
         'id' => $pluginId,
         'version' => $pluginVersion,
@@ -139,6 +134,7 @@ foreach ($pluginNames as $pluginName) {
 if (!$pluginsOnly && file_exists($fullPath)) {
     throw new RuntimeException('Candidate artifacts are immutable; existing path: ' . $fullPath);
 }
+if (!$pluginsOnly && !is_dir(dirname($fullPath)) && !mkdir(dirname($fullPath), 0775, true)) throw new RuntimeException('Cannot create full installer directory.');
 $fullFiles = [];
 if (!$pluginsOnly) {
     $coreZip = new ZipArchive();
@@ -246,6 +242,7 @@ foreach ($plugins as $pluginName => $plugin) {
     if ($zip->open($plugin['archive']) !== true) {
         throw new RuntimeException('Cannot reopen plugin ZIP: ' . $plugin['archive']);
     }
+    if ($zip->numFiles !== count($plugin['manifest']['files'])) throw new RuntimeException('Unexpected plugin archive entries.');
     foreach ($plugin['manifest']['files'] as $file) {
         $bytes = $zip->getFromName((string) $file['path']);
         if (!is_string($bytes) || !hash_equals((string) $file['sha256'], hash('sha256', $bytes))) {
@@ -283,10 +280,10 @@ if (is_file($sumPath)) {
     }
 }
 foreach ($archivePaths as $archivePath) {
-    $sumMap[basename($archivePath)] = strtolower(hash_file('sha256', $archivePath));
+    $sumMap[artifactChecksumName($root, $coreVersion, $archivePath)] = strtolower(hash_file('sha256', $archivePath));
 }
-foreach (glob($candidateRoot . '/updates/*.zip') ?: [] as $updateArchive) {
-    $sumMap[basename($updateArchive)] = strtolower(hash_file('sha256', $updateArchive));
+foreach (glob($candidateRoot . '/update/*.zip') ?: [] as $updateArchive) {
+    $sumMap[artifactChecksumName($root, $coreVersion, $updateArchive)] = strtolower(hash_file('sha256', $updateArchive));
 }
 ksort($sumMap, SORT_STRING);
 $sumLines = [];
@@ -303,7 +300,7 @@ foreach ($plugins as $pluginName => $plugin) {
     $readme .= '- ' . $pluginName . ' v' . $plugin['version'] . ': ' . basename($plugin['archive']) . "\n";
 }
 $readme .= "\nPlugin dependency: install and activate PromaAccounting before installing PromaAffiliate.\n";
-$defaultUpdateManifestPath = $candidateRoot . '/updates/PromaPay-Update-v' . $coreVersion . '-manifest.json';
+$defaultUpdateManifestPath = $candidateRoot . '/update/PromaPay-Update-v' . $coreVersion . '-manifest.json';
 $defaultUpdateManifest = is_file($defaultUpdateManifestPath)
     ? json_decode((string) file_get_contents($defaultUpdateManifestPath), true)
     : null;
@@ -311,12 +308,12 @@ $defaultBaseline = is_array($defaultUpdateManifest) ? (string) ($defaultUpdateMa
 if ($defaultBaseline !== '') {
     $readme .= '- Update from V' . $defaultBaseline . ': PromaPay-Update-v' . $coreVersion . ".zip\n";
 }
-foreach (glob($candidateRoot . '/updates/PromaPay-Update-v' . $coreVersion . '-from-v*.zip') ?: [] as $baselineUpdate) {
+foreach (glob($candidateRoot . '/update/PromaPay-Update-v' . $coreVersion . '-from-v*.zip') ?: [] as $baselineUpdate) {
     $baselineName = basename($baselineUpdate);
     preg_match('/-from-v(\d+\.\d+\.\d+)\.zip$/', $baselineName, $baselineMatch);
     $readme .= '- Update from V' . ($baselineMatch[1] ?? 'unknown') . ': ' . $baselineName . "\n";
 }
-foreach (glob($candidateRoot . '/updates/PromaPay-Universal-Core-Update-v' . $coreVersion . '-from-v*.zip') ?: [] as $universalUpdate) {
+foreach (glob($candidateRoot . '/update/PromaPay-Universal-Core-Update-v' . $coreVersion . '-from-v*.zip') ?: [] as $universalUpdate) {
     $universalName = basename($universalUpdate);
     preg_match('/-from-v(\d+\.\d+\.\d+)\.zip$/', $universalName, $universalMatch);
     $readme .= '- Universal Core update from V' . ($universalMatch[1] ?? 'unknown') . ': ' . $universalName . "\n";

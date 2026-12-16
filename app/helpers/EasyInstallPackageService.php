@@ -145,6 +145,7 @@ class EasyInstallPackageService
         }
         $blockedExact = [
             'config/database.php',
+            'config/deployment-release.php',
             'database/proma-pay-install.sql',
             '.env',
             'storage/logs/install.log',

@@ -10,8 +10,8 @@ if ($pluginRoot === false) {
 $mainFile = $pluginRoot . '/proma-pay-woocommerce.php';
 $mainSource = file_get_contents($mainFile);
 if (!is_string($mainSource)
-    || !preg_match('/^\s*\*\s*Version:\s*([0-9]+\.[0-9]+\.[0-9]+-rc\.[0-9]+)\s*$/m', $mainSource, $versionMatch)) {
-    throw new RuntimeException('Only a versioned WooCommerce release candidate can be packaged.');
+    || !preg_match('/^\s*\*\s*Version:\s*([0-9]+\.[0-9]+\.[0-9]+)\s*$/m', $mainSource, $versionMatch)) {
+    throw new RuntimeException('Only a versioned WooCommerce plugin can be packaged.');
 }
 $version = $versionMatch[1];
 $relativeFiles = ['proma-pay-woocommerce.php', 'readme.txt'];
@@ -59,13 +59,23 @@ $manifest = [
     'financial_mode' => 'test_credentials_only',
 ];
 $manifestJson = json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
-$outputDirectory = $root . '/bild/plugins/pre-release/proma-pay-woocommerce';
+$outputDirectory = $root . '/bild/plugins/proma-pay-woocommerce/v' . $version;
 if (!is_dir($outputDirectory) && !mkdir($outputDirectory, 0775, true) && !is_dir($outputDirectory)) {
     throw new RuntimeException('Unable to create plugin release output directory.');
 }
 $outputPath = $outputDirectory . '/PromaPay-WooCommerce-v' . $version . '.zip';
 $zip = new ZipArchive();
-if ($zip->open($outputPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+if (is_file($outputPath)) {
+    if ($zip->open($outputPath) !== true || $zip->getFromName('proma-pay-woocommerce/PROMAPAY-RELEASE-MANIFEST.json') !== $manifestJson) throw new RuntimeException('Plugin version already exists with different contents; bump its version.');
+    foreach ($files as $relative => $hash) {
+        $bytes = $zip->getFromName('proma-pay-woocommerce/' . $relative);
+        if (!is_string($bytes) || !hash_equals($hash, hash('sha256', $bytes))) throw new RuntimeException('Existing plugin checksum mismatch.');
+    }
+    $zip->close();
+    echo "WOOCOMMERCE_EXISTING_PACKAGE_VERIFIED\n";
+    exit(0);
+}
+if ($zip->open($outputPath, ZipArchive::CREATE | ZipArchive::EXCL) !== true) {
     throw new RuntimeException('Unable to create WooCommerce plugin package.');
 }
 foreach ($relativeFiles as $relative) {
@@ -73,6 +83,7 @@ foreach ($relativeFiles as $relative) {
 }
 $zip->addFromString('proma-pay-woocommerce/PROMAPAY-RELEASE-MANIFEST.json', $manifestJson);
 $zip->close();
+file_put_contents($outputPath . '.sha256', hash_file('sha256', $outputPath) . '  ' . basename($outputPath) . PHP_EOL);
 
 echo json_encode([
     'package' => str_replace('\\', '/', substr($outputPath, strlen($root) + 1)),

@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+require_once __DIR__ . '/artifact-paths.php';
 
 require_once dirname(__DIR__) . '/app/helpers/RetiredCoreFiles.php';
 
@@ -48,9 +49,10 @@ if (!$packageOnlyBuild) {
     echo "[GATE] Package-only rebuild: release gate has already passed for this source revision.\n";
 }
 
-$distCore = $root . '/bild/core';
-$distUpdates = $root . '/bild/updates';
-$distPlugins = $root . '/bild/plugins';
+$releaseRoot = coreArtifactDirectory($root, $version);
+$distCore = $releaseRoot . '/install';
+$distUpdates = $releaseRoot . '/update';
+$distPlugins = $root . '/bild/plugins/PromaAccounting/v' . $accountingVersion;
 foreach ([$distCore, $distUpdates, $distPlugins] as $directory) {
     if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
         throw new RuntimeException('Cannot create release directory: ' . $directory);
@@ -185,7 +187,7 @@ $coreExcluded = static function (string $relativePath) use ($normalize): bool {
     if (preg_match('#^(?:booklet|contact-modal)-v[\w.-]*\.(?:png|pdf)$#i', $path)) {
         return true;
     }
-    if (in_array($path, ['.env', 'config/database.php', 'installed.lock', '1.xlsx'], true)
+    if (in_array($path, ['.env', 'config/database.php', 'config/deployment-release.php', 'installed.lock', '1.xlsx'], true)
         || preg_match('#(?:^|/)\.env(?:\.[^/]*)?$#i', $path)) {
         return true;
     }

@@ -39,7 +39,7 @@ $assert(strpos($releaseGate, 'tests/woocommerce_release_package_phase10.php') !=
     && strpos($releaseGate, 'tests/static_final_integration_phase10.php') !== false
     && strpos($releaseGate, 'tests/integration_merchant_public_api_phase5.php') !== false,
     'Final release evidence is not wired into the release gate.');
-$assert(strpos($packageBuilder, '/bild/plugins/pre-release/proma-pay-woocommerce') !== false,
+$assert(strpos($packageBuilder, '/bild/plugins/proma-pay-woocommerce/v') !== false,
     'The prerelease package is not isolated from stable plugin release inputs.');
 $assert(strpos($releaseNotes, 'Production Ready نیست') !== false
     && strpos($releaseNotes, 'بانکی زنده') !== false,

@@ -4,7 +4,7 @@ Tags: installments, payments, woocommerce
 Requires at least: 7.1
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 0.8.0-rc.7
+Stable tag: 0.8.0
 License: GPL-2.0-or-later
 
 Connect WooCommerce to multiple test-environment Proma Pay installment services. The plugin provides a WooCommerce gateway, live server-calculated quotes, a separate deposit order routed to the merchant's selected online bank gateway, and pending contract/guarantee synchronization.
@@ -36,7 +36,7 @@ If the WordPress authentication salts change, stored encrypted credentials and p
 
 == Changelog ==
 
-= 0.8.0-rc.7 =
+= 0.8.0 =
 * Align checkout inputs, touch targets, and keyboard focus with the host theme while preserving its primary color.
 * Release candidate coordinated with Proma Pay Core V7.1.1; API and payment flow are unchanged.
 

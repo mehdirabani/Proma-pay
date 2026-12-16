@@ -25,5 +25,5 @@ foreach (['legal_policy_versions', 'contract_legal_policy_snapshots', 'legal_doc
     $assert(strpos($migration, $table) !== false, 'Legal migration is missing ' . $table . '.');
 }
 $builder = (string) file_get_contents($root . '/scripts/build-release.php');
-$assert(strpos($builder, "'/bild/core'") !== false && strpos($builder, "'/bild/updates'") !== false, 'Release output paths are not canonical.');
+$assert(strpos($builder, 'coreArtifactDirectory($root, $version)') !== false && strpos($builder, "'/update'") !== false, 'Release output paths are not canonical.');
 echo "STATIC_V150_OK\n";
