@@ -43,7 +43,9 @@ $assert(strpos($legalShow, 'legal-quick-update') !== false, 'legal quick update 
 $assert(strpos($legalIndex, 'legal-quick-update-') !== false && strpos($legalIndex, 'legal/storeProgress/') !== false && strpos($legalIndex, 'legal/storeCost/') !== false && strpos($legalIndex, 'legal/storeAttachment/') !== false, 'legal list quick actions missing');
 $assert(strpos($legalController, 'function storeProgress(') !== false, 'legal quick progress endpoint missing');
 $assert(strpos($css, '.proma-quick-action-card--form') !== false, 'legal quick action forms are not normalized');
-$assert(strpos($contractShow, 'proma-payment-log-table') !== false && strpos($contractShow, "\$payment['method'] ?? \$payment['payment_method']") !== false, 'contract customer payment log missing');
+$paymentReportView = (string) file_get_contents($root . '/app/views/contracts/payment-report.php');
+$assert(str_contains($contractShow, '/payment-report.php') && str_contains($paymentReportView, 'payment_method_label(')
+    && str_contains($paymentReportView, 'report_principal') && str_contains($paymentReportView, 'report_penalty'), 'contract payment breakdown missing');
 $assert(strpos($css, '.proma-contract-installments-card .table-wrap') !== false && strpos($css, '.page-body > .footer') !== false, 'contract overflow/footer containment missing');
 $assert(strpos($fileManager, "file-manager/view/") !== false && strpos($fileController, 'function view($uuid)') !== false, 'file inline view action missing');
 $assert(strpos($notifications, 'notifications-bulk-delete') !== false && strpos($notificationController, 'function bulkDelete()') !== false, 'bulk notification delete missing');
