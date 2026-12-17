@@ -2883,20 +2883,22 @@
       button.addEventListener('click', function () {
         if (!form || !result) return;
         const token = form.querySelector('[name="_csrf"]');
-        const apiKey = form.querySelector('[name="openrouter_api_key"]');
-        const model = form.querySelector('[name="openrouter_model"]');
+        const provider = form.elements.namedItem('ai_provider')?.value || 'openrouter';
+        const apiKey = form.elements.namedItem(provider + '_api_key');
+        const model = form.elements.namedItem(provider + '_model');
         button.disabled = true;
         const original = button.textContent;
         button.textContent = 'در حال تست...';
         result.className = 'ai-test-result';
-        result.textContent = 'در حال ارسال درخواست تست به OpenRouter...';
+        result.textContent = 'در حال بررسی اتصال به سرویس انتخاب‌شده…';
         fetchWithDeadline(button.getAttribute('data-ai-test-url'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
           body: new URLSearchParams({
             _csrf: token ? token.value : '',
-            openrouter_api_key: apiKey ? apiKey.value : '',
-            openrouter_model: model ? model.value : ''
+            ai_provider: provider,
+            [provider + '_api_key']: apiKey ? apiKey.value : '',
+            [provider + '_model']: model ? model.value : ''
           })
         }, 15000).then(function (response) {
           return response.json();
@@ -3868,12 +3870,19 @@
       for (let index = 0; index < raw.length; index += 1) output[index] = raw.charCodeAt(index);
       return output;
     };
+    const subscriptionMatchesKey = function (subscription) {
+      const current = subscription.options?.applicationServerKey;
+      if (!current) return true;
+      const expected = decodeKey(widget.dataset.publicKey);
+      const actual = new Uint8Array(current);
+      return actual.length === expected.length && actual.every((byte, index) => byte === expected[index]);
+    };
     const checkRegistration = function () {
       if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return;
       navigator.serviceWorker.getRegistration(widget.dataset.workerUrl).then(function (registration) {
         return registration ? registration.pushManager.getSubscription() : null;
       }).then(function (subscription) {
-        if (subscription && widget.dataset.subscribed !== '1') {
+        if (subscription && subscriptionMatchesKey(subscription) && Notification.permission === 'granted') {
           const key = subscription.getKey('p256dh');
           const auth = subscription.getKey('auth');
           if (!key || !auth) return;
@@ -3901,10 +3910,16 @@
       const permission = Notification.permission === 'granted' ? Promise.resolve('granted') : Notification.requestPermission();
       permission.then(function (result) {
         if (result !== 'granted') throw new Error(result === 'denied' ? 'اجازهٔ اعلان در تنظیمات مرورگر رد شده است؛ آن را از تنظیمات سایت فعال کنید.' : 'برای دریافت اعلان، اجازهٔ مرورگر لازم است.');
-        return navigator.serviceWorker.register(widget.dataset.workerUrl);
+        return navigator.serviceWorker.register(widget.dataset.workerUrl).then(function () {
+          return navigator.serviceWorker.ready;
+        });
       }).then(function (registration) {
         return registration.pushManager.getSubscription().then(function (subscription) {
-          return subscription || registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeKey(widget.dataset.publicKey) });
+          const subscribe = () => registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodeKey(widget.dataset.publicKey) });
+          if (!subscription) return subscribe();
+          if (subscriptionMatchesKey(subscription)) return subscription;
+          return post(widget.dataset.unsubscribeUrl, { endpoint: subscription.endpoint })
+            .then(() => subscription.unsubscribe()).then(subscribe);
         });
       }).then(function (subscription) {
         const toBase64Url = function (buffer) {

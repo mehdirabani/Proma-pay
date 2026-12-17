@@ -272,6 +272,7 @@ final class WebPushService extends Model
             'TTL: 86400', 'Urgency: normal', 'Content-Encoding: aes128gcm', 'Content-Type: application/octet-stream',
             'Authorization: vapid t=' . $jwt . ', k=' . self::publicKeyFromPrivate($private),
         ];
+        if (self::isWindowsEndpoint($endpoint)) $headers[] = 'X-WNS-Type: wns/raw';
         $handle = curl_init($endpoint);
         curl_setopt_array($handle, [
             CURLOPT_POST => true, CURLOPT_POSTFIELDS => $body, CURLOPT_RETURNTRANSFER => false,
@@ -339,7 +340,13 @@ final class WebPushService extends Model
         foreach (['fcm.googleapis.com', 'push.services.mozilla.com', 'push.apple.com'] as $allowed) {
             if ($host === $allowed || str_ends_with($host, '.' . $allowed)) return true;
         }
-        return false;
+        return self::isWindowsEndpoint($endpoint);
+    }
+
+    private static function isWindowsEndpoint(string $endpoint): bool
+    {
+        $host = strtolower(rtrim((string) parse_url($endpoint, PHP_URL_HOST), '.'));
+        return $host === 'notify.windows.com' || str_ends_with($host, '.notify.windows.com');
     }
 
     private static function safeLocalUrl(string $candidate): string

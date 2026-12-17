@@ -313,7 +313,7 @@ class ProfileController extends Controller
         } else {
             set_flash('error', 'درخواست در انتظار بررسی پیدا نشد.');
         }
-        redirect('profile-reviews', ['status' => 'pending']);
+        redirect('review', ['tab' => 'profile', 'status' => 'pending']);
     }
 
     public function reject($id)
@@ -325,7 +325,7 @@ class ProfileController extends Controller
         } else {
             set_flash('error', 'درخواست در انتظار بررسی پیدا نشد.');
         }
-        redirect('profile-reviews', ['status' => 'pending']);
+        redirect('review', ['tab' => 'profile', 'status' => 'pending']);
     }
 
     public function respond($id)

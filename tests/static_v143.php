@@ -52,7 +52,7 @@ $layout = (string) file_get_contents($root . '/app/views/layouts/app.php');
 $assert(strpos($profileController, 'ProfileRequest::paginated') !== false, 'Profile-review workspace is not paginated.');
 $assert(strpos($profileModel, 'statusSummary') !== false && strpos($profileModel, 'reviewer_name') !== false, 'Profile review audit hydration is incomplete.');
 $assert(strpos($profileView, 'تاریخچه این حساب') !== false && strpos($profileView, 'selection_submitted') !== false, 'Profile-review history or safe partial selection is missing.');
-$assert(strpos($layout, "['profile-reviews', 'تأیید اصلاح مشخصات'") !== false, 'Profile review is not an independent sidebar destination.');
+$assert(str_contains($layout, "['review', 'بررسی موارد ارسالی'") && str_contains($profileReviewsView ?? $profileView, "'tab' => 'profile'"), 'Profile review tab is missing.');
 
 $appCss = (string) file_get_contents($root . '/assets/css/app.css');
 $formsCss = (string) file_get_contents($root . '/assets/css/components/forms.css');

@@ -7,10 +7,8 @@ class NotificationsController extends Controller
         Auth::requireLogin();
         $webPushEnabled = WebPushService::enabled();
         $webPushPublicKey = '';
-        $webPushSubscribed = false;
         if ($webPushEnabled) {
             try { $webPushPublicKey = WebPushService::publicKey(); } catch (Throwable $e) {}
-            try { $webPushSubscribed = WebPushService::hasSubscription((int) Auth::id()); } catch (Throwable $e) {}
         }
         $this->render('notifications/index', [
             'title' => 'اعلان‌های من',
@@ -20,7 +18,6 @@ class NotificationsController extends Controller
             'broadcastRoles' => Auth::role() === 'admin' ? Model::fetchAll("SELECT DISTINCT role FROM users WHERE status='active' AND role IS NOT NULL ORDER BY role") : [],
             'webPushEnabled' => $webPushEnabled,
             'webPushPublicKey' => $webPushPublicKey,
-            'webPushSubscribed' => $webPushSubscribed,
         ]);
     }
 

@@ -14,6 +14,7 @@ $receiptPendingCount = (int) ($receiptPendingCount ?? count($receiptRequests ?? 
     <nav class="proma-settings-tabs" aria-label="نوع موارد ارسالی">
       <a class="tab-link <?= $activeTab === 'identity' ? 'active' : '' ?>" href="<?= e(url('review', ['tab' => 'identity'])) ?>">مدارک هویتی مشتریان <span class="badge badge-light-danger"><?= to_persian_digits($identityPendingCount) ?></span></a>
       <a class="tab-link <?= $activeTab === 'receipts' ? 'active' : '' ?>" href="<?= e(url('review', ['tab' => 'receipts'])) ?>">رسیدهای اقساط مشتریان <span class="badge badge-light-danger"><?= to_persian_digits($receiptPendingCount) ?></span></a>
+      <a class="tab-link" href="<?= e(url('review', ['tab' => 'profile'])) ?>">تأیید اصلاح مشخصات</a>
     </nav>
   </div>
 </section>

@@ -77,7 +77,7 @@ $assert(strpos($profileRequest, 'array_intersect_key($payload, self::fieldLabels
 $assert(strpos($usersView, 'proma-profile-review-card') === false, 'Profile review must not remain embedded in the users list.');
 $assert(strpos($profileReviewsController, 'ProfileRequest::paginated') !== false, 'Independent profile-review controller is missing pagination.');
 $assert(strpos($profileReviewsView, 'تأیید اصلاح مشخصات') !== false && strpos($profileReviewsView, 'تاریخچه این حساب') !== false, 'Independent management profile-review workspace is missing.');
-$assert(strpos($appLayout, "['profile-reviews', 'تأیید اصلاح مشخصات'") !== false, 'Profile-review workspace is not available from the admin sidebar.');
+$assert(str_contains($appLayout, "['review', 'بررسی موارد ارسالی'") && str_contains($profileReviewsView ?? $profileView, "'tab' => 'profile'"), 'Profile review tab is missing.');
 $assert(strpos($profileController, "'password' =>") === false, 'Profile requests must not persist a plaintext password.');
 
 $assert(strpos($authController, 'LoginThrottle::inspect') !== false && strpos($authController, 'LoginThrottle::recordFailure') !== false, 'Login rate limiting is not enforced.');

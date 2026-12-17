@@ -24,13 +24,13 @@ class ImportsController extends Controller
                 redirect('imports/preview/' . $batchId);
             }
             $settings = Settings::allKeyed();
-            if (trim((string) ($settings['openrouter_api_key'] ?? '')) === '') {
+            $client = OpenRouterClient::fromSettings($settings);
+            if (!$client->configured()) {
                 $deterministic['_validation_errors'] = ['ساختار داده با parser داخلی شناسایی نشد و کلید هوش مصنوعی تنظیم نیست. ستون‌های فایل را با عنوان‌های فارسی/انگلیسی شناخته‌شده وارد کنید.'];
                 ImportBatch::saveParsed($batchId, json_encode($deterministic, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE));
                 ImportBatch::saveValidation($batchId, $deterministic['_validation_errors']);
                 redirect('imports/preview/' . $batchId);
             }
-            $client = new OpenRouterClient($settings['openrouter_api_key'], $settings['openrouter_model']);
             $prompt = 'این داده خام فارسی یا جدولی را به JSON معتبر با کلیدهای customers، contracts، installments، guarantors و payments تبدیل کن. فقط JSON خروجی بده. اعداد فارسی و انگلیسی را تشخیص بده. تاریخ‌ها را اگر شمسی هستند به قالب yyyy/mm/dd شمسی نگه دار. مبلغ‌ها تومان هستند. نام، کد ملی، موبایل، شماره قرارداد، مبلغ، تاریخ، تعداد اقساط، ضامن، پرداخت و یادداشت را تا حد ممکن جدا و نرمال کن. اگر ستونی با مفهوم پیش پرداخت، بیعانه، پرداخت اولیه، مبلغ اولیه یا down payment وجود داشت آن را با کلید down_payment_amount داخل هر قرارداد برگردان. برای ردیف‌های ناقص، مقدار errors فارسی بگذار و چیزی را حدس خطرناک نزن.';
             $result = $client->analyze(json_encode($rows, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE), $prompt);
             if (!$result['ok']) {

@@ -7,11 +7,8 @@ class ReviewController extends Controller
         $this->requireRole('admin');
         $tab = preg_replace('/[^a-z0-9_-]/i', '', $_GET['tab'] ?? 'identity') ?: 'identity';
         if ($tab === 'profile') {
-            redirect('profile-reviews', [
-                'status' => $_GET['status'] ?? 'pending',
-                'role' => $_GET['role'] ?? '',
-                'q' => $_GET['q'] ?? '',
-            ]);
+            (new ProfileReviewsController())->index();
+            return;
         }
         $this->render('review/index', [
             'title' => 'بررسی موارد ارسالی',

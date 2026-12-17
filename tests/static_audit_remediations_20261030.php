@@ -24,7 +24,7 @@ $getRouteForms = [
     'app/views/legal/lawyer-payments.php' => 'legal/lawyerPayments',
     'app/views/merchant-portal/index.php' => 'merchant-portal',
     'app/views/portal/history.php' => 'portal/history',
-    'app/views/profile-reviews/index.php' => 'profile-reviews',
+    'app/views/profile-reviews/index.php' => 'review',
 ];
 foreach ($getRouteForms as $path => $route) {
     $view = $read($path);

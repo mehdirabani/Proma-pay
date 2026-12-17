@@ -12,9 +12,14 @@ $pageUrl = static function ($page) use ($filters) {
     ], static function ($value) {
         return $value !== '' && $value !== 0 && $value !== null;
     });
-    return url('profile-reviews', $query);
+    return url('review', ['tab' => 'profile'] + $query);
 };
 ?>
+<nav class="proma-settings-tabs card" aria-label="نوع موارد ارسالی">
+  <a class="tab-link" href="<?= e(url('review', ['tab' => 'identity'])) ?>">مدارک هویتی مشتریان</a>
+  <a class="tab-link" href="<?= e(url('review', ['tab' => 'receipts'])) ?>">رسیدهای اقساط مشتریان</a>
+  <a class="tab-link active" aria-current="page" href="<?= e(url('review', ['tab' => 'profile'])) ?>">تأیید اصلاح مشخصات</a>
+</nav>
 
 <section class="proma-section-header proma-page-header proma-profile-review-hero">
   <div>
@@ -22,14 +27,14 @@ $pageUrl = static function ($page) use ($filters) {
     <h1>تأیید اصلاح مشخصات</h1>
     <p>درخواست‌های اصلاح اطلاعات هویتی و تماس را مقایسه، به‌صورت جزئی تأیید و در تاریخچه هر حساب پیگیری کنید.</p>
   </div>
-  <a class="btn secondary" href="<?= e(url('profile-reviews', ['status' => 'pending'])) ?>"><?= proma_icon('history') ?><span>درخواست‌های باز</span></a>
+  <a class="btn secondary" href="<?= e(url('review', ['tab' => 'profile', 'status' => 'pending'])) ?>"><?= proma_icon('history') ?><span>درخواست‌های باز</span></a>
 </section>
 
 <section class="proma-review-summary" aria-label="خلاصه درخواست‌ها">
-  <a href="<?= e(url('profile-reviews', ['status' => 'pending'])) ?>"><span><?= proma_icon('history') ?></span><small>در انتظار بررسی</small><strong><?= to_persian_digits($summary['pending'] ?? 0) ?></strong></a>
-  <a href="<?= e(url('profile-reviews', ['status' => 'approved'])) ?>"><span><?= proma_icon('check') ?></span><small>تأیید کامل</small><strong><?= to_persian_digits($summary['approved'] ?? 0) ?></strong></a>
-  <a href="<?= e(url('profile-reviews', ['status' => 'partial'])) ?>"><span><?= proma_icon('edit') ?></span><small>تأیید جزئی</small><strong><?= to_persian_digits($summary['partial'] ?? 0) ?></strong></a>
-  <a href="<?= e(url('profile-reviews', ['status' => 'rejected'])) ?>"><span><?= proma_icon('slash') ?></span><small>رد شده</small><strong><?= to_persian_digits($summary['rejected'] ?? 0) ?></strong></a>
+  <a href="<?= e(url('review', ['tab' => 'profile', 'status' => 'pending'])) ?>"><span><?= proma_icon('history') ?></span><small>در انتظار بررسی</small><strong><?= to_persian_digits($summary['pending'] ?? 0) ?></strong></a>
+  <a href="<?= e(url('review', ['tab' => 'profile', 'status' => 'approved'])) ?>"><span><?= proma_icon('check') ?></span><small>تأیید کامل</small><strong><?= to_persian_digits($summary['approved'] ?? 0) ?></strong></a>
+  <a href="<?= e(url('review', ['tab' => 'profile', 'status' => 'partial'])) ?>"><span><?= proma_icon('edit') ?></span><small>تأیید جزئی</small><strong><?= to_persian_digits($summary['partial'] ?? 0) ?></strong></a>
+  <a href="<?= e(url('review', ['tab' => 'profile', 'status' => 'rejected'])) ?>"><span><?= proma_icon('slash') ?></span><small>رد شده</small><strong><?= to_persian_digits($summary['rejected'] ?? 0) ?></strong></a>
 </section>
 
 <section class="card proma-profile-review-workspace">
@@ -37,13 +42,14 @@ $pageUrl = static function ($page) use ($filters) {
     <div><h2>فهرست درخواست‌ها</h2><p><?= to_persian_digits($pagination['total'] ?? 0) ?> رویداد مطابق فیلتر فعلی</p></div>
   </div>
   <div class="card-body">
-    <form method="get" action="<?= e(url('profile-reviews')) ?>" class="proma-review-filter form-grid four">
-      <input type="hidden" name="route" value="profile-reviews">
+    <form method="get" action="<?= e(url('review')) ?>" class="proma-review-filter form-grid four">
+      <input type="hidden" name="route" value="review">
+      <input type="hidden" name="tab" value="profile">
       <label>جست‌وجوی حساب<input name="q" value="<?= e($filters['q'] ?? '') ?>" placeholder="نام، کد ملی، موبایل یا نام کاربری"></label>
       <label>نقش<select name="role"><option value="">همه نقش‌ها</option><?php foreach (($roleOptions ?? PluginManager::availableRoles()) as $role => $label): ?><option value="<?= e($role) ?>"<?= selected($filters['role'] ?? '', $role) ?>><?= e($label) ?></option><?php endforeach; ?></select></label>
       <label>وضعیت<select name="status"><option value="">همه وضعیت‌ها</option><?php foreach (['pending', 'approved', 'partial', 'rejected'] as $status): ?><option value="<?= e($status) ?>"<?= selected($filters['status'] ?? '', $status) ?>><?= e(ProfileRequest::statusLabel($status)) ?></option><?php endforeach; ?></select></label>
       <?php if (!empty($filters['user_id'])): ?><input type="hidden" name="user_id" value="<?= (int) $filters['user_id'] ?>"><?php endif; ?>
-      <div class="proma-field-actions"><button class="btn" type="submit"><?= proma_icon('eye') ?><span>اعمال فیلتر</span></button><a class="btn secondary" href="<?= e(url('profile-reviews')) ?>"><?= proma_icon('close') ?><span>پاک کردن</span></a></div>
+      <div class="proma-field-actions"><button class="btn" type="submit"><?= proma_icon('eye') ?><span>اعمال فیلتر</span></button><a class="btn secondary" href="<?= e(url('review', ['tab' => 'profile'])) ?>"><?= proma_icon('close') ?><span>پاک کردن</span></a></div>
     </form>
   </div>
 </section>
@@ -64,7 +70,7 @@ $pageUrl = static function ($page) use ($filters) {
           <span class="proma-avatar-choice <?= e($reviewAvatar) ?>" aria-label="<?= e($request['full_name'] ?? '') ?>"><img data-avatar-image src="<?= e(user_avatar_asset_url($request)) ?>" alt="آواتار <?= e($request['full_name'] ?? '') ?>" loading="lazy"></span>
           <div><strong><?= e($request['full_name'] ?? '') ?></strong><small><?= e(role_label($request['role'] ?? '')) ?> · <?= e(to_persian_digits($request['mobile'] ?? '')) ?></small><small dir="ltr"><?= e($request['username'] ?: $request['national_id'] ?: '-') ?></small></div>
         </div>
-        <div class="proma-review-meta"><span class="badge <?= e(badge_class($request['status'] ?? 'pending')) ?>"><?= e(ProfileRequest::statusLabel($request['status'] ?? 'pending')) ?></span><time><?= e(jdatetime($request['created_at'] ?? '')) ?></time><a href="<?= e(url('profile-reviews', ['status' => '', 'user_id' => (int) $request['user_id']])) ?>">تاریخچه این حساب</a></div>
+        <div class="proma-review-meta"><span class="badge <?= e(badge_class($request['status'] ?? 'pending')) ?>"><?= e(ProfileRequest::statusLabel($request['status'] ?? 'pending')) ?></span><time><?= e(jdatetime($request['created_at'] ?? '')) ?></time><a href="<?= e(url('review', ['tab' => 'profile', 'status' => '', 'user_id' => (int) $request['user_id']])) ?>">تاریخچه این حساب</a></div>
       </header>
 
       <form method="post" action="<?= e(url('profile/approve/' . (int) $request['id'])) ?>" class="proma-review-fields">

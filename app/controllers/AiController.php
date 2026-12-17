@@ -22,7 +22,7 @@ class AiController extends Controller
             redirect('ai');
         }
         $settings = Settings::allKeyed();
-        $client = new OpenRouterClient($settings['openrouter_api_key'], $settings['openrouter_model']);
+        $client = OpenRouterClient::fromSettings($settings);
         $context = $this->buildSystemContext($instruction);
         $systemPrompt = $this->assistantPrompt();
         $result = $client->analyze("دستور مدیر:\n{$instruction}\n\nداده‌های مجاز سامانه:\n" . json_encode($context, JSON_UNESCAPED_UNICODE), $systemPrompt);
