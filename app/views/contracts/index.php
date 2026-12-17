@@ -41,7 +41,7 @@ foreach (($contracts ?? []) as $summaryContract) {
 <header class="proma-page-intro proma-contracts-intro">
   <div><span class="proma-eyebrow"><?= $readOnly ? 'پرونده‌های شما' : 'عملیات مشتریان' ?></span><h1><?= e($pageTitle) ?></h1><p>مشاهدهٔ قراردادها، وضعیت اقساط و دسترسی به جزئیات هر پرونده.</p></div>
   <div class="proma-contracts-intro__actions">
-    <?php if (!$readOnly): ?><a class="btn secondary" data-xlsx-export href="<?= e(url('contracts/export')) ?>"><?= proma_icon('download') ?><span>خروجی Excel</span></a><button class="btn" type="button" data-open-modal="create-contract"><?= proma_icon('plus') ?><span>قرارداد جدید</span></button><?php endif; ?>
+    <?php if (!$readOnly): ?><a class="btn secondary" href="<?= e(url('contracts/printBlank')) ?>">چاپ قالب خام قرارداد</a><a class="btn secondary" data-xlsx-export href="<?= e(url('contracts/export')) ?>"><?= proma_icon('download') ?><span>خروجی اکسل</span></a><button class="btn" type="button" data-open-modal="create-contract"><?= proma_icon('plus') ?><span>قرارداد جدید</span></button><?php endif; ?>
   </div>
 </header>
 <div class="proma-contracts-summary" aria-label="خلاصه قراردادها">
@@ -65,7 +65,7 @@ foreach (($contracts ?? []) as $summaryContract) {
     <form method="get" action="<?= e(url($contractsRoute)) ?>" class="form-grid three proma-filter-toolbar proma-filter-toolbar--contracts" data-ajax-filter data-ajax-target="[data-ajax-results='contracts']">
       <input type="hidden" name="route" value="<?= e($contractsRoute) ?>">
       <input type="hidden" name="view" value="<?= e($viewMode) ?>">
-      <label class="full">جستجو در قرارداد و مشتری<input name="q" value="<?= e($_GET['q'] ?? '') ?>" placeholder="شماره قرارداد، نام، کد ملی یا موبایل"></label>
+      <label class="full">جستجوی قرارداد، مشتری یا کالا<input name="q" value="<?= e($_GET['q'] ?? '') ?>" placeholder="شماره قرارداد، نام، موبایل یا شماره سریال کامل کالا"></label>
       <div class="proma-filter-actions"><button class="btn secondary" type="submit">جستجو</button><span class="proma-ajax-status" data-ajax-status></span></div>
     </form>
   </div>

@@ -148,9 +148,11 @@ class Contract extends Model
             $params[] = (int) $filters['operator_id'];
         }
         if (!empty($filters['search'])) {
-            $needle = '%' . to_english_digits($filters['search']) . '%';
-            $where[] = '(c.contract_number LIKE ? OR u.full_name LIKE ? OR u.national_id LIKE ? OR u.mobile LIKE ? OR u.secondary_phone LIKE ?)';
-            array_push($params, $needle, $needle, $needle, $needle, $needle);
+            $query = trim(to_english_digits((string) $filters['search']));
+            $needle = '%' . $query . '%';
+            $where[] = '(c.contract_number LIKE ? OR u.full_name LIKE ? OR u.national_id LIKE ? OR u.mobile LIKE ? OR u.secondary_phone LIKE ?
+                OR EXISTS (SELECT 1 FROM contract_items ci WHERE ci.contract_id = c.id AND (ci.imei_1 = ? OR ci.imei_2 = ?)))';
+            array_push($params, $needle, $needle, $needle, $needle, $needle, $query, $query);
         }
         return $where;
     }
@@ -321,10 +323,11 @@ class Contract extends Model
             return [];
         }
         $needle = '%' . $query . '%';
-        $params = ['cancelled', $needle, $needle, $needle, $needle, $needle];
+        $params = ['cancelled', $needle, $needle, $needle, $needle, $needle, $query, $query];
         $where = [
             'c.status != ?',
-            '(c.contract_number LIKE ? OR u.full_name LIKE ? OR u.national_id LIKE ? OR u.mobile LIKE ? OR u.secondary_phone LIKE ?)',
+            '(c.contract_number LIKE ? OR u.full_name LIKE ? OR u.national_id LIKE ? OR u.mobile LIKE ? OR u.secondary_phone LIKE ?
+                OR EXISTS (SELECT 1 FROM contract_items ci WHERE ci.contract_id = c.id AND (ci.imei_1 = ? OR ci.imei_2 = ?)))',
         ];
         if (!empty($filters['operator_id'])) {
             $where[] = 'c.assigned_operator_id = ?';

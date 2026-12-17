@@ -31,11 +31,11 @@ $amendmentStatusLabels = [
 
       <?php if ($canManageAmendments): ?>
         <details class="mt-3">
-          <summary class="btn secondary">ثبت درخواست اصلاحیه مالی</summary>
+          <summary class="btn secondary">ثبت درخواست اصلاحیه مالی یا افزودن قسط دلخواه</summary>
           <div class="card mt-3">
             <div class="card-body">
               <div class="notice warning">پیش‌نمایش فقط برنامه آینده را با ارقام صریح واردشده مقایسه می‌کند. موتور مالی نسخهٔ فعلی سیاستی برای محاسبه مجدد مانده آینده ندارد؛ مبلغ قسط جدید خودکار حدس زده نمی‌شود. اقساط دارای سابقه مالی باید بدون تغییر در برنامه بمانند.</div>
-              <form method="post" action="<?= e(url('contracts/requestAmendment/' . (int) $contract['id'])) ?>" data-contract-amendment-form data-preview-url="<?= e(url('contracts/previewAmendment/' . (int) $contract['id'])) ?>" data-next-row="<?= count($scheduleEditor) ?>">
+              <form method="post" action="<?= e(url('contracts/requestAmendment/' . (int) $contract['id'])) ?>" data-contract-amendment-form data-preview-url="<?= e(url('contracts/previewAmendment/' . (int) $contract['id'])) ?>" data-next-row="<?= max(1, count($scheduleEditor)) ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="preview_fingerprint" value="" data-amendment-preview-fingerprint>
                 <input type="hidden" name="idempotency_key" value="<?= e($amendmentIdempotencyKey) ?>">
@@ -64,7 +64,7 @@ $amendmentStatusLabels = [
                   <?php endforeach; ?>
                   <?php if (!$scheduleEditor): ?><tr data-amendment-row data-protected="0"><td>قسط جدید<input type="hidden" name="schedule[0][installment_id]" value="0"></td><td><input type="date" name="schedule[0][due_date]" required></td><td><input type="number" name="schedule[0][base_amount]" min="1" step="1" required></td><td>قابل اصلاح در صورت تأیید</td><td><button class="btn small danger" type="button" data-remove-amendment-row>حذف</button></td></tr><?php endif; ?>
                 </tbody></table></div>
-                <div class="actions mt-3"><button class="btn secondary" type="button" data-add-amendment-row>افزودن قسط آینده</button><button class="btn secondary" type="button" data-preview-amendment>پیش‌نمایش مالیِ فقط‌خواندنی</button><button class="btn" type="submit" data-submit-amendment disabled>ثبت درخواست برای تأیید</button></div>
+                <div class="actions mt-3"><button class="btn secondary" type="button" data-add-amendment-row>افزودن قسط با مبلغ و سررسید دلخواه</button><button class="btn secondary" type="button" data-preview-amendment>پیش‌نمایش مالیِ فقط‌خواندنی</button><button class="btn" type="submit" data-submit-amendment disabled>ثبت درخواست برای تأیید</button></div>
                 <div class="notice mt-3" data-amendment-preview-output aria-live="polite">پیش‌نمایش را اجرا کنید تا اختلاف مبلغ آینده و شناسه نسخه پایه ثبت شود.</div>
               </form>
             </div>

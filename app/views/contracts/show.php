@@ -327,7 +327,9 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
     <div class="card-header card-no-border">
       <div class="header-top">
         <h2>اقساط</h2>
-        <?php if ($canManageActiveContract): ?><a class="btn small" href="#contract-amendments" data-contract-tab-link="amendments">درخواست اصلاح اقساط</a><?php endif; ?>
+        <?php if ($canManageActiveContract && $canManageAmendments && empty($amendmentWorkspace['migration_required'])): ?>
+          <a class="btn small" href="#contract-amendments" data-contract-tab-link="amendments" data-start-custom-installment>افزودن قسط دلخواه</a>
+        <?php endif; ?>
       </div>
     </div>
     <?php if ($canManageActiveContract): ?><form method="post" action="<?= e(url('contracts/bulkInstallmentAction/' . (int) $contract['id'])) ?>" id="installment-bulk-form"><?= csrf_field() ?><input type="hidden" name="settlement_scope" value="selected" data-installment-payment-scope><?php endif; ?>

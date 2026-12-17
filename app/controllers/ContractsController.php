@@ -858,6 +858,15 @@ class ContractsController extends Controller
         }
     }
 
+    public function printBlank()
+    {
+        $this->requireRole('admin');
+        $template = ContractTemplateService::getEffectiveTemplate();
+        $settings = Settings::allKeyed();
+        $scheduleRows = max(1, min(60, (int) to_english_digits((string) ($_GET['rows'] ?? '12'))));
+        $this->render('contracts/print-blank', compact('template', 'settings', 'scheduleRows'), null);
+    }
+
     public function printPayments($id)
     {
         Auth::requireLogin();

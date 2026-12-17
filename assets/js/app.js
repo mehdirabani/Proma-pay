@@ -3520,7 +3520,25 @@
         event.preventDefault();
         activate(name);
         const panel = panels.find(function (item) { return item.getAttribute('data-contract-tab-panel') === name; });
-        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (panel) {
+          if (link.hasAttribute('data-start-custom-installment')) {
+            const form = panel.querySelector('[data-contract-amendment-form]');
+            const details = form && form.closest('details');
+            if (details) details.open = true;
+            const add = form && form.querySelector('[data-add-amendment-row]');
+            if (add) {
+              const rows = form.querySelector('[data-amendment-schedule-rows]');
+              const emptyDate = rows.querySelector('input[type="hidden"][value="0"]')?.closest('tr')?.querySelector('input[type="date"], .proma-date-input');
+              if (!emptyDate) {
+                add.click();
+                const count = form.elements.namedItem('terms[months]');
+                if (count && Number(count.value) < Number(count.max)) count.stepUp();
+              }
+              (emptyDate || rows.lastElementChild?.querySelector('input[type="date"], .proma-date-input'))?.focus({ preventScroll: true });
+            }
+          }
+          panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
       });
     });
     const hash = (window.location.hash || '').replace(/^#contract-/, '');
