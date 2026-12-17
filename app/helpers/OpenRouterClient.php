@@ -120,7 +120,7 @@ class OpenRouterClient
             return $this->mapError($status, is_array($json) ? $json : null, $response);
         }
         if (!is_array($json)) {
-            return ['ok' => false, 'error' => 'پاسخ سرویس هوش مصنوعی قابل خواندن نیست.', 'details' => mb_substr($response, 0, 300, 'UTF-8'), 'type' => 'bad_response'];
+            return ['ok' => false, 'error' => 'پاسخ سرویس هوش مصنوعی قابل خواندن نیست.', 'details' => '', 'type' => 'bad_response'];
         }
         $content = $json['choices'][0]['message']['content'] ?? '';
         return ['ok' => $content !== '', 'content' => $content, 'raw' => $json, 'error' => $content === '' ? 'پاسخ قابل استفاده‌ای دریافت نشد.' : null];
@@ -142,7 +142,7 @@ class OpenRouterClient
         return [
             'ok' => false,
             'error' => 'خطا در ارتباط با سرویس هوش مصنوعی',
-            'details' => $this->friendlyDetails($message ?: mb_substr((string) $raw, 0, 300, 'UTF-8')),
+            'details' => $this->friendlyDetails($message),
             'type' => 'connection_error',
         ];
     }
@@ -153,6 +153,7 @@ class OpenRouterClient
         if ($message === '') {
             return 'جزئیات بیشتری از سرویس دریافت نشد.';
         }
-        return preg_replace('/sk-or-[A-Za-z0-9_\-]+/', 'کلید مخفی', $message);
+        if ($this->apiKey !== '') $message = str_replace($this->apiKey, 'کلید مخفی', $message);
+        return mb_substr(preg_replace('/sk-or-[A-Za-z0-9_\-]+/', 'کلید مخفی', $message), 0, 300, 'UTF-8');
     }
 }
