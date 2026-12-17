@@ -34,6 +34,26 @@
   --proma-control-danger: var(--proma-field-error);
 }
 
+/* Report filters share the same control surface as the application forms. */
+:is(.proma-recon__filters, .proma-recon__scan-form, .portfolio-filters)
+  :is(input:not([type="hidden"]), select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--proma-control-height, 48px);
+  border: 1px solid var(--proma-line, #e4e8ef);
+  border-radius: var(--proma-control-radius, 10px);
+  padding: var(--proma-control-padding-block, 9px) var(--proma-control-padding-inline, 12px);
+  background-color: var(--proma-control-bg, #f5f6fa);
+  color: var(--proma-control-text, #171a2b);
+  font: inherit;
+}
+
+:is(.proma-recon__filters, .portfolio-filters) :is(input, select):focus-visible {
+  outline: 2px solid var(--proma-primary, #5929e4);
+  outline-offset: 2px;
+}
+
 .proma-form-grid,
 .proma-form-row,
 .form-grid,

@@ -174,14 +174,8 @@
   };
 
   const parseJalaliParts = function (value) {
-    const clean = toEnglishDigits(value).trim();
-    const match = clean.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})$/);
-    if (!match) return todayJalali();
-    const year = Number(match[1]);
-    const month = Number(match[2]);
-    const day = Number(match[3]);
-    if (year > 1600) return gregorianToJalali(year, month, day);
-    return [year, Math.max(1, Math.min(12, month)), Math.max(1, Math.min(31, day))];
+    const parsed = normalizeJalaliDateInput(value);
+    return parsed ? parsed.jalali : todayJalali();
   };
 
   const showToast = function (message, type) {
@@ -502,7 +496,7 @@
       modal.setAttribute('aria-hidden', 'true');
       syncPageState();
       modal.dispatchEvent(new CustomEvent('proma:modal-closed'));
-      if (restoreFocus !== false && lastOpener && typeof lastOpener.focus === 'function' && document.contains(lastOpener)) {
+      if (restoreFocus !== false && !modal.matches('[data-jalali-modal]') && lastOpener && typeof lastOpener.focus === 'function' && document.contains(lastOpener)) {
         lastOpener.focus({ preventScroll: true });
       }
     };
@@ -554,6 +548,11 @@
         }, 180);
       });
     });
+    const calendarModal = document.querySelector('[data-jalali-modal]');
+    if (calendarModal && !calendarModal.dataset.modalLifecycleBound) {
+      calendarModal.dataset.modalLifecycleBound = '1';
+      calendarModal.addEventListener('proma:calendar-visibility', syncPageState);
+    }
 
     document.querySelectorAll('[data-open-modal]').forEach(function (button) {
       if (button.dataset.modalOpenBound === '1') return;
@@ -2352,7 +2351,8 @@
 
   const initJalaliDateInputs = function () {
     const modal = document.querySelector('[data-jalali-modal]');
-    if (!modal) return;
+    if (!modal || modal.dataset.jalaliInitialized === '1') return;
+    modal.dataset.jalaliInitialized = '1';
     const monthNames = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
     const weekDays = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
     const grid = modal.querySelector('[data-jalali-grid]');
@@ -2360,6 +2360,7 @@
     const yearInput = modal.querySelector('[data-jalali-year]');
     const monthSelect = modal.querySelector('[data-jalali-month]');
     let activeInput = null;
+    let activeTrigger = null;
     let ownerDialog = null;
     let view = todayJalali();
 
@@ -2368,7 +2369,12 @@
       ownerDialog = null;
     };
 
-    modal.addEventListener('proma:modal-closed', restoreModalToDocument);
+    modal.addEventListener('proma:modal-closed', function () {
+      restoreModalToDocument();
+      if (activeTrigger && activeTrigger.isConnected) activeTrigger.focus();
+      activeTrigger = null;
+      activeInput = null;
+    });
 
     if (monthSelect && !monthSelect.options.length) {
       monthNames.forEach(function (name, index) {
@@ -2425,14 +2431,17 @@
           }
           modal.classList.remove('open');
           modal.setAttribute('aria-hidden', 'true');
+          modal.dispatchEvent(new Event('proma:calendar-visibility'));
           modal.dispatchEvent(new CustomEvent('proma:modal-closed'));
         });
         grid.appendChild(button);
       }
     };
 
-    const openForInput = function (input) {
+    const openForInput = function (input, trigger) {
+      if (input.disabled || input.readOnly) return;
       activeInput = input;
+      activeTrigger = trigger;
       ownerDialog = input.closest('dialog[open]');
       if (ownerDialog) ownerDialog.appendChild(modal);
       else restoreModalToDocument();
@@ -2440,6 +2449,9 @@
       render();
       modal.classList.add('open');
       modal.setAttribute('aria-hidden', 'false');
+      modal.dispatchEvent(new Event('proma:calendar-visibility'));
+      const firstDay = grid && grid.querySelector('button:not(:disabled)');
+      if (firstDay) firstDay.focus();
     };
 
     const bindInput = function (input) {
@@ -2455,7 +2467,7 @@
         input.type = 'text';
         input.setAttribute('inputmode', 'numeric');
         input.setAttribute('dir', 'ltr');
-        input.setAttribute('placeholder', input.getAttribute('placeholder') || '۱۴۰۵/۰۱/۰۱');
+        input.setAttribute('placeholder', input.getAttribute('placeholder') || 'سال/ماه/روز');
         input.dataset.jalaliNativeDate = '1';
         if (minimum) input.dataset.jalaliMin = minimum;
         if (maximum) input.dataset.jalaliMax = maximum;
@@ -2498,21 +2510,25 @@
           syncNativeDate();
         });
         syncNativeDate();
+        if (input.form) input.form.addEventListener('reset', function () {
+          setTimeout(syncNativeDate, 0);
+        });
       }
       if (!input.readOnly && !input.disabled) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'proma-date-trigger icon-only';
+        button.className = 'proma-date-trigger';
         button.setAttribute('title', 'انتخاب تاریخ شمسی');
         button.setAttribute('aria-label', 'انتخاب تاریخ شمسی');
-        button.innerHTML = '<i data-feather="calendar"></i>';
+        button.setAttribute('aria-haspopup', 'dialog');
+        if (modal.id) button.setAttribute('aria-controls', modal.id);
+        button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>';
         button.addEventListener('click', function () {
-          openForInput(input);
+          openForInput(input, button);
         });
         wrapper.appendChild(button);
       }
       if (transportInput) wrapper.insertAdjacentElement('afterend', transportInput);
-      if (window.feather && window.feather.replace) window.feather.replace();
     };
 
     const dateInputSelector = [

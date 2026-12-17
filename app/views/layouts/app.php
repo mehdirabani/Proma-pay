@@ -412,13 +412,24 @@ $sidebarIcon = static function (array $item, string $sprite, bool $filled = fals
           <nav class="proma-navigation-menu" aria-label="منوی اصلی">
             <div id="sidebar-menu">
               <ul class="proma-navigation-list">
+                <?php
+                  $activeRoute = '';
+                  foreach ($nav as $entry) {
+                      foreach (array_merge([$entry], $entry[4] ?? []) as $link) {
+                          $prefix = $link[0];
+                          if (str_starts_with($route, $prefix) && strlen($prefix) > strlen($activeRoute)) {
+                              $activeRoute = $prefix;
+                          }
+                      }
+                  }
+                ?>
                 <?php foreach ($nav as $item): ?>
                   <?php
                     $children = $item[4] ?? [];
-                    $active = strpos($route, $item[0]) === 0 || ($route === 'dashboard' && $item[0] === 'dashboard');
+                    $active = $activeRoute === $item[0];
                     if (!$active && $children) {
                         foreach ($children as $child) {
-                            if (strpos($route, $child[0]) === 0) {
+                            if ($activeRoute === $child[0]) {
                                 $active = true;
                                 break;
                             }
@@ -437,8 +448,8 @@ $sidebarIcon = static function (array $item, string $sprite, bool $filled = fals
                       </button>
                       <ul class="proma-navigation-submenu"<?= $active ? '' : ' hidden' ?>>
                         <?php foreach ($children as $child): ?>
-                          <?php $childActive = strpos($route, $child[0]) === 0; ?>
-                          <li><a class="<?= $childActive ? 'active' : '' ?>" href="<?= e(url($child[0])) ?>"><?= e($child[1]) ?></a></li>
+                          <?php $childActive = $activeRoute === $child[0]; ?>
+                          <li><a class="<?= $childActive ? 'active' : '' ?>"<?= $childActive ? ' aria-current="page"' : '' ?> href="<?= e(url($child[0])) ?>"><?= e($child[1]) ?></a></li>
                         <?php endforeach; ?>
                       </ul>
                     <?php else: ?>
@@ -495,11 +506,11 @@ $sidebarIcon = static function (array $item, string $sprite, bool $filled = fals
         </div>
       </div>
 
-      <div class="modal proma-jalali-modal" id="proma-jalali-modal" data-jalali-modal data-system-date="<?= e(date('Y-m-d')) ?>">
+      <div class="modal proma-jalali-modal" id="proma-jalali-modal" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="proma-jalali-title" data-jalali-modal data-system-date="<?= e(date('Y-m-d')) ?>">
         <div class="modal-content">
           <div class="modal-header">
-            <h3 data-jalali-title>انتخاب تاریخ شمسی</h3>
-            <button class="icon-btn" type="button" data-close-modal>×</button>
+            <h3 id="proma-jalali-title" data-jalali-title>انتخاب تاریخ شمسی</h3>
+            <button class="icon-btn" type="button" data-close-modal aria-label="بستن تقویم">×</button>
           </div>
           <div class="modal-body">
             <div class="proma-jalali-toolbar">

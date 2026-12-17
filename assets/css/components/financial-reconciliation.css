@@ -19,8 +19,8 @@
 .proma-recon__count{white-space:nowrap;color:var(--proma-muted,#6c7288);font-size:.82rem}
 .proma-recon__scan-form,.proma-recon__filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px}
 .proma-recon__scan-form label,.proma-recon__filters label,.proma-recon__actions label{display:grid;gap:6px;min-width:150px;color:#4d5268;font-size:.78rem;font-weight:700}
-.proma-recon__scan-form input,.proma-recon__scan-form select,.proma-recon__filters input,.proma-recon__filters select,.proma-recon__actions input,.proma-recon__actions select,.proma-recon__actions textarea,.proma-recon__note-form textarea{width:100%;min-height:40px;border:1px solid #dfe2ec;border-radius:9px;background:#fff;padding:8px 10px;color:var(--proma-text,#171a2b);font:inherit;font-weight:400}
-.proma-recon__scan-form .btn{min-height:40px}
+.proma-recon__actions input,.proma-recon__actions select,.proma-recon__actions textarea,.proma-recon__note-form textarea{width:100%;min-height:40px;border:1px solid #dfe2ec;border-radius:9px;background:#fff;padding:8px 10px;color:var(--proma-text,#171a2b);font:inherit;font-weight:400}
+.proma-recon__scan-form .btn,.proma-recon__filter-actions .btn{min-height:var(--proma-control-height,48px)}
 .proma-recon__run{display:grid;gap:12px;margin-top:18px;padding:16px;border:1px solid #e4e1f5;border-radius:12px;background:#faf9ff}
 .proma-recon__run-head,.proma-recon__run-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
 .proma-recon__run-meta{justify-content:flex-start;color:var(--proma-muted,#6c7288);font-size:.76rem}
@@ -36,9 +36,8 @@
 .proma-recon__badge--running{background:#eeeaff;color:#5c42be}.proma-recon__badge--completed,.proma-recon__badge--resolved{background:#e5f7f0;color:#167956}.proma-recon__badge--partial,.proma-recon__badge--failed,.proma-recon__badge--failed_verification{background:#fff0e8;color:#aa4c17}
 .proma-recon__classification--historical_coverage_gap,.proma-recon__badge--known_historical_gap{background:#fff5d8;color:#8d6811}.proma-recon__classification--insufficient_evidence,.proma-recon__badge--needs_more_evidence{background:#edf2f8;color:#4c607b}.proma-recon__classification--verified_mismatch{background:#ffe9ec;color:#a52a3d}
 .proma-recon__filters{padding:14px;margin-bottom:14px;border-radius:12px;background:#fafbfe}
-.proma-recon__filters label{flex:1 1 145px;min-width:130px}
-.proma-recon__filters input,.proma-recon__filters select{min-height:36px;padding:6px 8px;font-size:.78rem}
-.proma-recon__filter-actions{display:flex;gap:7px;align-items:center}
+.proma-recon__filters label{flex:1 1 155px;min-width:min(100%,150px)}
+.proma-recon__filter-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
 .proma-recon__table-wrap{overflow:auto}
 .proma-recon__table{min-width:1180px;margin:0}
 .proma-recon__table th{white-space:nowrap;color:#54596e;font-size:.75rem}

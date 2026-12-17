@@ -4144,29 +4144,47 @@ label:has(> input[data-select-filter="customer-select"]) {
 }
 
 .proma-date-input-wrap {
-  position: relative;
-  display: block;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  direction: rtl;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
-.proma-date-input-wrap .proma-date-input {
+.proma-date-input-wrap > .proma-date-input {
   width: 100%;
-  padding-inline-end: 46px !important;
+  min-width: 0;
+  box-sizing: border-box;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
-.proma-date-trigger {
-  position: absolute;
-  inset-block: 50% auto;
-  inset-inline-end: 7px;
-  transform: translateY(-50%);
+.proma-date-input-wrap > .proma-date-trigger {
+  position: static;
+  display: inline-grid;
+  place-items: center;
+  align-self: stretch;
+  width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--proma-control-radius, 10px);
   color: var(--proma-primary);
   background: var(--proma-primary-soft);
   cursor: pointer;
 }
 
-.proma-date-trigger:hover {
+.proma-date-trigger svg {
+  width: 1.125rem;
+  height: 1.125rem;
+  pointer-events: none;
+}
+
+.proma-date-trigger:hover,
+.proma-date-trigger:focus-visible {
   color: #fff;
   background: var(--proma-primary);
 }
@@ -6088,14 +6106,6 @@ body.dark-only .proma-payment-card__qr-grid {
   .proma-payment-method-switch button {
     width: 100%;
     justify-content: center;
-  }
-
-  .proma-date-input-wrap {
-    width: 100%;
-  }
-
-  .proma-date-input-wrap .proma-date-input {
-    min-width: 0;
   }
 
   .proma-timeline-item {
