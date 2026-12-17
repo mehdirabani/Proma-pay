@@ -340,7 +340,12 @@ foreach ($payments as $payment) {
 </section>
 
 <section class="card">
-  <div class="card-header card-no-border"><h2>لاگ پرداخت‌های مرتبط</h2></div>
+  <div class="card-header card-no-border">
+    <h2>سوابق پرداخت‌های مرتبط</h2>
+    <?php if ($canOpenContract && in_array(Auth::role(), ['admin', 'lawyer'], true)): ?>
+      <a class="btn secondary" href="<?= e(url('contracts/printPayments/' . (int) $case['contract_id'])) ?>">گزارش قابل چاپ پرداخت‌ها</a>
+    <?php endif; ?>
+  </div>
   <div class="table-wrap">
     <table>
       <thead><tr><th scope="col">تاریخ</th><th scope="col">قسط</th><th scope="col">مبلغ</th><th scope="col">روش</th><th scope="col">وضعیت</th><th scope="col">شرح</th></tr></thead>

@@ -555,49 +555,13 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
 <section class="card" data-contract-tab-panel="payments" hidden>
   <div class="card-header card-no-border">
     <div class="header-top">
-      <div>
-        <h2>لاگ پرداخت‌های مشتری</h2>
-        <p>پرداخت‌های ثبت‌شده همین قرارداد با جزئیات قسط، روش پرداخت و زمان ثبت.</p>
-      </div>
-      <span class="badge info"><?= to_persian_digits(count($paymentTimeline ?? [])) ?> رکورد</span>
+      <h2>سوابق پرداخت قرارداد</h2>
+      <?php if (in_array(Auth::role(), ['admin', 'lawyer'], true)): ?>
+        <a class="btn secondary" href="<?= e(url('contracts/printPayments/' . (int) $contract['id'])) ?>">گزارش قابل چاپ</a>
+      <?php endif; ?>
     </div>
   </div>
-  <div class="card-body">
-    <div class="proma-payment-timeline compact">
-      <?php foreach (($paymentTimeline ?? []) as $payment): ?>
-        <div class="proma-timeline-item">
-          <span class="proma-timeline-dot"></span>
-          <div>
-            <strong><?= money_toman($payment['amount']) ?></strong>
-            <p><?= e(payment_type_label($payment['payment_type'] ?? 'installment')) ?><?= !empty($payment['installment_number']) ? ' - قسط ' . to_persian_digits($payment['installment_number']) : '' ?></p>
-          </div>
-          <time><?= e(jdatetime($payment['paid_at'] ?? $payment['payment_date'] ?? $payment['created_at'])) ?></time>
-        </div>
-      <?php endforeach; ?>
-      <?php if (empty($paymentTimeline)): ?><div class="empty">پرداخت موفقی ثبت نشده است.</div><?php endif; ?>
-    </div>
-    <?php if (!empty($paymentTimeline)): ?>
-      <div class="table-wrap proma-payment-log-table">
-        <table>
-          <thead><tr><th scope="col">تاریخ و ساعت</th><th scope="col">قسط</th><th scope="col">نوع</th><th scope="col">روش</th><th scope="col">مبلغ</th><th scope="col">وضعیت</th><th scope="col">شناسه</th></tr></thead>
-          <tbody>
-          <?php foreach ($paymentTimeline as $payment): ?>
-            <?php $paymentMoment = $payment['paid_at'] ?? $payment['payment_date'] ?? $payment['created_at'] ?? ''; ?>
-            <tr>
-              <td><?= e(jdatetime($paymentMoment)) ?></td>
-              <td><?= !empty($payment['installment_number']) ? 'قسط ' . to_persian_digits($payment['installment_number']) : '—' ?></td>
-              <td><?= e(payment_type_label($payment['payment_type'] ?? 'installment')) ?></td>
-              <td><?= e(payment_method_label($payment['method'] ?? $payment['payment_method'] ?? 'manual')) ?></td>
-              <td><strong><?= money_toman($payment['amount'] ?? 0) ?></strong></td>
-              <td><span class="badge <?= e(badge_class($payment['status'] ?? 'paid')) ?>"><?= e(status_label($payment['status'] ?? 'paid')) ?></span></td>
-              <td class="ltr"><?= e($payment['tracking_code'] ?? $payment['gateway_reference'] ?? ('#' . (int) ($payment['id'] ?? 0))) ?></td>
-            </tr>
-          <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-    <?php endif; ?>
-  </div>
+  <div class="card-body"><?php require __DIR__ . '/payment-report.php'; ?></div>
 </section>
 
 <?php if ($canManageDocument): ?>

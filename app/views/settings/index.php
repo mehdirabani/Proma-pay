@@ -477,7 +477,7 @@ if (!isset($tabs[$activeTab])) {
   <section class="card proma-settings-panel <?= $activeTab === 'backup' ? 'active' : '' ?>" data-settings-panel="backup">
     <div class="card-header"><h2>بکاپ و بازیابی</h2></div>
     <div class="card-body grid">
-      <div class="notice info">بکاپ شامل database.sql، فایل‌های آپلودی، storage، snapshot تنظیمات و metadata است و خارج از مسیر دانلود مستقیم نگهداری می‌شود.</div>
+      <div class="notice info">بکاپ شامل database.sql، فایل‌های بارگذاری‌شده، پوشه داده‌ها، نسخه تنظیمات و فراداده است و خارج از مسیر دانلود مستقیم نگهداری می‌شود.</div>
       <div class="actions">
         <button class="btn success" type="submit" formaction="<?= e(url('backup/create')) ?>">گرفتن بکاپ zip</button>
         <button class="btn danger" type="button" data-open-modal="restore-backup-modal">بازیابی بکاپ</button>

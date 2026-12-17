@@ -48,7 +48,7 @@ $queryFilters = array_filter($filters, static function ($value) { return $value 
         <?php if (!empty($run['error_summary'])): ?><details class="proma-recon__errors"><summary>خطاهای این اجرای اسکن</summary><pre><?= e($run['error_summary']) ?></pre></details><?php endif; ?>
       </div>
     <?php endif; ?>
-    <div class="proma-recon__coverage-note"><strong>محدودیت پوشش دفترکل:</strong> تاریخ اولین رویداد Core موجود فقط کران پایین قابل‌مشاهده است و اثبات نمی‌کند همه پرداخت‌های بعد از آن رویداد، ledger دارند. پرداخت تاریخی بدون رویداد به‌صورت «شکاف تاریخی» یا «شواهد ناکافی» طبقه‌بندی می‌شود؛ به‌تنهایی خطای قطعی نیست. Ledger افزونهٔ PromaAccounting با Core Ledger یکی فرض نشده است.</div>
+    <div class="proma-recon__coverage-note"><strong>محدودیت پوشش دفترکل:</strong> تاریخ اولین رویداد هسته موجود فقط کران پایین قابل‌مشاهده است و اثبات نمی‌کند همه پرداخت‌های بعد از آن رویداد، ledger دارند. پرداخت تاریخی بدون رویداد به‌صورت «شکاف تاریخی» یا «شواهد ناکافی» طبقه‌بندی می‌شود؛ به‌تنهایی خطای قطعی نیست. Ledger افزونهٔ PromaAccounting با دفترکل هسته یکی فرض نشده است.</div>
   </section>
 
   <?php if (!empty($runs)): ?>

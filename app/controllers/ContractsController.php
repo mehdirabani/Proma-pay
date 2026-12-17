@@ -333,7 +333,7 @@ class ContractsController extends Controller
             'installments' => $installments,
             'installmentBatch' => $installmentBatch,
             'settlementPreview' => $settlementPreview,
-            'paymentTimeline' => Payment::recentForContract($contractId, 8),
+            'paymentReport' => Payment::contractPaymentReport($contractId),
             'logs' => Auth::role() === 'admin' ? ContractDocument::logs($contractId) : [],
             'canManageDocument' => Auth::role() === 'admin',
             'amendmentWorkspace' => $amendmentWorkspace,
@@ -856,6 +856,19 @@ class ContractsController extends Controller
         } catch (Throwable $e) {
             $this->json(['ok' => false, 'message' => $e instanceof InvalidArgumentException ? $e->getMessage() : 'محاسبه پیش‌فاکتور تسویه انجام نشد.'], $e->getCode() === 409 ? 409 : 422);
         }
+    }
+
+    public function printPayments($id)
+    {
+        Auth::requireLogin();
+        if (!in_array(Auth::role(), ['admin', 'lawyer'], true)) ErrorHandler::abort(403);
+        $contract = Contract::find((int) $id);
+        $this->authorizeContractAccess($contract);
+        header('Cache-Control: no-store');
+        $this->render('contracts/print-payments', [
+            'contract' => $contract,
+            'paymentReport' => Payment::contractPaymentReport((int) $id),
+        ], null);
     }
 
     public function printDocument($id)

@@ -49,13 +49,13 @@ $allFilterParams = [
   </form>
 
   <?php if (!empty($summary['calculation_review_rows'])): ?>
-    <div class="portfolio-notice is-warning" role="status"><strong><?= to_persian_digits($summary['calculation_review_rows']) ?> قسط</strong> به‌دلیل وضعیت مالی نیازمند بررسی از مانده‌های محاسبه‌شده و نرخ Cohort حذف شده است. اقساط برنامه‌ای جداگانه با مبلغ قرارداد فعلی نمایش داده می‌شوند.</div>
+    <div class="portfolio-notice is-warning" role="status"><strong><?= to_persian_digits($summary['calculation_review_rows']) ?> قسط</strong> به‌دلیل وضعیت مالی نیازمند بررسی از مانده‌های محاسبه‌شده و نرخ گروه سررسید حذف شده است. اقساط برنامه‌ای جداگانه با مبلغ قرارداد فعلی نمایش داده می‌شوند.</div>
   <?php endif; ?>
 
   <div class="portfolio-kpi-grid" aria-label="شاخص‌های پرتفوی">
     <a class="portfolio-kpi is-blue" href="<?= e($detailUrl('due')) ?>"><span>تعهدات سررسیدشده در بازه</span><strong><?= money_toman($summary['scheduled_period_amount'] ?? 0) ?></strong><small><?= to_persian_digits($summary['scheduled_period_count'] ?? 0) ?> قسط · برنامهٔ فعلی</small></a>
-    <a class="portfolio-kpi is-green" href="<?= e($detailUrl('cash')) ?>"><span>دریافت واقعی اقساط در بازه</span><strong><?= money_toman($summary['period_cash_collection'] ?? 0) ?></strong><small>پرداخت‌های paid، اصلاح‌نشده و از نوع قسط</small></a>
-    <a class="portfolio-kpi is-violet" href="<?= e($detailUrl('cohort')) ?>"><span>نرخ وصول Cohort سررسید</span><strong><?= isset($summary['due_cohort_rate']) ? to_persian_digits($summary['due_cohort_rate']) . '٪' : '—' ?></strong><small><?= money_toman($summary['due_cohort_collected'] ?? 0) ?> از <?= money_toman($summary['due_cohort_obligation'] ?? 0) ?> اصل تعهد واجدشرایط</small></a>
+    <a class="portfolio-kpi is-green" href="<?= e($detailUrl('cash')) ?>"><span>دریافت واقعی اقساط در بازه</span><strong><?= money_toman($summary['period_cash_collection'] ?? 0) ?></strong><small>پرداخت‌های موفق، اصلاح‌نشده و از نوع قسط</small></a>
+    <a class="portfolio-kpi is-violet" href="<?= e($detailUrl('cohort')) ?>"><span>نرخ وصول گروه سررسید</span><strong><?= isset($summary['due_cohort_rate']) ? to_persian_digits($summary['due_cohort_rate']) . '٪' : '—' ?></strong><small><?= money_toman($summary['due_cohort_collected'] ?? 0) ?> از <?= money_toman($summary['due_cohort_obligation'] ?? 0) ?> اصل تعهد واجدشرایط</small></a>
     <a class="portfolio-kpi is-red" href="<?= e($detailUrl('aging')) ?>"><span>اصل مطالبات معوق فعلی</span><strong><?= money_toman($summary['overdue_principal'] ?? 0) ?></strong><small><?= to_persian_digits($summary['overdue_installments'] ?? 0) ?> قسط در <?= to_persian_digits($summary['overdue_contracts'] ?? 0) ?> قرارداد</small></a>
     <a class="portfolio-kpi is-amber" href="<?= e($detailUrl('aging')) ?>"><span>سهم اصل معوق از اصل مانده</span><strong><?= isset($summary['overdue_share']) ? to_persian_digits($summary['overdue_share']) . '٪' : '—' ?></strong><small>جریمه و هزینهٔ حقوقی در نسبت وارد نشده‌اند</small></a>
     <a class="portfolio-kpi is-teal" href="<?= e($detailUrl('forecast', ['horizon' => 30])) ?>"><span>ورودی برنامه‌ریزی‌شدهٔ ۳۰ روز آینده</span><strong><?= money_toman($summary['scheduled_inflow_30_days'] ?? 0) ?></strong><small>اصل باقی‌مانده طبق برنامهٔ اقساط</small></a>
@@ -63,9 +63,9 @@ $allFilterParams = [
   </div>
 
   <section class="card portfolio-panel" aria-labelledby="portfolio-trend-title">
-    <div class="portfolio-panel-head"><div><h3 id="portfolio-trend-title">تعهد سررسیدشده و دریافت واقعی</h3><p>هم‌زمانی در یک دوره به معنی انتساب پرداخت به اقساط همان Cohort نیست.</p></div><span class="portfolio-legend"><i class="is-due"></i> مبلغ برنامه‌ای سررسیدشده <i class="is-cash"></i> دریافت واقعی اقساط</span></div>
+    <div class="portfolio-panel-head"><div><h3 id="portfolio-trend-title">تعهد سررسیدشده و دریافت واقعی</h3><p>هم‌زمانی در یک دوره به معنی انتساب پرداخت به اقساط همان گروه سررسید نیست.</p></div><span class="portfolio-legend"><i class="is-due"></i> مبلغ برنامه‌ای سررسیدشده <i class="is-cash"></i> دریافت واقعی اقساط</span></div>
     <div class="portfolio-chart-wrap"><canvas data-portfolio-chart="trend" role="img" aria-label="نمودار تعهدات سررسیدشده و دریافت واقعی اقساط"></canvas></div>
-    <div class="table-responsive"><table class="portfolio-data-table"><caption>داده‌های قابل‌دسترسی نمودار روند</caption><thead><tr><th scope="col">دوره</th><th scope="col">تعهد سررسیدشده</th><th scope="col">دریافت واقعی</th><th scope="col">اقساط Cohort وصول‌شده</th><th scope="col">نرخ Cohort</th></tr></thead><tbody>
+    <div class="table-responsive"><table class="portfolio-data-table"><caption>داده‌های قابل‌دسترسی نمودار روند</caption><thead><tr><th scope="col">دوره</th><th scope="col">تعهد سررسیدشده</th><th scope="col">دریافت واقعی</th><th scope="col">اقساط گروه سررسید وصول‌شده</th><th scope="col">نرخ گروه سررسید</th></tr></thead><tbody>
       <?php foreach ($trend as $point): $periodParams = $allFilterParams; $periodParams['from'] = max((string) ($filters['from'] ?? $point['period_key']), (string) $point['period_key']); $periodParams['to'] = min((string) ($filters['to'] ?? $point['period_end'] ?? $point['period_key']), (string) ($point['period_end'] ?? $point['period_key'])); ?>
         <tr><th scope="row"><?= e($point['label']) ?></th><td><a href="<?= e(url('risk/portfolioDetail', array_merge($periodParams, ['metric' => 'due']))) ?>"><?= money_toman($point['due_amount']) ?></a></td><td><a href="<?= e(url('risk/portfolioDetail', array_merge($periodParams, ['metric' => 'cash']))) ?>"><?= money_toman($point['cash_amount']) ?></a></td><td><?= money_toman($point['cohort_collected']) ?> / <?= money_toman($point['cohort_obligation']) ?></td><td><?= isset($point['cohort_rate']) ? to_persian_digits($point['cohort_rate']) . '٪' : '—' ?></td></tr>
       <?php endforeach; ?>
@@ -122,9 +122,9 @@ $allFilterParams = [
   <details class="portfolio-coverage">
     <summary>تعریف شاخص‌ها و پوشش داده</summary>
     <div class="portfolio-coverage-grid">
-      <p><strong>دریافت واقعی دوره:</strong> جمع <code>payments.amount</code> با وضعیت paid، پرچم اصلاح‌نشده و نوع installment بر مبنای تاریخ پرداخت؛ پرداخت پیش‌پرداخت و هزینهٔ حقوقی جدا هستند.</p>
-      <p><strong>نرخ Cohort:</strong> اصل تخصیص‌یافتهٔ معتبر به اقساط سررسیدشدهٔ همان دوره تا تاریخ مبنا تقسیم بر اصل برنامهٔ فعلی همان اقساط. پرداخت دوره‌های دیگر به Cohort اشتباه منتسب نمی‌شود.</p>
-      <p><strong>اصل مانده:</strong> جمع ماندهٔ اصل خروجی <code>InstallmentFinancialStateService</code>؛ جمع خام <code>base_amount - paid_amount</code> مبنا نیست. پیش‌پرداخت خارج از ماندهٔ اقساط است و جریمه جداگانه گزارش می‌شود.</p>
+      <p><strong>دریافت واقعی دوره:</strong> جمع مبالغ پرداخت‌های موفق و اصلاح‌نشدهٔ اقساط بر مبنای تاریخ پرداخت؛ پرداخت پیش‌پرداخت و هزینهٔ حقوقی جدا هستند.</p>
+      <p><strong>نرخ گروه سررسید:</strong> اصل تخصیص‌یافتهٔ معتبر به اقساط سررسیدشدهٔ همان دوره تا تاریخ مبنا تقسیم بر اصل برنامهٔ فعلی همان اقساط. پرداخت دوره‌های دیگر به گروه سررسید اشتباه منتسب نمی‌شود.</p>
+      <p><strong>اصل مانده:</strong> جمع ماندهٔ واقعی اصل اقساط بر مبنای تخصیص معتبر پرداخت‌ها. پیش‌پرداخت خارج از ماندهٔ اقساط است و جریمه جداگانه گزارش می‌شود.</p>
       <p><strong>پیش‌بینی:</strong> اصل باقی‌ماندهٔ اقساط غیرلغوشدهٔ قراردادهای باز با سررسید آینده. این عدد تعهد قراردادی است، نه برآورد وصول واقعی یا جریان نقدی خالص کسب‌وکار.</p>
       <p><strong>پوشش تاریخچه:</strong> <?= e($coverage['note'] ?? '') ?></p>
       <p><strong>دادهٔ ریسک:</strong> فقط Snapshot منطبق با قواعد فعلی و تازه‌تر از ۶ ساعت رتبه‌بندی می‌شود؛ دادهٔ غایب، قدیمی یا با قواعد متفاوت «ناموجود / کهنه» است.</p>

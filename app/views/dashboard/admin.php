@@ -35,12 +35,12 @@ $mainKpis = [
     ['label' => 'مشتریان فعال', 'value' => to_persian_digits($kpis['customers'] ?? 0), 'meta' => 'پرونده مشتری', 'tone' => 'info', 'icon' => 'users'],
     ['label' => 'قرارداد فعال', 'value' => to_persian_digits($kpis['contracts'] ?? 0), 'meta' => 'از ' . to_persian_digits($kpis['contracts_total'] ?? 0) . ' قرارداد', 'tone' => 'primary', 'icon' => 'file-text'],
     ['label' => 'وصول واقعی اقساط در ماه', 'value' => money_toman($kpis['received'] ?? 0), 'meta' => 'تعهد سررسیدشده تا امروز: ' . money_toman($kpis['due_month'] ?? 0) . ' · مستقل از مجموعه دریافت‌ها', 'tone' => 'success', 'icon' => 'trending-up'],
-    ['label' => 'اصل مانده اقساط', 'value' => money_toman($kpis['outstanding'] ?? 0), 'meta' => 'از وضعیت مالی canonical اقساط', 'tone' => 'warning', 'icon' => 'credit-card'],
+    ['label' => 'اصل مانده اقساط', 'value' => money_toman($kpis['outstanding'] ?? 0), 'meta' => 'از وضعیت مالی مبنای اقساط', 'tone' => 'warning', 'icon' => 'credit-card'],
     ['label' => 'اقساط معوق', 'value' => to_persian_digits($kpis['overdue'] ?? 0), 'meta' => 'اصل معوق: ' . money_toman($kpis['overdue_amount'] ?? 0), 'tone' => 'danger', 'icon' => 'alert-triangle'],
     ['label' => 'منتظر بررسی', 'value' => to_persian_digits($reviewCount), 'meta' => to_persian_digits($kpis['pending_receipts'] ?? 0) . ' رسید، ' . to_persian_digits($kpis['pending_identity'] ?? 0) . ' مدرک', 'tone' => 'info', 'icon' => 'inbox'],
 ];
 $healthCards = [
-    ['label' => 'نرخ وصول Cohort ماه', 'value' => isset($kpis['collection_rate']) ? (float) $kpis['collection_rate'] : null, 'hint' => money_toman($kpis['cohort_collected'] ?? 0) . ' وصول از ' . money_toman($kpis['cohort_obligation'] ?? 0) . ' اصل اقساط همین Cohort'],
+    ['label' => 'نرخ وصول گروه سررسید ماه', 'value' => isset($kpis['collection_rate']) ? (float) $kpis['collection_rate'] : null, 'hint' => money_toman($kpis['cohort_collected'] ?? 0) . ' وصول از ' . money_toman($kpis['cohort_obligation'] ?? 0) . ' اصل اقساط همین گروه سررسید'],
     ['label' => 'سهم اصل معوق از اصل مانده', 'value' => isset($kpis['overdue_share']) ? (float) $kpis['overdue_share'] : null, 'hint' => money_toman($kpis['overdue_amount'] ?? 0) . ' اصل معوق'],
 ];
 ?>

@@ -111,6 +111,34 @@ class Payment extends Model
         return $result;
     }
 
+    public static function contractPaymentReport(int $contractId): array
+    {
+        self::ensureCorrectionSchema();
+        $rows = self::fetchAll(
+            "SELECT p.*, i.installment_number FROM payments p
+             LEFT JOIN installments i ON i.id = p.installment_id AND i.contract_id = p.contract_id
+             WHERE p.contract_id = ? ORDER BY COALESCE(p.payment_date, DATE(p.paid_at), DATE(p.created_at)), p.id",
+            [$contractId]
+        );
+        $summary = ['received' => 0, 'principal' => 0, 'penalty' => 0, 'unclassified' => 0];
+        foreach ($rows as &$row) {
+            $row['report_status'] = !empty($row['is_corrected']) ? 'corrected' : $row['status'];
+            $row['report_principal'] = $row['report_penalty'] = null;
+            if ($row['report_status'] !== 'paid') continue;
+            $summary['received'] += normalize_money($row['amount']);
+            foreach (['principal' => ['principal_applied'], 'penalty' => ['normal_penalty_applied', 'legal_penalty_applied']] as $type => $fields) {
+                foreach ($fields as $field) {
+                    if (!isset($row[$field])) continue 2;
+                }
+                $row['report_' . $type] = array_sum(array_map(static fn ($field) => normalize_money($row[$field]), $fields));
+                $summary[$type] += $row['report_' . $type];
+            }
+            if ($row['report_principal'] === null || $row['report_penalty'] === null) $summary['unclassified']++;
+        }
+        unset($row);
+        return ['rows' => $rows, 'summary' => $summary];
+    }
+
     public static function forLegalCase($contractId, $customerId)
     {
         self::ensureCorrectionSchema();
