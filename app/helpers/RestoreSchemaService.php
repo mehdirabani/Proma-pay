@@ -15,6 +15,12 @@ final class RestoreSchemaService
             '2026_10_06_v4_restored_backup_schema_repair.sql',
             '2026_10_08_customer_loyalty_points.sql',
             '2026_10_08_customer_password_mode.sql',
+            '2026_10_26_v704_secure_customer_archiving.sql',
+            '2026_10_27_v704_collection_operations_workspace.sql',
+            '2026_10_27_v704_financial_reconciliation_center.sql',
+            '2026_10_27_v704_financial_reconciliation_issue_type.sql',
+            '2026_11_29_staff_mfa.sql',
+            '2026_11_29_legal_referral_requests.sql',
         ];
         foreach ($names as $name) {
             $sql = file_get_contents(dirname(__DIR__, 2) . '/database/migrations/' . $name);

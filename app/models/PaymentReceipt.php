@@ -28,6 +28,10 @@ class PaymentReceipt extends Model
         }
         self::begin();
         try {
+            self::fetch('SELECT id FROM installments WHERE id = ? FOR UPDATE', [(int) $installmentId]);
+            if (self::fetch("SELECT id FROM payment_receipts WHERE installment_id = ? AND customer_id = ? AND status = 'pending' LIMIT 1 FOR UPDATE", [(int) $installmentId, (int) $customerId])) {
+                throw new InvalidArgumentException('رسید این قسط در حال بررسی است. پس از تصمیم مدیریت می‌توانید دوباره اقدام کنید.');
+            }
             $paymentId = Payment::record(
                 (int) $installmentId,
                 (int) $installment['contract_id'],

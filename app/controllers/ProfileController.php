@@ -232,7 +232,13 @@ class ProfileController extends Controller
     {
         Auth::requireLogin();
         $this->onlyPost();
+        $storedPaths = [];
         try {
+            Model::begin();
+            Model::fetch('SELECT id FROM users WHERE id = ? FOR UPDATE', [(int) Auth::id()]);
+            if (IdentityDocument::hasPendingForUser((int) Auth::id(), true)) {
+                throw new InvalidArgumentException('مدارک شما در حال بررسی است. پس از تصمیم مدیریت می‌توانید دوباره اقدام کنید.');
+            }
             $note = trim((string) ($_POST['identity_note'] ?? ''));
             $uploaded = 0;
             foreach (IdentityDocument::types() as $type => $label) {
@@ -241,6 +247,7 @@ class ProfileController extends Controller
                 }
                 $path = UploadHelper::storeImage($_FILES[$type], 'identity/' . Auth::id());
                 if ($path) {
+                    $storedPaths[] = $path;
                     IdentityDocument::createPending(Auth::id(), $type, $path, $note);
                     $uploaded++;
                 }
@@ -248,8 +255,17 @@ class ProfileController extends Controller
             if ($uploaded === 0) {
                 throw new InvalidArgumentException('حداقل یک تصویر مدرک هویتی انتخاب کنید.');
             }
-            set_flash('success', 'مدارک هویتی برای بررسی مدیریت ثبت شد.');
+            Model::commit();
+            set_flash('success', 'مدارک هویتی در حال بررسی است.');
         } catch (Throwable $e) {
+            Model::rollBack();
+            foreach ($storedPaths as $path) {
+                try {
+                    UploadHelper::deleteRelative($path);
+                } catch (Throwable $cleanupError) {
+                    ErrorHandler::log('identity_upload_cleanup', $cleanupError);
+                }
+            }
             set_flash('error', $e->getMessage());
         }
         redirect('profile');

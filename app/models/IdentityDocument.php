@@ -93,6 +93,15 @@ class IdentityDocument extends Model
         return (int) ($row['total'] ?? 0);
     }
 
+    public static function hasPendingForUser(int $userId, bool $lock = false): bool
+    {
+        self::ensureSchema();
+        return (bool) self::fetch(
+            "SELECT id FROM identity_documents WHERE user_id = ? AND status = 'pending' LIMIT 1" . ($lock ? ' FOR UPDATE' : ''),
+            [$userId]
+        );
+    }
+
     public static function find($id)
     {
         self::ensureSchema();

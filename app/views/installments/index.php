@@ -29,6 +29,9 @@ foreach ($groupGatewayOptions as $gatewayOption) {
     }
 }
 $cardTransferEnabled = (string) ($paymentSettings['card_transfer_enabled'] ?? '1') === '1';
+$receiptsInReview = Auth::role() === 'customer' && $cardTransferEnabled
+    ? array_fill_keys(array_column(Model::fetchAll("SELECT DISTINCT installment_id FROM payment_receipts WHERE customer_id = ? AND status = 'pending'", [(int) Auth::id()]), 'installment_id'), true)
+    : [];
 $cardTransferBankName = trim((string) ($paymentSettings['card_transfer_bank_name'] ?? ''));
 $cardTransferBankLogoText = payment_card_logo_mark($cardTransferBankName, $paymentSettings['card_transfer_bank_logo_text'] ?? '');
 $cardTransferAccountName = trim((string) ($paymentSettings['card_transfer_account_name'] ?? ''));
@@ -468,6 +471,9 @@ $installmentTabUrl = static function (string $tab) use ($filters): string {
               <div class="proma-payment-panel <?= $defaultPaymentMethod === 'card-transfer' ? 'active' : '' ?>" data-payment-method-panel="card-transfer"<?= $defaultPaymentMethod === 'card-transfer' ? '' : ' hidden' ?>>
                 <?php $paymentCardDownloadName = 'proma-payment-qr-' . (int) $item['id'] . '.html'; ?>
                 <?php include __DIR__ . '/../partials/payment_card.php'; ?>
+                <?php if (isset($receiptsInReview[(int) $item['id']])): ?>
+                  <div class="notice info">رسید این قسط در حال بررسی است.</div>
+                <?php else: ?>
                 <form method="post" action="<?= e(url('payments/cardTransfer')) ?>" enctype="multipart/form-data" class="proma-card-transfer-form">
                   <?= csrf_field() ?>
                   <input type="hidden" name="installment_id" value="<?= (int) $item['id'] ?>">
@@ -481,6 +487,7 @@ $installmentTabUrl = static function (string $tab) use ($filters): string {
                     <button class="btn secondary" type="button" data-close-modal>بستن</button>
                   </div>
                 </form>
+                <?php endif; ?>
               </div>
             <?php endif; ?>
           </div>

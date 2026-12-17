@@ -130,6 +130,9 @@
 <section class="card">
   <div class="card-header card-no-border"><h5>مدارک هویتی</h5></div>
   <div class="card-body">
+    <?php if (IdentityDocument::hasPendingForUser((int) Auth::id())): ?>
+      <div class="notice info">مدارک هویتی در حال بررسی است. ارسال مجدد پس از تصمیم مدیریت امکان‌پذیر است.</div>
+    <?php else: ?>
     <form method="post" action="<?= e(url('profile/uploadIdentity')) ?>" enctype="multipart/form-data" class="form-grid three">
       <?= csrf_field() ?>
       <label>تصویر کارت ملی<input type="file" name="national_card" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
@@ -138,6 +141,7 @@
       <div class="full notice info">حداکثر حجم هر تصویر ۱۰ مگابایت است. مدارک جدید تا زمان تأیید مدیریت جایگزین مدارک قبلی نمی‌شوند.</div>
       <div class="full"><button class="btn" type="submit">ارسال برای بررسی</button></div>
     </form>
+    <?php endif; ?>
 
     <div class="table-wrap" style="margin-top:16px">
       <table>
@@ -146,7 +150,7 @@
         <?php foreach (($identityDocuments ?? []) as $document): ?>
           <tr>
             <td><?= e(IdentityDocument::typeLabel($document['document_type'])) ?></td>
-            <td><span class="badge <?= e(badge_class($document['status'])) ?>"><?= e(status_label($document['status'])) ?></span></td>
+            <td><span class="badge <?= e(badge_class($document['status'])) ?>"><?= e($document['status'] === 'pending' ? 'در حال بررسی' : status_label($document['status'])) ?></span></td>
             <td><?= e(jdatetime($document['uploaded_at'])) ?></td>
             <td><?= !empty($document['reviewed_at']) ? e(jdatetime($document['reviewed_at'])) : '-' ?></td>
             <td>
