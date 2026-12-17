@@ -10,7 +10,8 @@ DirectoryIndex index.php
 
     # PHP source, configuration, operational scripts, tests and internal docs
     # are application internals. They are loaded by PHP, never by HTTP.
-    RewriteRule ^(?:config|core|controllers|models|helpers|services|views|database|cron|scripts|tools|tests|docs)(?:/|$) - [F,L,NC]
+    RewriteRule ^(?:app|bild|skills|config|core|controllers|models|helpers|services|views|database|cron|scripts|tools|tests|docs)(?:/|$) - [F,L,NC]
+    RewriteRule ^electron(?:/|$) - [F,L,NC]
     RewriteRule ^bootstrap\.php$ - [F,L,NC]
     # Keep plugin implementation files private while leaving public plugin assets accessible.
     RewriteRule ^plugins/[^/]+/(?:src|tests|migrations|views|lang)(?:/|$) - [F,L,NC]
@@ -25,6 +26,15 @@ DirectoryIndex index.php
     # Health endpoints bypass the generic rewrite so uptime monitors can call
     # /health/live and /health/ready without an application-specific query string.
     RewriteRule ^health/(live|ready)/?$ index.php?route=health/$1 [L,QSA,NC]
+
+    # Public merchant API has its own JSON front controller and does not enter
+    # the session-backed HTML router.
+    RewriteRule ^api/v1/?$ api/v1/index.php [END,QSA,NC]
+    RewriteRule ^api/v1/(.+)$ api/v1/index.php?path=$1 [END,QSA,NC]
+
+    # PromaPay is a private application and does not publish a public sitemap.
+    # Return a real 404 instead of letting unknown crawl paths render the login page.
+    RewriteRule ^sitemap\.xml$ - [R=404,L,NC]
 
     # HTTPS redirect is intentionally not forced here. Some shared hosts and
     # reverse proxies terminate SSL before PHP; forcing HTTPS in app code can

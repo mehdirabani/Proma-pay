@@ -1,7 +1,7 @@
 <?php
 
 $root = dirname(__DIR__, 2);
-$router = file_get_contents($root . '/core/Router.php');
+$router = file_get_contents($root . '/app/core/Router.php');
 $controller = file_get_contents($root . '/plugins/PromaAccounting/src/Controllers/AccountingController.php');
 $failures = [];
 $assert = static function ($condition, $message) use (&$failures) { if (!$condition) $failures[] = $message; };

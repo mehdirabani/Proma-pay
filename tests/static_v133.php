@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/core/PluginManager.php';
+require_once $root . '/app/core/PluginManager.php';
 
 $assert = static function ($condition, string $message): void {
     if (!$condition) {
@@ -14,13 +14,13 @@ $assert = static function ($condition, string $message): void {
 $version = require $root . '/config/version.php';
 $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '1.3.3', '>='), 'Application version must be V1.3.3 or newer.');
 
-$managerSource = (string) file_get_contents($root . '/core/PluginManager.php');
-$registrySource = (string) file_get_contents($root . '/models/PluginRegistry.php');
-$pluginController = (string) file_get_contents($root . '/controllers/PluginsController.php');
-$backupController = (string) file_get_contents($root . '/controllers/BackupController.php');
-$backupService = (string) file_get_contents($root . '/helpers/BackupService.php');
-$pluginView = (string) file_get_contents($root . '/views/plugins/index.php');
-$settingsView = (string) file_get_contents($root . '/views/settings/index.php');
+$managerSource = (string) file_get_contents($root . '/app/core/PluginManager.php');
+$registrySource = (string) file_get_contents($root . '/app/models/PluginRegistry.php');
+$pluginController = (string) file_get_contents($root . '/app/controllers/PluginsController.php');
+$backupController = (string) file_get_contents($root . '/app/controllers/BackupController.php');
+$backupService = (string) file_get_contents($root . '/app/helpers/BackupService.php');
+$pluginView = (string) file_get_contents($root . '/app/views/plugins/index.php');
+$settingsView = (string) file_get_contents($root . '/app/views/settings/index.php');
 
 foreach (['stageUpdate', 'stageExtractedUpdate', 'deleteFromHost', 'assertManagedPluginPath'] as $method) {
     $assert(strpos($managerSource, 'function ' . $method) !== false, 'Plugin manager method missing: ' . $method);
@@ -50,7 +50,7 @@ $reflection = new ReflectionMethod(PluginManager::class, 'removePluginFiles');
 $reflection->invoke(PluginManager::instance(), $allowed);
 $assert(!file_exists($allowed), 'Managed cache directory was not removed.');
 
-$outside = $root . '/tmp/plugin-delete-refused-' . bin2hex(random_bytes(4));
+$outside = $root . '/storage/testing/plugin-delete-refused-' . bin2hex(random_bytes(4));
 if (!is_dir(dirname($outside))) {
     mkdir(dirname($outside), 0755, true);
 }

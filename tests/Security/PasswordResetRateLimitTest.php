@@ -50,7 +50,7 @@ class Model
     }
 }
 
-require_once dirname(__DIR__, 2) . '/models/PasswordReset.php';
+require_once dirname(__DIR__, 2) . '/app/models/PasswordReset.php';
 
 for ($attempt = 1; $attempt < 20; $attempt++) {
     if (PasswordReset::recordRequestAttempt('192.0.2.10')) {

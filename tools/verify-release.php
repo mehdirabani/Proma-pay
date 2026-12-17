@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
+require_once $root . '/scripts/release-artifact-paths.php';
+// The resolver selects '/update' inside the requested Core version directory.
 $versionInfo = require $root . '/config/version.php';
 $version = (string) ($versionInfo['application'] ?? '0.0.0');
 if (!class_exists('ZipArchive')) {
@@ -31,15 +33,15 @@ $assertSafeNames = static function (ZipArchive $zip, string $label) use ($assert
     }
 };
 
-$corePath = $root . '/dist/core/PromaPay-v' . $version . '.zip';
-$updatePath = $root . '/dist/updates/PromaPay-Update-v' . $version . '.zip';
-$updateManifestPath = $root . '/dist/updates/PromaPay-Update-v' . $version . '-manifest.json';
+$corePath = ReleaseArtifactPaths::core($root, $version);
+$updatePath = ReleaseArtifactPaths::update($root, $version, 'PromaPay-Update-v' . $version . '.zip');
+$updateManifestPath = ReleaseArtifactPaths::update($root, $version, 'PromaPay-Update-v' . $version . '-manifest.json');
 $pluginPath = '';
-$checksumPath = $root . '/dist/core/SHA256SUMS.txt';
-$releaseNotesPath = $root . '/dist/core/RELEASE_NOTES-v' . $version . '.md';
-$testReportPath = $root . '/dist/core/FULL_TEST_REPORT-v' . $version . '.md';
-$uiUxReportPath = $root . '/dist/core/UI_UX_REDESIGN_REPORT-v' . $version . '.md';
-$guarantorReportPath = $root . '/dist/core/GUARANTOR_FIX_REPORT-v' . $version . '.md';
+$checksumPath = ReleaseArtifactPaths::coreFile($root, $version, 'SHA256SUMS.txt');
+$releaseNotesPath = ReleaseArtifactPaths::coreFile($root, $version, 'RELEASE_NOTES-v' . $version . '.md');
+$testReportPath = ReleaseArtifactPaths::coreFile($root, $version, 'FULL_TEST_REPORT-v' . $version . '.md');
+$uiUxReportPath = ReleaseArtifactPaths::coreFile($root, $version, 'UI_UX_REDESIGN_REPORT-v' . $version . '.md');
+$guarantorReportPath = ReleaseArtifactPaths::coreFile($root, $version, 'GUARANTOR_FIX_REPORT-v' . $version . '.md');
 
 $core = $open($corePath);
 $assertSafeNames($core, 'Core archive');
@@ -55,7 +57,7 @@ foreach (($coreManifest['files'] ?? []) as $file) {
 }
 $assert($core->locateName('install.php') !== false, 'Core archive does not contain install.php.');
 $assert(trim((string) $core->getFromName('health-static.txt')) === 'proma-static-ok', 'Core archive does not contain the static health probe.');
-foreach (['config/database.php', 'installed.lock', '.env', '1.xlsx'] as $forbidden) {
+foreach (['config/database.php', 'config/deployment-release.php', 'installed.lock', '.env', '1.xlsx'] as $forbidden) {
     $assert($core->locateName($forbidden) === false, 'Core archive contains a forbidden operational file: ' . $forbidden);
 }
 for ($i = 0; $i < $core->numFiles; $i++) {
@@ -65,7 +67,7 @@ for ($i = 0; $i < $core->numFiles; $i++) {
     if (strpos($name, 'html/') === 0) {
         $assert(strpos($name, 'html/RTL/assets/') === 0, 'Core archive contains a non-runtime HTML asset: ' . $name);
     }
-    foreach (['docs/', 'electron/', 'scripts/', 'tests/', 'tools/', 'skill/', '.project-graph/', 'output/'] as $developmentPrefix) {
+    foreach (['docs/', 'electron/', 'scripts/', 'tests/', 'tools/', 'skill/', '.project-graph/', 'output/', 'backups/', '2- themes/'] as $developmentPrefix) {
         $assert(strpos($name, $developmentPrefix) !== 0, 'Core archive contains development-only content: ' . $name);
     }
 }
@@ -95,7 +97,7 @@ $assert(preg_match('/^\d+\.\d+\.\d+$/', $baselineVersion) === 1, 'Update baselin
 $assert(($updateManifest['minimum_version'] ?? '') === $baselineVersion, 'Update minimum version must equal its verified baseline.');
 $baselinePath = trim((string) getenv('PROMA_UPDATE_BASELINE_ARCHIVE'));
 if ($baselinePath === '') {
-    $baselinePath = $root . '/dist/core/PromaPay-v' . $baselineVersion . '.zip';
+    $baselinePath = ReleaseArtifactPaths::core($root, $baselineVersion);
 }
 $baselineZip = $open($baselinePath);
 $baselineRaw = $baselineZip->getFromName('release-manifest.json');
@@ -135,7 +137,7 @@ foreach ($checksumLines as $line) {
 }
 $assert(count($pluginArchives) === 1, 'SHA256SUMS.txt must identify exactly one Accounting archive.');
 $accountingVersion = $pluginArchives[0]['version'];
-$pluginPath = $root . '/dist/plugins/' . $pluginArchives[0]['name'];
+$pluginPath = $root . '/bild/plugins/PromaAccounting/v' . $pluginArchives[0]['version'] . '/' . $pluginArchives[0]['name'];
 
 $plugin = $open($pluginPath);
 $assertSafeNames($plugin, 'Proma Accounting archive');
@@ -163,9 +165,9 @@ $assert(is_file($uiUxReportPath) && filesize($uiUxReportPath) > 500, 'UI/UX repo
 $assert(is_file($guarantorReportPath) && filesize($guarantorReportPath) > 500, 'Guarantor fix report is missing or incomplete.');
 
 foreach ([
-    $root . '/dist/core/proma-pay_v*.zip',
-    $root . '/dist/updates/proma-update_v*.zip',
-    $root . '/dist/updates/proma-update_v*-manifest.json',
+    $root . '/bild/core/proma-pay_v*.zip',
+    $root . '/bild/updates/proma-update_v*.zip',
+    $root . '/bild/updates/proma-update_v*-manifest.json',
 ] as $legacyPattern) {
     $assert((glob($legacyPattern) ?: []) === [], 'Legacy duplicate release alias remains: ' . $legacyPattern);
 }

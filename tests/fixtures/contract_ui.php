@@ -24,7 +24,7 @@ if (in_array($type, ['print', 'table'], true)) {
     }
     $body = '<div class="contract-document-body">' . $body . '</div>';
     $template = ContractTemplateService::getDefaultTemplate();
-    require dirname(__DIR__, 2) . '/views/settings/contract-preview.php';
+    require dirname(__DIR__, 2) . '/app/views/settings/contract-preview.php';
     exit;
 }
 
@@ -40,7 +40,7 @@ $latestRebuildJob = ['id' => 1, 'status' => 'running', 'total_documents' => 12, 
 $contractPreviewUrl = '/tests/fixtures/contract_ui.php?type=print';
 
 ob_start();
-require dirname(__DIR__, 2) . '/views/settings/contracts.php';
+require dirname(__DIR__, 2) . '/app/views/settings/contracts.php';
 $content = ob_get_clean();
 ?>
 <!doctype html>

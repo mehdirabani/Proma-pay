@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-$customersView = file_get_contents($root . '/views/customers/index.php');
+$customersView = file_get_contents($root . '/app/views/customers/index.php');
 $appCss = file_get_contents($root . '/assets/css/app.css');
 
 $assert = static function (bool $condition, string $message): void {

@@ -7,9 +7,9 @@ $assert = static function ($condition, $message) use (&$failures) {
         $failures[] = $message;
     }
 };
-$telemetry = file_get_contents($root . '/core/RequestTelemetry.php');
+$telemetry = file_get_contents($root . '/app/core/RequestTelemetry.php');
 $bootstrap = file_get_contents($root . '/bootstrap.php');
-$model = file_get_contents($root . '/core/Model.php');
+$model = file_get_contents($root . '/app/core/Model.php');
 $assert(strpos($bootstrap, 'RequestTelemetry::boot()') !== false, 'Request telemetry is not booted globally.');
 $assert(strpos($telemetry, 'X-Request') === false, 'Telemetry must not duplicate response header ownership.');
 foreach (['request_id', 'duration_ms', 'client_ip', 'memory_peak_bytes', 'slowest', 'external_calls'] as $token) {

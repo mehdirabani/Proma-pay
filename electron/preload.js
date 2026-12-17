@@ -1,3 +1,8 @@
-window.addEventListener('DOMContentLoaded', () => {
-  document.documentElement.setAttribute('data-desktop', 'true');
-});
+'use strict';
+
+const { contextBridge } = require('electron');
+
+contextBridge.exposeInMainWorld('promaDesktop', Object.freeze({
+  isDesktop: true,
+  platform: process.platform,
+}));

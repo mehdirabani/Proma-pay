@@ -1,5 +1,5 @@
 <?php
-require dirname(__DIR__) . '/helpers/BackupService.php';
+require dirname(__DIR__) . '/app/helpers/BackupService.php';
 
 function backupRestoreAssert($condition, $message)
 {

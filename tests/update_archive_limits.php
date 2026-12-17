@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/helpers/ScriptUpdateService.php';
+require dirname(__DIR__) . '/app/helpers/ScriptUpdateService.php';
 
 $archivePath = tempnam(sys_get_temp_dir(), 'proma-zip-limit-');
 if ($archivePath === false) {

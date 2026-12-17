@@ -9,14 +9,14 @@ $assert = static function (bool $condition, string $message): void {
     }
 };
 
-$layout = (string) file_get_contents($root . '/views/layouts/app.php');
-$templateView = (string) file_get_contents($root . '/views/settings/contracts.php');
+$layout = (string) file_get_contents($root . '/app/views/layouts/app.php');
+$templateView = (string) file_get_contents($root . '/app/views/settings/contracts.php');
 $adapter = (string) file_get_contents($root . '/assets/js/contract-template-editor.js');
 $appJs = (string) file_get_contents($root . '/assets/js/app.js');
-$pluginManager = (string) file_get_contents($root . '/core/PluginManager.php');
-$templateService = (string) file_get_contents($root . '/models/ContractTemplateService.php');
-$templateRenderer = (string) file_get_contents($root . '/models/ContractTemplateRenderer.php');
-$settingsController = (string) file_get_contents($root . '/controllers/SettingsController.php');
+$pluginManager = (string) file_get_contents($root . '/app/core/PluginManager.php');
+$templateService = (string) file_get_contents($root . '/app/models/ContractTemplateService.php');
+$templateRenderer = (string) file_get_contents($root . '/app/models/ContractTemplateRenderer.php');
+$settingsController = (string) file_get_contents($root . '/app/controllers/SettingsController.php');
 
 $routeScope = '$route = trim(urldecode((string) ($_GET[\'route\'] ?? \'dashboard\')), \'/\');';
 $templateRouteScope = '$needsContractTemplateEditor = $route === \'settings/contracts/template\'';
@@ -57,7 +57,7 @@ foreach (['CREATE TABLE', 'ALTER TABLE', 'DROP TABLE'] as $ddl) {
 $assert(strpos($templateRenderer, 'sanitizeFallback') === false, 'Structured HTML must not fall back to regex-only sanitization.');
 $assert(strpos($templateService, "format === ContractTemplateRenderer::FORMAT_HTML && !class_exists('DOMDocument')") !== false, 'HTML validation must reject environments without DOM sanitization.');
 
-$builder = (string) file_get_contents($root . '/scripts/build_release.php');
+$builder = (string) file_get_contents($root . '/scripts/build-release.php');
 $assert(strpos($builder, "\$root . '/html/RTL/assets'") !== false && strpos($builder, "str_ends_with(\$path, '.map')") !== false, 'Core release builder must include full template runtime assets while excluding source maps.');
 
 echo "STATIC_TEMPLATE_EDITOR_RELIABILITY_V158_OK\n";

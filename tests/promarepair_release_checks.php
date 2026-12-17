@@ -12,12 +12,12 @@ $repairController = (string) file_get_contents($pluginRoot . '/src/Controllers/R
 $customerView = (string) file_get_contents($pluginRoot . '/views/customer/index.php');
 $routeCatalog = (string) file_get_contents($pluginRoot . '/src/Support/RouteCatalog.php');
 $dashboard = (string) file_get_contents($pluginRoot . '/views/dashboard/index.php');
-$usersController = (string) file_get_contents($root . '/controllers/UsersController.php');
-$auth = (string) file_get_contents($root . '/core/Auth.php');
-$pluginManager = (string) file_get_contents($root . '/core/PluginManager.php');
+$usersController = (string) file_get_contents($root . '/app/controllers/UsersController.php');
+$auth = (string) file_get_contents($root . '/app/core/Auth.php');
+$pluginManager = (string) file_get_contents($root . '/app/core/PluginManager.php');
 $service = (string) file_get_contents($pluginRoot . '/src/Services/RepairService.php');
 $repo = (string) file_get_contents($pluginRoot . '/src/Repositories/RepairRepository.php');
-$customerController = (string) file_get_contents($root . '/controllers/CustomersController.php');
+$customerController = (string) file_get_contents($root . '/app/controllers/CustomersController.php');
 $tests = 0;
 $check = static function ($ok, $message) use (&$tests) {
     $tests++;

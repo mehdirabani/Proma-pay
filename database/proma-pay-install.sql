@@ -26,6 +26,124 @@ CREATE TABLE `ai_action_logs` (
   KEY `idx_ai_action_status` (`status`),
   CONSTRAINT `fk_ai_action_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- Financial Reconciliation Center: operational findings and workflow only.
+-- These tables intentionally do not rewrite or cascade-delete financial source rows.
+CREATE TABLE IF NOT EXISTS `financial_reconciliation_runs` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `run_uuid` char(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `run_type` varchar(20) NOT NULL,
+  `scope_contract_id` bigint unsigned DEFAULT NULL,
+  `status` varchar(20) NOT NULL DEFAULT 'running',
+  `rule_version` varchar(40) NOT NULL,
+  `coverage_basis` varchar(120) NOT NULL,
+  `as_of_date` date NOT NULL,
+  `last_contract_id` bigint unsigned NOT NULL DEFAULT 0,
+  `max_contract_id` bigint unsigned NOT NULL DEFAULT 0,
+  `target_count` int unsigned NOT NULL DEFAULT 0,
+  `checked_count` int unsigned NOT NULL DEFAULT 0,
+  `error_count` int unsigned NOT NULL DEFAULT 0,
+  `discrepancy_count` int unsigned NOT NULL DEFAULT 0,
+  `historical_gap_count` int unsigned NOT NULL DEFAULT 0,
+  `started_by` bigint unsigned DEFAULT NULL,
+  `error_summary` text DEFAULT NULL,
+  `started_at` datetime NOT NULL,
+  `heartbeat_at` datetime NOT NULL,
+  `completed_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_fin_recon_run_uuid` (`run_uuid`),
+  KEY `idx_fin_recon_run_status` (`status`,`heartbeat_at`,`id`),
+  KEY `idx_fin_recon_run_scope` (`scope_contract_id`,`started_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `financial_reconciliation_discrepancies` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `stable_key` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `rule_id` varchar(20) NOT NULL,
+  `rule_version` varchar(40) NOT NULL,
+  `issue_type` varchar(80) NOT NULL,
+  `classification` varchar(32) NOT NULL,
+  `severity` varchar(20) NOT NULL,
+  `status` varchar(32) NOT NULL DEFAULT 'open',
+  `contract_id` bigint unsigned DEFAULT NULL,
+  `customer_id` bigint unsigned DEFAULT NULL,
+  `payment_id` bigint unsigned DEFAULT NULL,
+  `payment_group_id` bigint unsigned DEFAULT NULL,
+  `allocation_id` bigint unsigned DEFAULT NULL,
+  `installment_id` bigint unsigned DEFAULT NULL,
+  `ledger_event_id` bigint unsigned DEFAULT NULL,
+  `expected_toman` bigint DEFAULT NULL,
+  `actual_toman` bigint DEFAULT NULL,
+  `difference_toman` bigint DEFAULT NULL,
+  `source_fingerprint` char(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  `evidence_json` longtext NOT NULL,
+  `evidence_hash` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `first_seen_run_id` bigint unsigned NOT NULL,
+  `last_seen_run_id` bigint unsigned NOT NULL,
+  `assigned_user_id` bigint unsigned DEFAULT NULL,
+  `first_seen_at` datetime NOT NULL,
+  `last_seen_at` datetime NOT NULL,
+  `updated_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_fin_recon_discrepancy_stable` (`stable_key`),
+  KEY `idx_fin_recon_discrepancy_queue` (`status`,`severity`,`last_seen_at`,`id`),
+  KEY `idx_fin_recon_discrepancy_rule` (`rule_id`,`classification`,`status`,`id`),
+  KEY `idx_fin_recon_discrepancy_contract` (`contract_id`,`status`,`id`),
+  KEY `idx_fin_recon_discrepancy_payment` (`payment_id`,`id`),
+  KEY `idx_fin_recon_discrepancy_group` (`payment_group_id`,`id`),
+  KEY `idx_fin_recon_discrepancy_ledger` (`ledger_event_id`,`id`),
+  KEY `idx_fin_recon_discrepancy_assignment` (`assigned_user_id`,`status`,`id`),
+  KEY `idx_fin_recon_discrepancy_last_run` (`last_seen_run_id`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `financial_reconciliation_history` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `discrepancy_id` bigint unsigned DEFAULT NULL,
+  `run_id` bigint unsigned DEFAULT NULL,
+  `proposal_id` bigint unsigned DEFAULT NULL,
+  `actor_id` bigint unsigned DEFAULT NULL,
+  `actor_role` varchar(40) NOT NULL,
+  `action` varchar(50) NOT NULL,
+  `status_before` varchar(32) DEFAULT NULL,
+  `status_after` varchar(32) DEFAULT NULL,
+  `reason` text DEFAULT NULL,
+  `evidence_json` longtext DEFAULT NULL,
+  `idempotency_key` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `occurred_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_fin_recon_history_idempotency` (`idempotency_key`),
+  KEY `idx_fin_recon_history_case` (`discrepancy_id`,`id`),
+  KEY `idx_fin_recon_history_run` (`run_id`,`id`),
+  KEY `idx_fin_recon_history_actor` (`actor_id`,`occurred_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `financial_reconciliation_proposals` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `proposal_uuid` char(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `discrepancy_id` bigint unsigned NOT NULL,
+  `correction_type` varchar(40) NOT NULL,
+  `status` varchar(24) NOT NULL DEFAULT 'pending_approval',
+  `source_fingerprint` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `preview_json` longtext NOT NULL,
+  `reason` text NOT NULL,
+  `proposed_by` bigint unsigned NOT NULL,
+  `decided_by` bigint unsigned DEFAULT NULL,
+  `decision_reason` text DEFAULT NULL,
+  `apply_idempotency_key` char(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `operation_id` varchar(80) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  `result_json` longtext DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  `decided_at` datetime DEFAULT NULL,
+  `applied_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_fin_recon_proposal_uuid` (`proposal_uuid`),
+  UNIQUE KEY `uq_fin_recon_proposal_apply` (`apply_idempotency_key`),
+  KEY `idx_fin_recon_proposal_queue` (`status`,`created_at`,`id`),
+  KEY `idx_fin_recon_proposal_case` (`discrepancy_id`,`status`,`id`),
+  KEY `idx_fin_recon_proposal_actor` (`proposed_by`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `audit_logs`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
@@ -175,7 +293,7 @@ CREATE TABLE `contract_guarantors` (
   PRIMARY KEY (`contract_id`,`guarantor_id`),
   KEY `fk_guarantor_user` (`guarantor_id`),
   CONSTRAINT `fk_guarantor_contract` FOREIGN KEY (`contract_id`) REFERENCES `contracts` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_guarantor_user` FOREIGN KEY (`guarantor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_guarantor_user` FOREIGN KEY (`guarantor_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `contract_items`;
@@ -231,7 +349,7 @@ CREATE TABLE `contracts` (
   KEY `idx_contract_operator` (`assigned_operator_id`),
   KEY `idx_contract_seller` (`seller_user_id`),
   KEY `idx_contract_marketer` (`marketer_user_id`),
-  CONSTRAINT `fk_contract_customer` FOREIGN KEY (`customer_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_contract_customer` FOREIGN KEY (`customer_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_contract_operator` FOREIGN KEY (`assigned_operator_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -316,7 +434,7 @@ CREATE TABLE `identity_documents` (
   KEY `idx_identity_documents_status` (`status`),
   KEY `fk_identity_documents_reviewer` (`reviewed_by`),
   CONSTRAINT `fk_identity_documents_reviewer` FOREIGN KEY (`reviewed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `fk_identity_documents_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_identity_documents_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `file_audit_logs`;
@@ -528,7 +646,7 @@ CREATE TABLE `legal_cases` (
   KEY `idx_legal_contract_status` (`contract_id`,`status`),
   UNIQUE KEY `uq_legal_case_request_uuid` (`request_uuid`),
   CONSTRAINT `fk_legal_contract` FOREIGN KEY (`contract_id`) REFERENCES `contracts` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_legal_customer` FOREIGN KEY (`customer_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_legal_customer` FOREIGN KEY (`customer_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_legal_lawyer` FOREIGN KEY (`lawyer_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -615,14 +733,25 @@ CREATE TABLE `operator_calls` (
   `notes` text DEFAULT NULL,
   `next_followup_date` date DEFAULT NULL,
   `promise_payment_date` date DEFAULT NULL,
+  `action_type` varchar(40) DEFAULT NULL,
+  `contact_target` varchar(32) DEFAULT NULL,
+  `result_code` varchar(40) DEFAULT NULL,
+  `promise_amount_toman` bigint(20) unsigned DEFAULT NULL,
+  `promise_event_type` varchar(20) DEFAULT NULL,
+  `related_promise_call_id` bigint(20) unsigned DEFAULT NULL,
+  `next_action_type` varchar(40) DEFAULT NULL,
+  `baseline_overdue_amount_toman` bigint(20) unsigned DEFAULT NULL,
+  `baseline_snapshot_status` varchar(24) DEFAULT NULL,
   `created_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
   KEY `idx_operator_calls_operator` (`operator_id`),
+  KEY `idx_operator_calls_contract_created` (`contract_id`,`created_at`,`id`),
+  KEY `idx_operator_calls_promise` (`contract_id`,`promise_payment_date`,`id`),
   KEY `fk_call_customer` (`customer_id`),
   KEY `fk_call_contract` (`contract_id`),
   KEY `fk_call_installment` (`installment_id`),
   CONSTRAINT `fk_call_contract` FOREIGN KEY (`contract_id`) REFERENCES `contracts` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_call_customer` FOREIGN KEY (`customer_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_call_customer` FOREIGN KEY (`customer_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_call_installment` FOREIGN KEY (`installment_id`) REFERENCES `installments` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_call_operator` FOREIGN KEY (`operator_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -761,7 +890,7 @@ CREATE TABLE `payment_receipts` (
   KEY `fk_payment_receipts_contract` (`contract_id`),
   KEY `fk_payment_receipts_reviewer` (`reviewed_by`),
   CONSTRAINT `fk_payment_receipts_contract` FOREIGN KEY (`contract_id`) REFERENCES `contracts` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_payment_receipts_customer` FOREIGN KEY (`customer_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_payment_receipts_customer` FOREIGN KEY (`customer_id`) REFERENCES `users` (`id`) ON DELETE RESTRICT,
   CONSTRAINT `fk_payment_receipts_installment` FOREIGN KEY (`installment_id`) REFERENCES `installments` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_payment_receipts_payment` FOREIGN KEY (`payment_id`) REFERENCES `payments` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_payment_receipts_reviewer` FOREIGN KEY (`reviewed_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
@@ -954,10 +1083,6 @@ CREATE TABLE `contract_deletion_archives` (`id` bigint(20) unsigned NOT NULL AUT
 DROP TABLE IF EXISTS `contract_duplicate_repairs`;
 CREATE TABLE `contract_duplicate_repairs` (`id` bigint(20) unsigned NOT NULL AUTO_INCREMENT, `canonical_contract_id` bigint(20) unsigned NOT NULL, `duplicate_contract_id` bigint(20) unsigned NOT NULL, `action` varchar(40) NOT NULL, `confidence` varchar(20) NOT NULL, `snapshot_json` longtext DEFAULT NULL, `repaired_by` bigint(20) unsigned DEFAULT NULL, `created_at` datetime NOT NULL, PRIMARY KEY (`id`), UNIQUE KEY `uq_contract_duplicate_repair` (`duplicate_contract_id`), KEY `idx_contract_duplicate_canonical` (`canonical_contract_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `backup_logs` (`id` bigint(20) unsigned NOT NULL AUTO_INCREMENT, `user_id` bigint(20) unsigned DEFAULT NULL, `action` varchar(40) NOT NULL, `file_name` varchar(255) DEFAULT NULL, `status` varchar(40) NOT NULL, `message` text DEFAULT NULL, `created_at` datetime NOT NULL, PRIMARY KEY (`id`), KEY `idx_backup_logs_user` (`user_id`), KEY `idx_backup_logs_action` (`action`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `ecommerce_products` (`id` int(10) unsigned NOT NULL AUTO_INCREMENT, `title` varchar(190) NOT NULL, `slug` varchar(220) NOT NULL, `sku` varchar(100) DEFAULT NULL, `category` varchar(120) DEFAULT NULL, `brand` varchar(120) DEFAULT NULL, `price` bigint(20) unsigned NOT NULL DEFAULT 0, `sale_price` bigint(20) unsigned DEFAULT NULL, `stock_quantity` int(11) NOT NULL DEFAULT 0, `short_description` varchar(500) DEFAULT NULL, `description` longtext DEFAULT NULL, `image_path` varchar(255) DEFAULT NULL, `status` varchar(30) NOT NULL DEFAULT 'active', `is_featured` tinyint(1) NOT NULL DEFAULT 0, `created_by` int(10) unsigned DEFAULT NULL, `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP, `updated_at` datetime DEFAULT NULL, PRIMARY KEY (`id`), UNIQUE KEY `ux_ecommerce_products_slug` (`slug`), KEY `idx_ecommerce_products_status` (`status`), KEY `idx_ecommerce_products_category` (`category`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `ecommerce_orders` (`id` int(10) unsigned NOT NULL AUTO_INCREMENT, `order_number` varchar(40) NOT NULL, `customer_id` int(10) unsigned DEFAULT NULL, `full_name` varchar(190) NOT NULL, `mobile` varchar(30) NOT NULL, `email` varchar(190) DEFAULT NULL, `address` text DEFAULT NULL, `payment_method` varchar(40) NOT NULL DEFAULT 'manual', `payment_status` varchar(30) NOT NULL DEFAULT 'pending', `order_status` varchar(30) NOT NULL DEFAULT 'pending', `subtotal_amount` bigint(20) unsigned NOT NULL DEFAULT 0, `total_amount` bigint(20) unsigned NOT NULL DEFAULT 0, `notes` text DEFAULT NULL, `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP, `updated_at` datetime DEFAULT NULL, PRIMARY KEY (`id`), UNIQUE KEY `ux_ecommerce_orders_number` (`order_number`), KEY `idx_ecommerce_orders_customer` (`customer_id`), KEY `idx_ecommerce_orders_status` (`order_status`,`payment_status`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `ecommerce_order_items` (`id` int(10) unsigned NOT NULL AUTO_INCREMENT, `order_id` int(10) unsigned NOT NULL, `product_id` int(10) unsigned DEFAULT NULL, `product_title` varchar(190) NOT NULL, `product_sku` varchar(100) DEFAULT NULL, `quantity` int(10) unsigned NOT NULL DEFAULT 1, `unit_price` bigint(20) unsigned NOT NULL DEFAULT 0, `total_price` bigint(20) unsigned NOT NULL DEFAULT 0, `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (`id`), KEY `idx_ecommerce_order_items_order` (`order_id`), KEY `idx_ecommerce_order_items_product` (`product_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-CREATE TABLE IF NOT EXISTS `ecommerce_installment_requests` (`id` int(10) unsigned NOT NULL AUTO_INCREMENT, `customer_id` int(10) unsigned DEFAULT NULL, `product_id` int(10) unsigned DEFAULT NULL, `full_name` varchar(190) NOT NULL, `mobile` varchar(30) NOT NULL, `product_needed` varchar(255) NOT NULL, `notes` text DEFAULT NULL, `review_note` text DEFAULT NULL, `reviewed_by` int(10) unsigned DEFAULT NULL, `reviewed_at` datetime DEFAULT NULL, `status` varchar(30) NOT NULL DEFAULT 'new', `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP, `updated_at` datetime DEFAULT NULL, PRIMARY KEY (`id`), KEY `idx_ecommerce_installment_requests_customer` (`customer_id`), KEY `idx_ecommerce_installment_requests_product` (`product_id`), KEY `idx_ecommerce_installment_requests_status` (`status`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `contract_templates` (`id` bigint(20) unsigned NOT NULL AUTO_INCREMENT, `name` varchar(190) NOT NULL, `description` text DEFAULT NULL, `status` varchar(30) NOT NULL DEFAULT 'active', `current_version_id` bigint(20) unsigned DEFAULT NULL, `created_by` bigint(20) unsigned DEFAULT NULL, `created_at` datetime NOT NULL, `updated_at` datetime DEFAULT NULL, PRIMARY KEY (`id`), KEY `idx_contract_templates_status` (`status`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `contract_template_versions` (`id` bigint(20) unsigned NOT NULL AUTO_INCREMENT, `template_id` bigint(20) unsigned NOT NULL, `version_number` int(10) unsigned NOT NULL, `body_source` longtext NOT NULL, `body_format` varchar(30) NOT NULL DEFAULT 'plain_text_v1', `content_hash` char(64) NOT NULL, `change_reason` text DEFAULT NULL, `status` varchar(30) NOT NULL DEFAULT 'draft', `created_by` bigint(20) unsigned DEFAULT NULL, `created_at` datetime NOT NULL, `published_by` bigint(20) unsigned DEFAULT NULL, `published_at` datetime DEFAULT NULL, `superseded_at` datetime DEFAULT NULL, `archived_at` datetime DEFAULT NULL, `archived_by` bigint(20) unsigned DEFAULT NULL, PRIMARY KEY (`id`), UNIQUE KEY `uq_contract_template_version` (`template_id`,`version_number`), KEY `idx_contract_template_versions_status` (`template_id`,`status`,`version_number`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `contract_template_audit_logs` (`id` bigint(20) unsigned NOT NULL AUTO_INCREMENT, `action` varchar(80) NOT NULL, `actor_id` bigint(20) unsigned DEFAULT NULL, `template_id` bigint(20) unsigned DEFAULT NULL, `version_id` bigint(20) unsigned DEFAULT NULL, `old_values_json` longtext DEFAULT NULL, `new_values_json` longtext DEFAULT NULL, `reason` text DEFAULT NULL, `ip_address` varchar(45) DEFAULT NULL, `created_at` datetime NOT NULL, PRIMARY KEY (`id`), KEY `idx_contract_template_audit_created` (`created_at`), KEY `idx_contract_template_audit_template` (`template_id`,`version_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -1028,6 +1153,10 @@ CREATE TABLE `users` (
   `password_hash` varchar(255) NOT NULL,
   `customer_password_mode` varchar(12) DEFAULT NULL,
   `status` varchar(30) NOT NULL DEFAULT 'active',
+  `archived_at` datetime DEFAULT NULL,
+  `archived_by` bigint(20) unsigned DEFAULT NULL,
+  `archive_reason` text DEFAULT NULL,
+  `restored_at` datetime DEFAULT NULL,
   `last_login_at` datetime DEFAULT NULL,
   `tour_completed_at` datetime DEFAULT NULL,
   `created_at` datetime NOT NULL,
@@ -1036,7 +1165,8 @@ CREATE TABLE `users` (
   UNIQUE KEY `uq_users_username` (`username`),
   UNIQUE KEY `uq_users_national_id` (`national_id`),
   UNIQUE KEY `uq_users_mobile` (`mobile`),
-  KEY `idx_users_role_status` (`role`,`status`)
+  KEY `idx_users_role_status` (`role`,`status`),
+  KEY `idx_users_role_archived` (`role`,`archived_at`,`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 DROP TABLE IF EXISTS `auth_login_attempts`;
@@ -1163,6 +1293,7 @@ CREATE TABLE IF NOT EXISTS `legal_case_costs` (
   `payment_status` varchar(30) NOT NULL DEFAULT 'pending',
   `approval_status` varchar(30) NOT NULL DEFAULT 'pending_approval',
   `paid_by` bigint unsigned DEFAULT NULL,
+  `reimburse_lawyer_id` bigint unsigned DEFAULT NULL,
   `chargeable_to_customer` tinyint(1) NOT NULL DEFAULT 1,
   `description` text DEFAULT NULL,
   `external_reference` varchar(190) DEFAULT NULL,
@@ -1177,7 +1308,8 @@ CREATE TABLE IF NOT EXISTS `legal_case_costs` (
   UNIQUE KEY `uq_legal_case_cost_uuid` (`cost_uuid`),
   UNIQUE KEY `uq_legal_case_cost_source_log` (`source_legal_log_id`),
   KEY `idx_legal_case_cost_contract_status` (`contract_id`,`approval_status`,`payment_status`),
-  KEY `idx_legal_case_cost_case_date` (`legal_case_id`,`cost_date`)
+  KEY `idx_legal_case_cost_case_date` (`legal_case_id`,`cost_date`),
+  KEY `idx_legal_cost_reimburse_lawyer` (`reimburse_lawyer_id`,`approval_status`,`cost_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `legal_cost_payment_allocations` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
@@ -1216,6 +1348,58 @@ CREATE TABLE IF NOT EXISTS `legal_cost_disbursements` (
   UNIQUE KEY `uq_legal_cost_disbursement_reversal` (`reversal_of_id`),
   KEY `idx_legal_cost_disbursement_cost` (`legal_case_cost_id`,`id`),
   KEY `idx_legal_cost_disbursement_contract` (`contract_id`,`paid_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `legal_lawyer_payment_batches` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `batch_uuid` varchar(64) NOT NULL,
+  `lawyer_id` bigint unsigned NOT NULL,
+  `amount_toman` bigint NOT NULL,
+  `paid_at` date NOT NULL,
+  `payment_reference` varchar(190) DEFAULT NULL,
+  `note` text DEFAULT NULL,
+  `idempotency_key` varchar(64) NOT NULL,
+  `request_fingerprint` char(64) NOT NULL,
+  `is_reversal` tinyint(1) NOT NULL DEFAULT 0,
+  `reversal_of_batch_id` bigint unsigned DEFAULT NULL,
+  `reversal_reason` text DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_legal_lawyer_batch_uuid` (`batch_uuid`),
+  UNIQUE KEY `uq_legal_lawyer_batch_request` (`idempotency_key`),
+  UNIQUE KEY `uq_legal_lawyer_batch_reversal` (`reversal_of_batch_id`),
+  KEY `idx_legal_lawyer_batch_lawyer_date` (`lawyer_id`,`paid_at`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `legal_lawyer_payment_allocations` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `payment_batch_id` bigint unsigned NOT NULL,
+  `legal_case_cost_id` bigint unsigned NOT NULL,
+  `allocated_amount_toman` bigint NOT NULL,
+  `reversal_of_allocation_id` bigint unsigned DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_legal_lawyer_batch_cost` (`payment_batch_id`,`legal_case_cost_id`),
+  UNIQUE KEY `uq_legal_lawyer_allocation_reversal` (`reversal_of_allocation_id`),
+  KEY `idx_legal_lawyer_allocation_cost` (`legal_case_cost_id`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+CREATE TABLE IF NOT EXISTS `legal_lawyer_adjustments` (
+  `id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `entry_uuid` varchar(64) NOT NULL,
+  `lawyer_id` bigint unsigned NOT NULL,
+  `entry_type` varchar(20) NOT NULL,
+  `signed_amount_toman` bigint NOT NULL,
+  `idempotency_key` char(64) NOT NULL,
+  `request_fingerprint` char(64) NOT NULL,
+  `effective_at` date NOT NULL,
+  `description` text NOT NULL,
+  `reversal_of_id` bigint unsigned DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_legal_lawyer_adjustment_uuid` (`entry_uuid`),
+  UNIQUE KEY `uq_legal_lawyer_adjustment_request` (`idempotency_key`),
+  UNIQUE KEY `uq_legal_lawyer_adjustment_reversal` (`reversal_of_id`),
+  KEY `idx_legal_lawyer_adjustment_lawyer_date` (`lawyer_id`,`effective_at`,`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 CREATE TABLE IF NOT EXISTS `installment_change_requests` (
   `id` bigint unsigned NOT NULL AUTO_INCREMENT,
@@ -1311,7 +1495,6 @@ CREATE TABLE IF NOT EXISTS customer_point_rules (
     UNIQUE KEY uq_customer_point_rules_activity (activity_key),
     KEY idx_customer_point_rules_active (is_active, source_type, sort_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
 CREATE TABLE IF NOT EXISTS customer_point_ledger (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     customer_id BIGINT UNSIGNED NOT NULL,
@@ -1499,10 +1682,18 @@ CREATE TABLE IF NOT EXISTS `collection_tasks` (
   `created_at` datetime NOT NULL,
   `completed_at` datetime DEFAULT NULL,
   `completed_by` bigint unsigned DEFAULT NULL,
+  `action_type` varchar(40) DEFAULT NULL,
+  `priority` varchar(16) DEFAULT NULL,
+  `created_by` bigint unsigned DEFAULT NULL,
+  `completion_result` varchar(40) DEFAULT NULL,
+  `related_followup_id` bigint unsigned DEFAULT NULL,
+  `completion_note` varchar(500) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_collection_task_dedupe` (`dedupe_key`),
   KEY `idx_collection_task_assigned` (`assigned_to`,`status`,`due_at`),
-  KEY `idx_collection_task_contract` (`contract_id`,`status`,`id`)
+  KEY `idx_collection_task_contract` (`contract_id`,`status`,`id`),
+  KEY `idx_collection_task_contract_due` (`contract_id`,`status`,`due_at`,`id`),
+  KEY `idx_collection_task_related_followup` (`related_followup_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS `customer_credit_profiles` (
@@ -1520,3 +1711,1004 @@ CREATE TABLE IF NOT EXISTS `customer_credit_profiles` (
   KEY `idx_customer_credit_profiles_calculated` (`calculated_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- Additive Phase 2 merchant, site, connection, credential, policy, and audit schema.
+-- Existing contract, installment, payment, and ledger rows are not modified.
+CREATE TABLE IF NOT EXISTS merchant_accounts (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  merchant_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  merchant_code VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  display_name VARCHAR(190) NOT NULL,
+  legal_name VARCHAR(190) DEFAULT NULL,
+  contact_email VARCHAR(190) DEFAULT NULL,
+  contact_mobile VARCHAR(32) DEFAULT NULL,
+  status ENUM('pending','active','suspended','disabled') NOT NULL DEFAULT 'pending',
+  created_by BIGINT UNSIGNED DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_account_uuid (merchant_uuid),
+  UNIQUE KEY uq_merchant_account_code (merchant_code),
+  KEY idx_merchant_account_status (status,id),
+  CONSTRAINT fk_merchant_account_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_sites (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  site_code VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  display_name VARCHAR(190) NOT NULL,
+  site_origin VARCHAR(270) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  verification_status ENUM('unverified','pending','verified','rejected') NOT NULL DEFAULT 'unverified',
+  status ENUM('pending','active','suspended','disabled') NOT NULL DEFAULT 'pending',
+  verified_at DATETIME DEFAULT NULL,
+  created_by BIGINT UNSIGNED DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_site_uuid (site_uuid),
+  UNIQUE KEY uq_merchant_site_code (merchant_id,site_code),
+  UNIQUE KEY uq_merchant_site_origin (merchant_id,site_origin),
+  UNIQUE KEY uq_merchant_site_id_owner (id,merchant_id),
+  KEY idx_merchant_site_status (merchant_id,status,verification_status),
+  CONSTRAINT fk_merchant_site_merchant FOREIGN KEY (merchant_id) REFERENCES merchant_accounts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_site_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_connections (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED NOT NULL,
+  connection_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  connection_code VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  display_name VARCHAR(190) NOT NULL,
+  api_version VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'v1',
+  status ENUM('inactive','active','suspended','revoked') NOT NULL DEFAULT 'inactive',
+  emergency_disabled TINYINT(1) NOT NULL DEFAULT 0,
+  emergency_disabled_at DATETIME DEFAULT NULL,
+  emergency_disabled_by BIGINT UNSIGNED DEFAULT NULL,
+  emergency_disable_reason VARCHAR(500) DEFAULT NULL,
+  rate_limit_per_minute SMALLINT UNSIGNED NOT NULL DEFAULT 60,
+  created_by BIGINT UNSIGNED DEFAULT NULL,
+  activated_by BIGINT UNSIGNED DEFAULT NULL,
+  activated_at DATETIME DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_connection_uuid (connection_uuid),
+  UNIQUE KEY uq_merchant_connection_code (connection_code),
+  UNIQUE KEY uq_merchant_connection_owner (id,merchant_id),
+  UNIQUE KEY uq_merchant_connection_full_scope (id,merchant_id,site_id),
+  KEY idx_merchant_connection_site_owner (site_id,merchant_id),
+  KEY idx_merchant_connection_status (merchant_id,site_id,status,emergency_disabled),
+  CONSTRAINT fk_merchant_connection_site_owner FOREIGN KEY (site_id,merchant_id) REFERENCES merchant_sites (id,merchant_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_connection_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_connection_activator FOREIGN KEY (activated_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_connection_emergency_user FOREIGN KEY (emergency_disabled_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_memberships (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  user_id BIGINT UNSIGNED NOT NULL,
+  membership_role ENUM('owner','admin','operator','finance','viewer') NOT NULL,
+  status ENUM('invited','active','suspended') NOT NULL DEFAULT 'invited',
+  granted_by BIGINT UNSIGNED DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_membership_user (merchant_id,user_id),
+  KEY idx_merchant_membership_user_status (user_id,status,merchant_id),
+  CONSTRAINT fk_merchant_membership_merchant FOREIGN KEY (merchant_id) REFERENCES merchant_accounts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_membership_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_membership_grantor FOREIGN KEY (granted_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_api_credentials (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  credential_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  token_prefix VARCHAR(16) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  token_hash BINARY(32) NOT NULL,
+  environment ENUM('test','live') NOT NULL DEFAULT 'test',
+  scopes_json LONGTEXT NOT NULL,
+  status ENUM('active','revoked') NOT NULL DEFAULT 'active',
+  issued_by BIGINT UNSIGNED DEFAULT NULL,
+  issued_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at DATETIME DEFAULT NULL,
+  revoked_by BIGINT UNSIGNED DEFAULT NULL,
+  revoked_at DATETIME DEFAULT NULL,
+  last_used_at DATETIME DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_credential_uuid (credential_uuid),
+  UNIQUE KEY uq_merchant_credential_hash (token_hash),
+  KEY idx_merchant_credential_connection (connection_id,status,expires_at),
+  CONSTRAINT fk_merchant_credential_connection FOREIGN KEY (connection_id) REFERENCES merchant_connections (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_credential_issuer FOREIGN KEY (issued_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_credential_revoker FOREIGN KEY (revoked_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_policy_versions (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  policy_version_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  policy_type ENUM('financial','guarantee','commission','settlement') NOT NULL,
+  version_no INT UNSIGNED NOT NULL,
+  policy_json LONGTEXT NOT NULL,
+  content_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  status ENUM('draft','published','retired') NOT NULL DEFAULT 'draft',
+  created_by BIGINT UNSIGNED DEFAULT NULL,
+  published_by BIGINT UNSIGNED DEFAULT NULL,
+  published_at DATETIME DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_policy_uuid (policy_version_uuid),
+  UNIQUE KEY uq_merchant_policy_version (connection_id,policy_type,version_no),
+  UNIQUE KEY uq_merchant_policy_head_fk (id,connection_id,policy_type),
+  KEY idx_merchant_policy_status (connection_id,policy_type,status,version_no),
+  CONSTRAINT fk_merchant_policy_connection FOREIGN KEY (connection_id) REFERENCES merchant_connections (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_policy_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_policy_publisher FOREIGN KEY (published_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_policy_heads (
+  connection_id BIGINT UNSIGNED NOT NULL,
+  policy_type ENUM('financial','guarantee','commission','settlement') NOT NULL,
+  policy_version_id BIGINT UNSIGNED NOT NULL,
+  selected_by BIGINT UNSIGNED DEFAULT NULL,
+  selected_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (connection_id,policy_type),
+  KEY idx_merchant_policy_head_version (policy_version_id),
+  CONSTRAINT fk_merchant_policy_head_connection FOREIGN KEY (connection_id) REFERENCES merchant_connections (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_policy_head_version FOREIGN KEY (policy_version_id,connection_id,policy_type) REFERENCES merchant_policy_versions (id,connection_id,policy_type) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_policy_head_selector FOREIGN KEY (selected_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_audit_events (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  event_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED DEFAULT NULL,
+  connection_id BIGINT UNSIGNED DEFAULT NULL,
+  actor_user_id BIGINT UNSIGNED DEFAULT NULL,
+  event_type VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  subject_type VARCHAR(60) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  subject_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  request_id VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  metadata_json LONGTEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_audit_event_uuid (event_uuid),
+  KEY idx_merchant_audit_timeline (merchant_id,created_at,id),
+  KEY idx_merchant_audit_connection (connection_id,created_at,id),
+  KEY idx_merchant_audit_subject (merchant_id,subject_type,subject_uuid),
+  CONSTRAINT fk_merchant_audit_merchant FOREIGN KEY (merchant_id) REFERENCES merchant_accounts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_audit_site FOREIGN KEY (site_id) REFERENCES merchant_sites (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_audit_connection FOREIGN KEY (connection_id) REFERENCES merchant_connections (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_audit_actor FOREIGN KEY (actor_user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- Additive WooCommerce guarantee policy, order-contract binding, and Sayadi audit records.
+-- This schema does not rewrite contract_guarantees used by direct sales.
+SET @add_merchant_connection_full_scope_key := (
+  SELECT IF(COUNT(*) = 0,
+    'ALTER TABLE merchant_connections ADD UNIQUE KEY uq_merchant_connection_full_scope (id,merchant_id,site_id)',
+    'SELECT 1')
+  FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME = 'merchant_connections'
+    AND INDEX_NAME = 'uq_merchant_connection_full_scope'
+);
+PREPARE merchant_connection_scope_stmt FROM @add_merchant_connection_full_scope_key;
+EXECUTE merchant_connection_scope_stmt;
+DEALLOCATE PREPARE merchant_connection_scope_stmt;
+
+CREATE TABLE IF NOT EXISTS merchant_central_guarantee_policy_versions (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  policy_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  version_no INT UNSIGNED NOT NULL,
+  status ENUM('draft','published','retired') NOT NULL DEFAULT 'draft',
+  enabled TINYINT(1) NOT NULL DEFAULT 0,
+  minimum_multiplier_units INT UNSIGNED NOT NULL,
+  maximum_multiplier_units INT UNSIGNED NOT NULL,
+  default_multiplier_units INT UNSIGNED NOT NULL,
+  beneficiary_legal_name VARCHAR(190) NOT NULL,
+  beneficiary_identifier VARCHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  legal_approval_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  created_by BIGINT UNSIGNED DEFAULT NULL,
+  published_by BIGINT UNSIGNED DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  published_at DATETIME DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_central_guarantee_uuid (policy_uuid),
+  UNIQUE KEY uq_merchant_central_guarantee_version (version_no),
+  CONSTRAINT fk_merchant_central_guarantee_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_central_guarantee_publisher FOREIGN KEY (published_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_central_guarantee_policy_head (
+  singleton_id TINYINT UNSIGNED NOT NULL,
+  policy_version_id BIGINT UNSIGNED NOT NULL,
+  selected_by BIGINT UNSIGNED DEFAULT NULL,
+  selected_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (singleton_id),
+  CONSTRAINT fk_merchant_central_guarantee_head_version FOREIGN KEY (policy_version_id) REFERENCES merchant_central_guarantee_policy_versions (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_central_guarantee_head_selector FOREIGN KEY (selected_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_central_guarantee_policy_events (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  policy_version_id BIGINT UNSIGNED NOT NULL,
+  event_type VARCHAR(60) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  actor_user_id BIGINT UNSIGNED DEFAULT NULL,
+  metadata_json LONGTEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_merchant_central_guarantee_events (policy_version_id,created_at,id),
+  CONSTRAINT fk_merchant_central_guarantee_event_policy FOREIGN KEY (policy_version_id) REFERENCES merchant_central_guarantee_policy_versions (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_central_guarantee_event_actor FOREIGN KEY (actor_user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_contract_links (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED NOT NULL,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  contract_id BIGINT UNSIGNED NOT NULL,
+  external_order_id VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  external_order_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  order_status ENUM('contracted','cancelled','refunded') NOT NULL DEFAULT 'contracted',
+  created_by BIGINT UNSIGNED DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_contract_link_contract (contract_id),
+  UNIQUE KEY uq_merchant_contract_link_order_id (connection_id,external_order_id),
+  UNIQUE KEY uq_merchant_contract_link_order_uuid (connection_id,external_order_uuid),
+  UNIQUE KEY uq_merchant_contract_link_scope (id,merchant_id,site_id,connection_id,contract_id),
+  KEY idx_merchant_contract_link_scope (merchant_id,site_id,connection_id,order_status,id),
+  CONSTRAINT fk_merchant_contract_link_connection FOREIGN KEY (connection_id,merchant_id,site_id) REFERENCES merchant_connections (id,merchant_id,site_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_contract_link_site FOREIGN KEY (site_id,merchant_id) REFERENCES merchant_sites (id,merchant_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_contract_link_contract FOREIGN KEY (contract_id) REFERENCES contracts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_contract_link_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_cheque_guarantees (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  guarantee_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED NOT NULL,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  contract_link_id BIGINT UNSIGNED NOT NULL,
+  contract_id BIGINT UNSIGNED NOT NULL,
+  customer_id BIGINT UNSIGNED NOT NULL,
+  policy_version_id BIGINT UNSIGNED NOT NULL,
+  policy_type ENUM('financial','guarantee','commission','settlement') NOT NULL DEFAULT 'guarantee',
+  central_policy_version_id BIGINT UNSIGNED NOT NULL,
+  guarantee_type VARCHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL DEFAULT 'sayadi_cheque',
+  required_cheque_count TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  cheque_number CHAR(16) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  bank_name VARCHAR(100) DEFAULT NULL,
+  guarantee_base VARCHAR(40) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  scheduled_installments_toman BIGINT UNSIGNED NOT NULL,
+  multiplier_units INT UNSIGNED NOT NULL,
+  multiplier_scale INT UNSIGNED NOT NULL DEFAULT 10000,
+  cheque_amount_rial BIGINT UNSIGNED NOT NULL,
+  first_installment_due_date DATE NOT NULL,
+  cheque_due_date DATE NOT NULL,
+  beneficiary_legal_name VARCHAR(190) NOT NULL,
+  beneficiary_identifier VARCHAR(20) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  sayad_status ENUM('pending','registered','confirmed','rejected') NOT NULL DEFAULT 'pending',
+  physical_status ENUM('pending','received','returned','released','legal_followup') NOT NULL DEFAULT 'pending',
+  registration_method ENUM('authorized_provider','manual_documented') DEFAULT NULL,
+  registration_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  registration_evidence_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  registered_at DATETIME DEFAULT NULL,
+  confirmation_method ENUM('authorized_provider','manual_documented') DEFAULT NULL,
+  confirmation_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  confirmation_evidence_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  confirmed_by BIGINT UNSIGNED DEFAULT NULL,
+  confirmed_at DATETIME DEFAULT NULL,
+  created_by BIGINT UNSIGNED DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_cheque_guarantee_uuid (guarantee_uuid),
+  UNIQUE KEY uq_merchant_cheque_guarantee_contract_link (contract_link_id),
+  UNIQUE KEY uq_merchant_cheque_guarantee_id_scope (id,merchant_id,site_id,connection_id),
+  KEY idx_merchant_cheque_guarantee_tenant (merchant_id,site_id,connection_id,sayad_status,physical_status),
+  CONSTRAINT fk_merchant_cheque_guarantee_link FOREIGN KEY (contract_link_id,merchant_id,site_id,connection_id,contract_id) REFERENCES merchant_contract_links (id,merchant_id,site_id,connection_id,contract_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_cheque_guarantee_policy FOREIGN KEY (policy_version_id,connection_id,policy_type) REFERENCES merchant_policy_versions (id,connection_id,policy_type) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_cheque_guarantee_central_policy FOREIGN KEY (central_policy_version_id) REFERENCES merchant_central_guarantee_policy_versions (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_cheque_guarantee_customer FOREIGN KEY (customer_id) REFERENCES users (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_cheque_guarantee_confirmer FOREIGN KEY (confirmed_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_cheque_guarantee_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_cheque_guarantee_events (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  guarantee_id BIGINT UNSIGNED NOT NULL,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED NOT NULL,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  event_type VARCHAR(60) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  actor_user_id BIGINT UNSIGNED DEFAULT NULL,
+  verification_method ENUM('authorized_provider','manual_documented') DEFAULT NULL,
+  evidence_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  evidence_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  metadata_json LONGTEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_merchant_cheque_guarantee_events (guarantee_id,created_at,id),
+  KEY idx_merchant_cheque_guarantee_event_scope (merchant_id,site_id,connection_id,created_at,id),
+  CONSTRAINT fk_merchant_cheque_guarantee_event_owner FOREIGN KEY (guarantee_id,merchant_id,site_id,connection_id) REFERENCES merchant_cheque_guarantees (id,merchant_id,site_id,connection_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_cheque_guarantee_event_actor FOREIGN KEY (actor_user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Phase 4 merchant settlement, liquidity, commission, reward, and reconciliation schema.
+-- Additive Phase 4 settlement, liquidity, commission, reward, and reconciliation ledgers.
+-- Every amount is Toman. Customer installment interest is intentionally excluded from merchant receivables.
+CREATE TABLE IF NOT EXISTS merchant_financial_control_locks (
+  guard_code VARCHAR(60) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  guard_version BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (guard_code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+INSERT IGNORE INTO merchant_financial_control_locks (guard_code) VALUES ('platform_exposure');
+
+CREATE TABLE IF NOT EXISTS merchant_liquidity_accounts (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  account_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  owner_type ENUM('platform','merchant','third_party_funder') NOT NULL,
+  merchant_id BIGINT UNSIGNED DEFAULT NULL,
+  site_id BIGINT UNSIGNED DEFAULT NULL,
+  connection_id BIGINT UNSIGNED DEFAULT NULL,
+  account_code VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  display_name VARCHAR(190) NOT NULL,
+  bank_account_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  verification_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  verification_evidence_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  verified_by BIGINT UNSIGNED DEFAULT NULL,
+  verified_at DATETIME DEFAULT NULL,
+  currency_unit ENUM('toman') NOT NULL DEFAULT 'toman',
+  status ENUM('pending','active','suspended','closed') NOT NULL DEFAULT 'pending',
+  cash_balance_toman BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  available_balance_toman BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  reserved_balance_toman BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  created_by BIGINT UNSIGNED DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_liquidity_account_uuid (account_uuid),
+  UNIQUE KEY uq_merchant_liquidity_account_code (account_code),
+  UNIQUE KEY uq_merchant_liquidity_account_scope (id,merchant_id,site_id,connection_id),
+  KEY idx_merchant_liquidity_owner_status (owner_type,merchant_id,status,id),
+  CONSTRAINT fk_merchant_liquidity_account_merchant FOREIGN KEY (merchant_id) REFERENCES merchant_accounts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_liquidity_account_site FOREIGN KEY (site_id,merchant_id) REFERENCES merchant_sites (id,merchant_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_liquidity_account_connection FOREIGN KEY (connection_id,merchant_id,site_id) REFERENCES merchant_connections (id,merchant_id,site_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_liquidity_account_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_liquidity_account_verifier FOREIGN KEY (verified_by) REFERENCES users (id) ON DELETE RESTRICT,
+  CONSTRAINT chk_merchant_liquidity_account_owner CHECK (
+    (owner_type = 'platform' AND merchant_id IS NULL AND site_id IS NULL AND connection_id IS NULL)
+    OR (owner_type IN ('merchant','third_party_funder') AND merchant_id IS NOT NULL
+        AND (connection_id IS NULL OR site_id IS NOT NULL))
+  ),
+  CONSTRAINT chk_merchant_liquidity_account_balances CHECK (
+    cash_balance_toman = available_balance_toman + reserved_balance_toman
+  ),
+  CONSTRAINT chk_merchant_liquidity_account_verification CHECK (
+    status <> 'active' OR (verification_reference IS NOT NULL
+      AND verification_evidence_sha256 IS NOT NULL AND verified_by IS NOT NULL AND verified_at IS NOT NULL)
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_settlement_obligations (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  obligation_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED NOT NULL,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  contract_link_id BIGINT UNSIGNED NOT NULL,
+  contract_id BIGINT UNSIGNED NOT NULL,
+  settlement_policy_version_id BIGINT UNSIGNED NOT NULL,
+  policy_type ENUM('financial','guarantee','commission','settlement') NOT NULL DEFAULT 'settlement',
+  funding_account_id BIGINT UNSIGNED DEFAULT NULL,
+  external_order_id VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  currency_unit ENUM('toman') NOT NULL DEFAULT 'toman',
+  cash_product_price_toman BIGINT UNSIGNED NOT NULL,
+  claimed_down_payment_toman BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  verified_down_payment_toman BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  gross_receivable_toman BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  contractual_deductions_toman BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  approved_adjustments_toman BIGINT NOT NULL DEFAULT 0,
+  net_settlement_toman BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  cash_price_evidence_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  cash_price_evidence_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  down_payment_status ENUM('pending','verified','rejected') NOT NULL DEFAULT 'pending',
+  down_payment_evidence_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  down_payment_evidence_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  down_payment_verified_by BIGINT UNSIGNED DEFAULT NULL,
+  down_payment_verified_at DATETIME DEFAULT NULL,
+  legal_contract_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  legal_approval_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  receivable_ownership_model ENUM('merchant','platform','third_party_funder','unapproved') NOT NULL DEFAULT 'unapproved',
+  contract_approval_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  contract_approved_by BIGINT UNSIGNED DEFAULT NULL,
+  contract_approved_at DATETIME DEFAULT NULL,
+  documents_evidence_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  documents_evidence_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  documents_verified_by BIGINT UNSIGNED DEFAULT NULL,
+  documents_verified_at DATETIME DEFAULT NULL,
+  delivery_evidence_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  delivery_evidence_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  delivery_verified_by BIGINT UNSIGNED DEFAULT NULL,
+  delivery_verified_at DATETIME DEFAULT NULL,
+  risk_review_status ENUM('pending','passed','rejected') NOT NULL DEFAULT 'pending',
+  risk_review_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  risk_review_snapshot_json LONGTEXT DEFAULT NULL,
+  risk_reviewed_by BIGINT UNSIGNED DEFAULT NULL,
+  risk_reviewed_at DATETIME DEFAULT NULL,
+  hold_status ENUM('none','dispute','compliance','risk') NOT NULL DEFAULT 'none',
+  hold_reason VARCHAR(500) DEFAULT NULL,
+  hold_set_by BIGINT UNSIGNED DEFAULT NULL,
+  hold_set_at DATETIME DEFAULT NULL,
+  settlement_due_date DATE DEFAULT NULL,
+  status ENUM('pending','eligible','scheduled','processing','paid','failed','suspended','reversed') NOT NULL DEFAULT 'pending',
+  created_by BIGINT UNSIGNED DEFAULT NULL,
+  eligible_at DATETIME DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_settlement_obligation_uuid (obligation_uuid),
+  UNIQUE KEY uq_merchant_settlement_obligation_link (contract_link_id),
+  UNIQUE KEY uq_merchant_settlement_obligation_scope (id,merchant_id,site_id,connection_id),
+  KEY idx_merchant_settlement_obligation_queue (merchant_id,site_id,connection_id,status,settlement_due_date,id),
+  KEY idx_merchant_settlement_obligation_contract (contract_id,status,id),
+  CONSTRAINT fk_merchant_settlement_obligation_link FOREIGN KEY (contract_link_id,merchant_id,site_id,connection_id,contract_id) REFERENCES merchant_contract_links (id,merchant_id,site_id,connection_id,contract_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_settlement_obligation_policy FOREIGN KEY (settlement_policy_version_id,connection_id,policy_type) REFERENCES merchant_policy_versions (id,connection_id,policy_type) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_settlement_obligation_funding FOREIGN KEY (funding_account_id) REFERENCES merchant_liquidity_accounts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_settlement_obligation_down_payment_reviewer FOREIGN KEY (down_payment_verified_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_settlement_obligation_contract_reviewer FOREIGN KEY (contract_approved_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_settlement_obligation_documents_reviewer FOREIGN KEY (documents_verified_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_settlement_obligation_delivery_reviewer FOREIGN KEY (delivery_verified_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_settlement_obligation_risk_reviewer FOREIGN KEY (risk_reviewed_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_settlement_obligation_hold_actor FOREIGN KEY (hold_set_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_settlement_obligation_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT chk_merchant_settlement_obligation_amounts CHECK (
+    verified_down_payment_toman <= cash_product_price_toman
+    AND contractual_deductions_toman <= gross_receivable_toman
+    AND CAST(net_settlement_toman AS DECIMAL(20,0)) =
+        CAST(gross_receivable_toman AS DECIMAL(20,0))
+        - CAST(contractual_deductions_toman AS DECIMAL(20,0))
+        + CAST(approved_adjustments_toman AS DECIMAL(20,0))
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_settlement_adjustments (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  adjustment_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  obligation_id BIGINT UNSIGNED NOT NULL,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED NOT NULL,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  adjustment_kind ENUM('contractual_deduction','approved_credit','approved_debit') NOT NULL,
+  deduction_code VARCHAR(60) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  amount_toman BIGINT UNSIGNED NOT NULL,
+  legal_contract_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  evidence_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  evidence_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  status ENUM('pending','approved','rejected','reversed') NOT NULL DEFAULT 'pending',
+  requested_by BIGINT UNSIGNED DEFAULT NULL,
+  reviewed_by BIGINT UNSIGNED DEFAULT NULL,
+  reviewed_at DATETIME DEFAULT NULL,
+  reversal_of_adjustment_id BIGINT UNSIGNED DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_settlement_adjustment_uuid (adjustment_uuid),
+  UNIQUE KEY uq_merchant_settlement_adjustment_reversal (reversal_of_adjustment_id),
+  UNIQUE KEY uq_merchant_settlement_adjustment_scope (id,merchant_id,site_id,connection_id),
+  KEY idx_merchant_settlement_adjustments (obligation_id,status,created_at,id),
+  CONSTRAINT fk_merchant_settlement_adjustment_obligation FOREIGN KEY (obligation_id,merchant_id,site_id,connection_id) REFERENCES merchant_settlement_obligations (id,merchant_id,site_id,connection_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_settlement_adjustment_requester FOREIGN KEY (requested_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_settlement_adjustment_reviewer FOREIGN KEY (reviewed_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_settlement_adjustment_reversal FOREIGN KEY (reversal_of_adjustment_id,merchant_id,site_id,connection_id) REFERENCES merchant_settlement_adjustments (id,merchant_id,site_id,connection_id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_settlement_batches (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  batch_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED NOT NULL,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  settlement_policy_version_id BIGINT UNSIGNED NOT NULL,
+  policy_type ENUM('financial','guarantee','commission','settlement') NOT NULL DEFAULT 'settlement',
+  liquidity_account_id BIGINT UNSIGNED NOT NULL,
+  scheduled_for DATE NOT NULL,
+  currency_unit ENUM('toman') NOT NULL DEFAULT 'toman',
+  line_count INT UNSIGNED NOT NULL DEFAULT 0,
+  gross_receivable_toman BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  contractual_deductions_toman BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  approved_adjustments_toman BIGINT NOT NULL DEFAULT 0,
+  net_settlement_toman BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  status ENUM('pending','eligible','scheduled','processing','paid','failed','suspended','reversed') NOT NULL DEFAULT 'pending',
+  accounting_status ENUM('unposted','posted','reconciled','discrepancy') NOT NULL DEFAULT 'unposted',
+  bank_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  bank_evidence_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  paid_at DATETIME DEFAULT NULL,
+  approved_by BIGINT UNSIGNED DEFAULT NULL,
+  approved_at DATETIME DEFAULT NULL,
+  created_by BIGINT UNSIGNED DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_settlement_batch_uuid (batch_uuid),
+  UNIQUE KEY uq_merchant_settlement_batch_date (merchant_id,site_id,connection_id,settlement_policy_version_id,scheduled_for),
+  UNIQUE KEY uq_merchant_settlement_batch_scope (id,merchant_id,site_id,connection_id),
+  KEY idx_merchant_settlement_batch_queue (merchant_id,site_id,connection_id,status,scheduled_for,id),
+  KEY idx_merchant_settlement_batch_bank_ref (liquidity_account_id,bank_reference),
+  CONSTRAINT fk_merchant_settlement_batch_connection FOREIGN KEY (connection_id,merchant_id,site_id) REFERENCES merchant_connections (id,merchant_id,site_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_settlement_batch_policy FOREIGN KEY (settlement_policy_version_id,connection_id,policy_type) REFERENCES merchant_policy_versions (id,connection_id,policy_type) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_settlement_batch_funding FOREIGN KEY (liquidity_account_id) REFERENCES merchant_liquidity_accounts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_settlement_batch_approver FOREIGN KEY (approved_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_settlement_batch_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_settlement_lines (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  batch_id BIGINT UNSIGNED NOT NULL,
+  obligation_id BIGINT UNSIGNED NOT NULL,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED NOT NULL,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  contract_link_id BIGINT UNSIGNED NOT NULL,
+  contract_id BIGINT UNSIGNED NOT NULL,
+  external_order_id VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  gross_receivable_toman BIGINT UNSIGNED NOT NULL,
+  contractual_deductions_toman BIGINT UNSIGNED NOT NULL,
+  approved_adjustments_toman BIGINT NOT NULL,
+  net_settlement_toman BIGINT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_settlement_line_obligation (obligation_id),
+  UNIQUE KEY uq_merchant_settlement_line_batch_obligation (batch_id,obligation_id),
+  KEY idx_merchant_settlement_line_scope (merchant_id,site_id,connection_id,batch_id,id),
+  CONSTRAINT fk_merchant_settlement_line_batch FOREIGN KEY (batch_id,merchant_id,site_id,connection_id) REFERENCES merchant_settlement_batches (id,merchant_id,site_id,connection_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_settlement_line_obligation FOREIGN KEY (obligation_id,merchant_id,site_id,connection_id) REFERENCES merchant_settlement_obligations (id,merchant_id,site_id,connection_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_settlement_line_link FOREIGN KEY (contract_link_id,merchant_id,site_id,connection_id,contract_id) REFERENCES merchant_contract_links (id,merchant_id,site_id,connection_id,contract_id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_settlement_events (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  event_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  batch_id BIGINT UNSIGNED NOT NULL,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED NOT NULL,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  event_type VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  actor_user_id BIGINT UNSIGNED DEFAULT NULL,
+  idempotency_key VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  metadata_json LONGTEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_settlement_event_uuid (event_uuid),
+  UNIQUE KEY uq_merchant_settlement_event_idempotency (connection_id,idempotency_key),
+  KEY idx_merchant_settlement_events (batch_id,created_at,id),
+  CONSTRAINT fk_merchant_settlement_event_batch FOREIGN KEY (batch_id,merchant_id,site_id,connection_id) REFERENCES merchant_settlement_batches (id,merchant_id,site_id,connection_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_settlement_event_actor FOREIGN KEY (actor_user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_liquidity_events (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  event_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  account_id BIGINT UNSIGNED NOT NULL,
+  event_type ENUM('funding_verified','settlement_reserved','settlement_reservation_released','settlement_paid','bank_adjustment') NOT NULL,
+  source_event_key VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  external_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  evidence_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  evidence_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  cash_delta_toman BIGINT NOT NULL,
+  available_delta_toman BIGINT NOT NULL,
+  reserved_delta_toman BIGINT NOT NULL,
+  cash_balance_after_toman BIGINT UNSIGNED NOT NULL,
+  available_balance_after_toman BIGINT UNSIGNED NOT NULL,
+  reserved_balance_after_toman BIGINT UNSIGNED NOT NULL,
+  actor_user_id BIGINT UNSIGNED DEFAULT NULL,
+  verified_by BIGINT UNSIGNED NOT NULL,
+  verified_at DATETIME NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_liquidity_event_uuid (event_uuid),
+  UNIQUE KEY uq_merchant_liquidity_event_idempotency (account_id,source_event_key),
+  UNIQUE KEY uq_merchant_liquidity_event_bank_reference (account_id,external_reference,event_type),
+  KEY idx_merchant_liquidity_event_account (account_id,created_at,id),
+  CONSTRAINT fk_merchant_liquidity_event_account FOREIGN KEY (account_id) REFERENCES merchant_liquidity_accounts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_liquidity_event_actor FOREIGN KEY (actor_user_id) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT fk_merchant_liquidity_event_verifier FOREIGN KEY (verified_by) REFERENCES users (id) ON DELETE RESTRICT,
+  CONSTRAINT chk_merchant_liquidity_event_balance CHECK (
+    cash_balance_after_toman = available_balance_after_toman + reserved_balance_after_toman
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_commission_entries (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  entry_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED NOT NULL,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  policy_version_id BIGINT UNSIGNED NOT NULL,
+  policy_type ENUM('financial','guarantee','commission','settlement') NOT NULL DEFAULT 'commission',
+  contract_link_id BIGINT UNSIGNED NOT NULL,
+  contract_id BIGINT UNSIGNED NOT NULL,
+  rule_code VARCHAR(60) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  commission_type ENUM('fixed_per_sale','cash_price_percent','financed_principal_percent','installments_collected_percent','tiered_cash_volume_percent') NOT NULL,
+  payer_type ENUM('platform','merchant') NOT NULL,
+  recipient_user_id BIGINT UNSIGNED DEFAULT NULL,
+  recipient_merchant_id BIGINT UNSIGNED DEFAULT NULL,
+  source_type ENUM('contract_activated','settlement_paid','installment_collected','manual') NOT NULL,
+  source_event_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  source_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  source_amount_toman BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  calculation_snapshot_json LONGTEXT NOT NULL,
+  payable_rule ENUM('on_recognition','after_refund_window','manual_approval') NOT NULL,
+  refund_window_days SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  cash_volume_window CHAR(7) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  amount_toman BIGINT UNSIGNED NOT NULL,
+  currency_unit ENUM('toman') NOT NULL DEFAULT 'toman',
+  reversal_policy ENUM('proportional','full_refund_only','manual_approval') NOT NULL,
+  status ENUM('pending','approved','payable','paid','reversed','cancelled') NOT NULL DEFAULT 'pending',
+  recognized_at DATETIME DEFAULT NULL,
+  payable_at DATETIME DEFAULT NULL,
+  reverses_entry_id BIGINT UNSIGNED DEFAULT NULL,
+  created_by BIGINT UNSIGNED DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_commission_entry_uuid (entry_uuid),
+  UNIQUE KEY uq_merchant_commission_source_rule (connection_id,rule_code,source_event_uuid),
+  UNIQUE KEY uq_merchant_commission_reference_rule (connection_id,rule_code,source_reference),
+  UNIQUE KEY uq_merchant_commission_entry_scope (id,merchant_id,site_id,connection_id),
+  KEY idx_merchant_commission_payable (merchant_id,status,payable_at,id),
+  KEY idx_merchant_commission_volume (connection_id,rule_code,cash_volume_window,status,id),
+  CONSTRAINT fk_merchant_commission_connection FOREIGN KEY (connection_id,merchant_id,site_id) REFERENCES merchant_connections (id,merchant_id,site_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_commission_policy FOREIGN KEY (policy_version_id,connection_id,policy_type) REFERENCES merchant_policy_versions (id,connection_id,policy_type) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_commission_contract_link FOREIGN KEY (contract_link_id,merchant_id,site_id,connection_id,contract_id) REFERENCES merchant_contract_links (id,merchant_id,site_id,connection_id,contract_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_commission_recipient_user FOREIGN KEY (recipient_user_id) REFERENCES users (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_commission_recipient_merchant FOREIGN KEY (recipient_merchant_id) REFERENCES merchant_accounts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_commission_reversal FOREIGN KEY (reverses_entry_id,merchant_id,site_id,connection_id) REFERENCES merchant_commission_entries (id,merchant_id,site_id,connection_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_commission_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT chk_merchant_commission_recipient CHECK (
+    (recipient_user_id IS NOT NULL AND recipient_merchant_id IS NULL)
+    OR (recipient_user_id IS NULL AND recipient_merchant_id = merchant_id)
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_reward_entries (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  entry_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED NOT NULL,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  policy_version_id BIGINT UNSIGNED NOT NULL,
+  policy_type ENUM('financial','guarantee','commission','settlement') NOT NULL DEFAULT 'commission',
+  contract_link_id BIGINT UNSIGNED NOT NULL,
+  contract_id BIGINT UNSIGNED NOT NULL,
+  rule_code VARCHAR(60) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  reward_type ENUM('fixed_per_referral','cash_price_percent','tiered_cash_volume_percent') NOT NULL,
+  payer_type ENUM('platform','merchant') NOT NULL,
+  recipient_user_id BIGINT UNSIGNED DEFAULT NULL,
+  recipient_merchant_id BIGINT UNSIGNED DEFAULT NULL,
+  source_type ENUM('contract_activated','settlement_paid','installment_collected','manual') NOT NULL,
+  source_event_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  source_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  source_amount_toman BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  calculation_snapshot_json LONGTEXT NOT NULL,
+  payable_rule ENUM('on_recognition','after_refund_window','manual_approval') NOT NULL,
+  refund_window_days SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  amount_toman BIGINT UNSIGNED NOT NULL,
+  currency_unit ENUM('toman') NOT NULL DEFAULT 'toman',
+  reversal_policy ENUM('proportional','full_refund_only','manual_approval') NOT NULL,
+  status ENUM('pending','approved','payable','paid','reversed','cancelled') NOT NULL DEFAULT 'pending',
+  recognized_at DATETIME DEFAULT NULL,
+  payable_at DATETIME DEFAULT NULL,
+  reverses_entry_id BIGINT UNSIGNED DEFAULT NULL,
+  created_by BIGINT UNSIGNED DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_reward_entry_uuid (entry_uuid),
+  UNIQUE KEY uq_merchant_reward_source_rule (connection_id,rule_code,source_event_uuid),
+  UNIQUE KEY uq_merchant_reward_reference_rule (connection_id,rule_code,source_reference),
+  UNIQUE KEY uq_merchant_reward_entry_scope (id,merchant_id,site_id,connection_id),
+  KEY idx_merchant_reward_payable (recipient_user_id,status,payable_at,id),
+  CONSTRAINT fk_merchant_reward_connection FOREIGN KEY (connection_id,merchant_id,site_id) REFERENCES merchant_connections (id,merchant_id,site_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_reward_policy FOREIGN KEY (policy_version_id,connection_id,policy_type) REFERENCES merchant_policy_versions (id,connection_id,policy_type) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_reward_contract_link FOREIGN KEY (contract_link_id,merchant_id,site_id,connection_id,contract_id) REFERENCES merchant_contract_links (id,merchant_id,site_id,connection_id,contract_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_reward_recipient_user FOREIGN KEY (recipient_user_id) REFERENCES users (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_reward_recipient_merchant FOREIGN KEY (recipient_merchant_id) REFERENCES merchant_accounts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_reward_reversal FOREIGN KEY (reverses_entry_id,merchant_id,site_id,connection_id) REFERENCES merchant_reward_entries (id,merchant_id,site_id,connection_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_reward_creator FOREIGN KEY (created_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT chk_merchant_reward_recipient CHECK (
+    (recipient_user_id IS NOT NULL AND recipient_merchant_id IS NULL)
+    OR (recipient_user_id IS NULL AND recipient_merchant_id IS NOT NULL AND recipient_merchant_id = merchant_id)
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_financial_reconciliations (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  reconciliation_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  liquidity_account_id BIGINT UNSIGNED NOT NULL,
+  settlement_batch_id BIGINT UNSIGNED DEFAULT NULL,
+  merchant_id BIGINT UNSIGNED DEFAULT NULL,
+  site_id BIGINT UNSIGNED DEFAULT NULL,
+  connection_id BIGINT UNSIGNED DEFAULT NULL,
+  bank_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  statement_reference VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  statement_amount_toman BIGINT UNSIGNED NOT NULL,
+  internal_amount_toman BIGINT UNSIGNED DEFAULT NULL,
+  currency_unit ENUM('toman') NOT NULL DEFAULT 'toman',
+  reconciliation_status ENUM('matched','mismatch','unmatched','reviewed') NOT NULL DEFAULT 'unmatched',
+  evidence_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  reviewed_by BIGINT UNSIGNED DEFAULT NULL,
+  reviewed_at DATETIME DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_financial_reconciliation_uuid (reconciliation_uuid),
+  UNIQUE KEY uq_merchant_financial_reconciliation_statement (liquidity_account_id,statement_reference),
+  KEY idx_merchant_financial_reconciliation_batch (settlement_batch_id,reconciliation_status,id),
+  CONSTRAINT fk_merchant_financial_reconciliation_account FOREIGN KEY (liquidity_account_id) REFERENCES merchant_liquidity_accounts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_financial_reconciliation_batch FOREIGN KEY (settlement_batch_id,merchant_id,site_id,connection_id) REFERENCES merchant_settlement_batches (id,merchant_id,site_id,connection_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_financial_reconciliation_merchant FOREIGN KEY (merchant_id) REFERENCES merchant_accounts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_financial_reconciliation_site FOREIGN KEY (site_id,merchant_id) REFERENCES merchant_sites (id,merchant_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_financial_reconciliation_connection FOREIGN KEY (connection_id,merchant_id,site_id) REFERENCES merchant_connections (id,merchant_id,site_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_financial_reconciliation_reviewer FOREIGN KEY (reviewed_by) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- Additive test-environment public API gateway request, rate-limit, and webhook outbox schema.
+-- API-created orders remain pending review and do not create or activate financial contracts.
+
+CREATE TABLE IF NOT EXISTS merchant_api_rate_limits (
+  connection_id BIGINT UNSIGNED NOT NULL,
+  window_started_at DATETIME NOT NULL,
+  request_count INT UNSIGNED NOT NULL DEFAULT 0,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (connection_id,window_started_at),
+  KEY idx_merchant_api_rate_limit_cleanup (window_started_at),
+  CONSTRAINT fk_merchant_api_rate_limit_connection FOREIGN KEY (connection_id) REFERENCES merchant_connections (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_api_idempotency (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  idempotency_key VARCHAR(100) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  request_method VARCHAR(8) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  request_path VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  request_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  state ENUM('processing','completed') NOT NULL DEFAULT 'processing',
+  response_status SMALLINT UNSIGNED DEFAULT NULL,
+  response_json LONGTEXT DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  completed_at DATETIME DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_api_idempotency_key (connection_id,idempotency_key),
+  KEY idx_merchant_api_idempotency_created (connection_id,created_at,id),
+  CONSTRAINT fk_merchant_api_idempotency_connection FOREIGN KEY (connection_id) REFERENCES merchant_connections (id) ON DELETE RESTRICT,
+  CONSTRAINT chk_merchant_api_idempotency_response CHECK (
+    (state = 'processing' AND response_status IS NULL AND response_json IS NULL AND completed_at IS NULL)
+    OR (state = 'completed' AND response_status BETWEEN 200 AND 599 AND response_json IS NOT NULL AND completed_at IS NOT NULL)
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_api_order_requests (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  order_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED NOT NULL,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  external_order_id VARCHAR(190) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  status ENUM('pending_review','approved','rejected','cancelled') NOT NULL DEFAULT 'pending_review',
+  contract_request_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  contract_request_status ENUM('not_requested','pending_review','approved','rejected') NOT NULL DEFAULT 'not_requested',
+  external_customer_reference_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  financial_policy_version_id BIGINT UNSIGNED NOT NULL,
+  financial_policy_type ENUM('financial','guarantee','commission','settlement') NOT NULL DEFAULT 'financial',
+  financial_policy_version_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  financial_policy_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  cash_price_toman BIGINT UNSIGNED NOT NULL,
+  down_payment_toman BIGINT UNSIGNED NOT NULL,
+  financed_principal_toman BIGINT UNSIGNED NOT NULL,
+  months SMALLINT UNSIGNED NOT NULL,
+  monthly_rate_bps SMALLINT UNSIGNED NOT NULL,
+  interest_method ENUM('flat','compound','reducing_balance') NOT NULL,
+  request_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  request_json LONGTEXT NOT NULL,
+  quote_json LONGTEXT NOT NULL,
+  reviewed_by BIGINT UNSIGNED DEFAULT NULL,
+  reviewed_at DATETIME DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_api_order_uuid (order_uuid),
+  UNIQUE KEY uq_merchant_api_order_scoped_uuid (order_uuid,merchant_id,site_id,connection_id),
+  UNIQUE KEY uq_merchant_api_order_external (connection_id,external_order_id),
+  UNIQUE KEY uq_merchant_api_contract_request_uuid (contract_request_uuid),
+  KEY idx_merchant_api_order_review (merchant_id,status,created_at,id),
+  KEY idx_merchant_api_contract_request (connection_id,contract_request_status,created_at,id),
+  CONSTRAINT fk_merchant_api_order_connection FOREIGN KEY (connection_id,merchant_id,site_id) REFERENCES merchant_connections (id,merchant_id,site_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_api_order_site FOREIGN KEY (site_id,merchant_id) REFERENCES merchant_sites (id,merchant_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_api_order_merchant FOREIGN KEY (merchant_id) REFERENCES merchant_accounts (id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_api_order_policy FOREIGN KEY (financial_policy_version_id,connection_id,financial_policy_type) REFERENCES merchant_policy_versions (id,connection_id,policy_type) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_api_order_reviewer FOREIGN KEY (reviewed_by) REFERENCES users (id) ON DELETE SET NULL,
+  CONSTRAINT chk_merchant_api_order_money CHECK (
+    cash_price_toman > 0 AND down_payment_toman < cash_price_toman
+    AND financed_principal_toman = cash_price_toman - down_payment_toman
+    AND months BETWEEN 1 AND 480 AND monthly_rate_bps <= 10000 AND financial_policy_type = 'financial'
+  ),
+  CONSTRAINT chk_merchant_api_contract_request CHECK (
+    (contract_request_status = 'not_requested' AND contract_request_uuid IS NULL AND external_customer_reference_hash IS NULL)
+    OR (contract_request_status <> 'not_requested' AND contract_request_uuid IS NOT NULL AND external_customer_reference_hash IS NOT NULL)
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS merchant_api_webhook_outbox (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  event_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED NOT NULL,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  event_type VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  source_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  payload_json LONGTEXT NOT NULL,
+  payload_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  delivery_status ENUM('queued','processing','delivered','dead_letter') NOT NULL DEFAULT 'queued',
+  attempt_count SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+  next_attempt_at DATETIME DEFAULT NULL,
+  last_http_status SMALLINT UNSIGNED DEFAULT NULL,
+  last_response_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  last_error_code VARCHAR(80) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_merchant_api_webhook_event_uuid (event_uuid),
+  UNIQUE KEY uq_merchant_api_webhook_source (connection_id,event_type,source_uuid),
+  KEY idx_merchant_api_webhook_delivery (connection_id,delivery_status,next_attempt_at,id),
+  CONSTRAINT fk_merchant_api_webhook_order FOREIGN KEY (source_uuid,merchant_id,site_id,connection_id) REFERENCES merchant_api_order_requests (order_uuid,merchant_id,site_id,connection_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_api_webhook_connection FOREIGN KEY (connection_id,merchant_id,site_id) REFERENCES merchant_connections (id,merchant_id,site_id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- Phase 7 WooCommerce quote snapshot.
+-- Additive, tenant-scoped storage for issued quote snapshots consumed by checkout orders.
+CREATE TABLE IF NOT EXISTS merchant_api_quotes (
+  quote_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  merchant_id BIGINT UNSIGNED NOT NULL,
+  site_id BIGINT UNSIGNED NOT NULL,
+  connection_id BIGINT UNSIGNED NOT NULL,
+  policy_version_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  request_sha256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  request_json LONGTEXT NOT NULL,
+  quote_json LONGTEXT NOT NULL,
+  expires_at_epoch BIGINT UNSIGNED NOT NULL,
+  consumed_order_uuid CHAR(36) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  consumed_at DATETIME DEFAULT NULL,
+  PRIMARY KEY (quote_uuid),
+  UNIQUE KEY uq_merchant_api_quote_consumed_order (consumed_order_uuid),
+  KEY idx_merchant_api_quote_scope (connection_id,merchant_id,site_id,expires_at_epoch),
+  KEY idx_merchant_api_quote_expiry (expires_at_epoch),
+  CONSTRAINT fk_merchant_api_quote_connection FOREIGN KEY (connection_id,merchant_id,site_id) REFERENCES merchant_connections (id,merchant_id,site_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_api_quote_site FOREIGN KEY (site_id,merchant_id) REFERENCES merchant_sites (id,merchant_id) ON DELETE RESTRICT,
+  CONSTRAINT fk_merchant_api_quote_merchant FOREIGN KEY (merchant_id) REFERENCES merchant_accounts (id) ON DELETE RESTRICT,
+  CONSTRAINT chk_merchant_api_quote_consumption CHECK (
+    (consumed_order_uuid IS NULL AND consumed_at IS NULL)
+    OR (consumed_order_uuid IS NOT NULL AND consumed_at IS NOT NULL)
+  )
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Contract financial versioning (v7.0.4). Historical contracts are not
+-- backfilled here: application code records an explicit incomplete legacy baseline.
+CREATE TABLE IF NOT EXISTS contract_financial_versions (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  contract_id BIGINT UNSIGNED NOT NULL,
+  version_number INT UNSIGNED NOT NULL,
+  parent_version_id BIGINT UNSIGNED NULL,
+  source_amendment_id BIGINT UNSIGNED NULL,
+  provenance VARCHAR(96) NOT NULL,
+  history_complete TINYINT(1) NOT NULL DEFAULT 0,
+  is_current TINYINT(1) NOT NULL DEFAULT 0,
+  terms_snapshot_json LONGTEXT NOT NULL,
+  schedule_snapshot_json LONGTEXT NOT NULL,
+  calculation_version VARCHAR(64) NOT NULL,
+  content_hash CHAR(64) NOT NULL,
+  created_by BIGINT UNSIGNED NULL,
+  effective_from DATE NOT NULL,
+  document_version_id BIGINT UNSIGNED NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_contract_financial_version (contract_id, version_number),
+  UNIQUE KEY uq_contract_financial_source_amendment (source_amendment_id),
+  KEY idx_contract_financial_current (contract_id, is_current, version_number),
+  KEY idx_contract_financial_parent (parent_version_id),
+  KEY idx_contract_financial_document (document_version_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS contract_amendments (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  contract_id BIGINT UNSIGNED NOT NULL,
+  amendment_number INT UNSIGNED NOT NULL,
+  base_version_id BIGINT UNSIGNED NOT NULL,
+  result_version_id BIGINT UNSIGNED NULL,
+  status VARCHAR(32) NOT NULL,
+  reason TEXT NOT NULL,
+  effective_on DATE NOT NULL,
+  base_fingerprint CHAR(64) NOT NULL,
+  requested_changes_json LONGTEXT NOT NULL,
+  before_snapshot_json LONGTEXT NOT NULL,
+  proposed_snapshot_json LONGTEXT NOT NULL,
+  impact_snapshot_json LONGTEXT NOT NULL,
+  requested_by BIGINT UNSIGNED NOT NULL,
+  requested_at DATETIME NOT NULL,
+  approved_by BIGINT UNSIGNED NULL,
+  approved_at DATETIME NULL,
+  rejected_by BIGINT UNSIGNED NULL,
+  rejected_at DATETIME NULL,
+  rejection_reason TEXT NULL,
+  applied_by BIGINT UNSIGNED NULL,
+  applied_at DATETIME NULL,
+  document_version_id BIGINT UNSIGNED NULL,
+  idempotency_key VARCHAR(100) NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_contract_amendment_number (contract_id, amendment_number),
+  UNIQUE KEY uq_contract_amendment_idempotency (contract_id, idempotency_key),
+  KEY idx_contract_amendment_status (contract_id, status, requested_at),
+  KEY idx_contract_amendment_base_version (base_version_id),
+  KEY idx_contract_amendment_result_version (result_version_id),
+  KEY idx_contract_amendment_document (document_version_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS contract_amendment_history (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  amendment_id BIGINT UNSIGNED NOT NULL,
+  contract_id BIGINT UNSIGNED NOT NULL,
+  action VARCHAR(48) NOT NULL,
+  actor_id BIGINT UNSIGNED NULL,
+  old_status VARCHAR(32) NULL,
+  new_status VARCHAR(32) NULL,
+  reason TEXT NULL,
+  metadata_json LONGTEXT NULL,
+  request_id VARCHAR(64) NULL,
+  created_at DATETIME NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_contract_amendment_history (amendment_id, created_at, id),
+  KEY idx_contract_amendment_history_contract (contract_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Keep fresh installations aligned with the November 2026 additive migrations.
+CREATE TABLE IF NOT EXISTS legal_referral_requests (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    contract_id BIGINT UNSIGNED NOT NULL,
+    requested_by BIGINT UNSIGNED NOT NULL,
+    reason VARCHAR(190) NOT NULL,
+    notes TEXT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending',
+    legal_case_id BIGINT UNSIGNED NULL,
+    reviewed_by BIGINT UNSIGNED NULL,
+    reviewed_at DATETIME NULL,
+    rejection_reason VARCHAR(500) NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NULL,
+    KEY idx_legal_referral_request_queue (status, created_at),
+    KEY idx_legal_referral_request_contract (contract_id, status),
+    KEY idx_legal_referral_request_actor (requested_by, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS user_mfa_factors (
+    user_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+    secret_ciphertext TEXT NOT NULL,
+    recovery_codes_json TEXT NOT NULL,
+    last_used_step BIGINT NULL,
+    enabled_at DATETIME NULL,
+    created_at DATETIME NOT NULL,
+    updated_at DATETIME NULL,
+    KEY idx_user_mfa_enabled (enabled_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

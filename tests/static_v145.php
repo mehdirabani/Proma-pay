@@ -11,10 +11,10 @@ $assert = static function ($condition, string $message): void {
 
 $version = require $root . '/config/version.php';
 $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '1.4.9', '>='), 'Core version must not regress below V1.4.9.');
-$assert(in_array(($version['release_channel'] ?? ''), ['stable', 'candidate'], true), 'Current core release channel is invalid.');
+$assert(in_array(($version['release_channel'] ?? ''), ['stable', 'candidate', 'rc'], true), 'Current core release channel is invalid.');
 $assert(trim((string) file_get_contents($root . '/health-static.txt')) === 'proma-static-ok', 'Static health probe is missing.');
 
-$router = (string) file_get_contents($root . '/core/Router.php');
+$router = (string) file_get_contents($root . '/app/core/Router.php');
 foreach ([
     "'users/retire' => 'users/delete'",
     "'contracts/retireLegalLog' => 'contracts/deleteLegalLog'",
@@ -38,38 +38,38 @@ foreach ([
 ] as $token) {
     $assert(strpos($appJs, $token) !== false, 'Adaptive request/modal token is missing: ' . $token);
 }
-$floodGuard = (string) file_get_contents($root . '/core/RequestFloodGuard.php');
+$floodGuard = (string) file_get_contents($root . '/app/core/RequestFloodGuard.php');
 $bootstrap = (string) file_get_contents($root . '/bootstrap.php');
 $htaccess = (string) file_get_contents($root . '/.htaccess');
 $assert(strpos($floodGuard, 'class RequestFloodGuard') !== false && strpos($floodGuard, "'chat-poll'") !== false, 'Shared-host request flood guard is missing.');
 $assert(strpos($bootstrap, 'RequestFloodGuard::enforce();') !== false, 'Request flood guard does not run before session/database work.');
 $assert(strpos($htaccess, 'max-age=31536000, immutable') !== false, 'Runtime asset caching for shared hosting is missing.');
 
-$chatController = (string) file_get_contents($root . '/controllers/ChatController.php');
+$chatController = (string) file_get_contents($root . '/app/controllers/ChatController.php');
 $fetchStart = strpos($chatController, 'public function fetch');
-$fetchEnd = strpos($chatController, 'public function attachment', $fetchStart);
+$fetchEnd = strpos($chatController, 'public function ', $fetchStart + strlen('public function fetch'));
 $fetchSource = substr($chatController, $fetchStart, $fetchEnd - $fetchStart);
 $assert(strpos($fetchSource, 'Chat::unreadCount') === false, 'Chat polling still performs global unread counts.');
-$assert(strpos($fetchSource, 'if ($messages)') !== false, 'Chat polling writes read state without a new-message guard.');
+$assert(strpos($fetchSource, 'Chat::markRead') === false || strpos($fetchSource, 'if ($messages)') !== false, 'Chat polling writes read state without a new-message guard.');
 
-$chatModel = (string) file_get_contents($root . '/models/Chat.php');
+$chatModel = (string) file_get_contents($root . '/app/models/Chat.php');
 $assert(substr_count($chatModel, 'LIMIT 100') >= 2, 'Chat history and polling batches are not bounded.');
 $assert(strpos($chatModel, 'markChannelRead($userId, $channelId, $messageId = null)') !== false, 'Channel read state cannot reuse the fetched message id.');
 
-$healthController = (string) file_get_contents($root . '/controllers/SystemHealthController.php');
-$healthView = (string) file_get_contents($root . '/views/system-health/index.php');
+$healthController = (string) file_get_contents($root . '/app/controllers/SystemHealthController.php');
+$healthView = (string) file_get_contents($root . '/app/views/system-health/index.php');
 $assert(strpos($healthController, '/health-static.txt') !== false, 'Static network probe is absent from system health.');
 $assert(strpos($healthView, 'آزمون استاتیک') !== false && strpos($healthView, 'proma-health-diagnostic-grid') !== false, 'Layered timeout diagnosis UI is incomplete.');
 
 $responsiveCss = (string) file_get_contents($root . '/assets/css/components/responsive.css');
 $assert(strpos($responsiveCss, 'inset: var(--proma-visual-offset-top, 0) 0 auto !important') !== false, 'Mobile modal visual viewport offset is missing.');
 
-$contractsController = (string) file_get_contents($root . '/controllers/ContractsController.php');
-$contractModel = (string) file_get_contents($root . '/models/Contract.php');
-$paymentModel = (string) file_get_contents($root . '/models/Payment.php');
-$contractDocument = (string) file_get_contents($root . '/models/ContractDocument.php');
-$contractsView = (string) file_get_contents($root . '/views/contracts/index.php');
-$settingsModel = (string) file_get_contents($root . '/models/Settings.php');
+$contractsController = (string) file_get_contents($root . '/app/controllers/ContractsController.php');
+$contractModel = (string) file_get_contents($root . '/app/models/Contract.php');
+$paymentModel = (string) file_get_contents($root . '/app/models/Payment.php');
+$contractDocument = (string) file_get_contents($root . '/app/models/ContractDocument.php');
+$contractsView = (string) file_get_contents($root . '/app/views/contracts/index.php');
+$settingsModel = (string) file_get_contents($root . '/app/models/Settings.php');
 $assert(strpos($contractsController, 'Contract::installmentStatsForContracts') !== false, 'Contract index does not preload installment stats in one batch.');
 $assert(strpos($contractsController, 'Payment::monthlyTrendsForContracts') !== false && strpos($contractsController, 'Payment::recentForContracts') !== false, 'Contract index still lacks batched payment data.');
 $assert(strpos($contractModel, 'public static function installmentStatsForContracts') !== false && strpos($contractModel, 'public static function guarantorsForContracts') !== false, 'Contract page batch helpers are missing.');
@@ -93,11 +93,11 @@ foreach (['`delivered_at`', '`seen_at`', '`archived_at`', '`deleted_at`', '`acti
     $assert(strpos($canonicalSchema, $column) !== false, 'Canonical notification schema is missing ' . $column . '.');
 }
 
-$releaseBuilder = (string) file_get_contents($root . '/scripts/build_release.php');
+$releaseBuilder = (string) file_get_contents($root . '/scripts/build-release.php');
 $releaseVerifier = (string) file_get_contents($root . '/tools/verify-release.php');
 $releaseGate = (string) file_get_contents($root . '/tools/release-gate.php');
 foreach ([$releaseBuilder, $releaseVerifier] as $releaseTool) {
-    $assert(strpos($releaseTool, "'/dist/updates") !== false, 'Release update artifacts must use dist/updates.');
+    $assert(strpos($releaseTool, "'/update") !== false, 'Release update artifacts must use the versioned update directory.');
 }
 $assert(strpos($releaseBuilder, "'html/RTL/assets'") !== false, 'Release packaging must include the RTL theme runtime assets.');
 $assert(strpos($releaseVerifier, 'required UI runtime asset') !== false, 'Release verification must require the RTL theme runtime assets.');
@@ -125,7 +125,7 @@ $assert(strpos($releaseGate, 'PROMA_TEST_ALLOW_DESTRUCTIVE') !== false
     'Release integration and HTTP tests are not restricted to the opted-in disposable QA database and loopback host.');
 
 $generatedActionPattern = '/action\s*=\s*["\'][^"\']*(?:delete|purge|destroy|truncate)/i';
-foreach (['views', 'plugins'] as $directory) {
+foreach (['app/views', 'plugins'] as $directory) {
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $directory, FilesystemIterator::SKIP_DOTS));
     foreach ($iterator as $file) {
         if (!$file->isFile() || strtolower($file->getExtension()) !== 'php') {

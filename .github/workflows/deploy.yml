@@ -1,0 +1,77 @@
+name: Test and deploy
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: proma-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring, curl, gd, zip, openssl, fileinfo
+          coverage: none
+      - name: Static regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          php tools/package-woocommerce-plugin.php
+          php tools/release-gate.php --local --static-only
+          php plugins/PromaPartnershipLedger/tests/domain-smoke.php
+          php plugins/PromaPartnershipLedger/tests/contract-smoke.php
+      - name: Deployment recovery tests
+        run: python3 -m unittest discover -s tests/deployment -v
+      - name: Build clean release
+        run: |
+          set -euo pipefail
+          git archive --format=tar HEAD -- . ':!skills' ':!node_modules' ':!bild' ':!dist' ':!output' ':!storage' ':!backups' ':!config/database.php' ':!installed.lock' ':!config/deployment-release.php' ':!installer.php' ':!install.php' ':!database/proma-pay-install.sql' | gzip > /tmp/release.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: /tmp/release.tar.gz
+          retention-days: 7
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    concurrency:
+      group: proma-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+      - name: Deploy over verified SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+          USER: ${{ vars.DEPLOY_USER }}
+          PORT: ${{ vars.DEPLOY_PORT || '22' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$HOST" =~ ^[a-zA-Z0-9.-]+$ && "$USER" =~ ^[a-zA-Z0-9_-]+$ && "$PORT" =~ ^[0-9]+$ ]]
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+          trap 'rm -f ~/.ssh/deploy_key' EXIT
+          archive="/tmp/proma-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.tar.gz"
+          scp -i ~/.ssh/deploy_key -P "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes release.tar.gz "$USER@$HOST:$archive"
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$USER@$HOST" "python3 /opt/proma-deploy/deploy.py --config /opt/proma-deploy/config.json --archive '$archive' --revision '$GITHUB_SHA'"

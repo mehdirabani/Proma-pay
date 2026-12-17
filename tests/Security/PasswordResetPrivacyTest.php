@@ -1,10 +1,10 @@
 <?php
 
 $root = dirname(__DIR__, 2);
-$auth = file_get_contents($root . '/controllers/AuthController.php');
-$forgotView = file_get_contents($root . '/views/auth/forgot_password.php');
-$resetView = file_get_contents($root . '/views/auth/reset_password.php');
-$passwordReset = file_get_contents($root . '/models/PasswordReset.php');
+$auth = file_get_contents($root . '/app/controllers/AuthController.php');
+$forgotView = file_get_contents($root . '/app/views/auth/forgot_password.php');
+$resetView = file_get_contents($root . '/app/views/auth/reset_password.php');
+$passwordReset = file_get_contents($root . '/app/models/PasswordReset.php');
 $failures = [];
 
 $registerStart = strpos($auth, 'public function register()');

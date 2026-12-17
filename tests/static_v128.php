@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/helpers/functions.php';
-require_once $root . '/core/PluginStatus.php';
+require_once $root . '/app/helpers/functions.php';
+require_once $root . '/app/core/PluginStatus.php';
 
 $assert = static function ($condition, string $message): void {
     if (!$condition) {
@@ -22,18 +22,18 @@ $requiredFiles = [
     'assets/css/components/forms.css',
     'assets/css/components/contract-print.css',
     'docs/plugins/PLUGIN_UI_DESIGN_SYSTEM.md',
-    'scripts/build_release.php',
+    'scripts/build-release.php',
 ];
 foreach ($requiredFiles as $file) {
     $assert(is_file($root . '/' . $file), 'Required V1.2.8 file missing: ' . $file);
 }
 
-$printView = (string) file_get_contents($root . '/views/contracts/print.php');
-$letterhead = (string) file_get_contents($root . '/views/contracts/letterhead.php');
+$printView = (string) file_get_contents($root . '/app/views/contracts/print.php');
+$letterhead = (string) file_get_contents($root . '/app/views/contracts/letterhead.php');
 $assert(strpos($printView, "require __DIR__ . '/letterhead.php'") !== false && strpos($letterhead, 'proma-contract-letterhead') !== false, 'Professional contract letterhead is missing.');
 $assert(strpos($printView, 'technical_path') === false, 'Contract view unexpectedly contains plugin technical path.');
 
-$pluginView = (string) file_get_contents($root . '/views/plugins/index.php');
+$pluginView = (string) file_get_contents($root . '/app/views/plugins/index.php');
 $assert(strpos($pluginView, 'plugins/rescan') !== false, 'Plugin rescan action is missing.');
 $assert(strpos($pluginView, "PluginStatus::canInstall") !== false, 'Plugin install action is not centralized.');
 

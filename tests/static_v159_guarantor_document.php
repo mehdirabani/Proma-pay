@@ -12,9 +12,9 @@ $assert = static function (bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 };
 
-$document = $read('models/ContractDocument.php');
-$contract = $read('models/Contract.php');
-$controller = $read('controllers/ContractsController.php');
+$document = $read('app/models/ContractDocument.php');
+$contract = $read('app/models/Contract.php');
+$controller = $read('app/controllers/ContractsController.php');
 $migration = $read('database/migrations/2026_09_06_contract_guarantor_snapshots.sql');
 
 $assert(strpos($document, 'function guarantorsForDocument') !== false, 'Canonical guarantor document read-model is missing.');
@@ -27,7 +27,7 @@ $assert(strpos($document, "'امضای امانت‌دار'") === false, 'Genera
 $assert(strpos($document, 'function viewModel') !== false, 'Shared preview/print document view-model is missing.');
 $assert(strpos($contract, 'ContractDocument::snapshotLinkedGuarantors') !== false, 'Linked guarantor snapshot is not captured during contract save.');
 $assert(strpos($controller, 'ContractDocument::viewModel') !== false, 'Preview/print routes do not use the shared document view-model.');
-$assert(strpos($controller, "'guarantors' => \$contractDocument['guarantors']") !== false, 'Contract details use a different guarantor read-model than print.');
+$assert(strpos($controller, "'guarantors' => \$isOperator ? [] : \$contractDocument['guarantors']") !== false, 'Contract details must use the canonical guarantor read-model and preserve operator privacy.');
 $assert(strpos($migration, 'CREATE TABLE IF NOT EXISTS contract_guarantor_snapshots') !== false, 'Guarantor snapshot migration is missing.');
 $assert(strpos($migration, 'INSERT IGNORE INTO contract_guarantor_snapshots') !== false, 'Legacy guarantor snapshots are not backfilled.');
 

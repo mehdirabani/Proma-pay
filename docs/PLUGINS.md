@@ -1,6 +1,6 @@
-# افزونه‌های رسمی Proma Pay 7.0.3
+# افزونه‌های رسمی Proma Pay — شاخهٔ Core 7.0.4
 
-این فهرست از پوشه‌های `plugins/*/plugin.json` در سورس نسخهٔ 7.0.3 استخراج شده است. در این شاخه شش افزونه وجود دارد؛ هر شش manifest نویسندهٔ `Proma Pay`، Plugin API `1.1`، حداقل Core برابر `6.0.2`، حداقل PHP برابر `8.1` و `dependencies: []` را اعلام می‌کنند. وابستگی خارجی به درگاه یا سرویس پیام‌رسان در زمان فعال‌سازی جداگانه تنظیم می‌شود و وابستگی پلاگینی محسوب نمی‌شود.
+این فهرست از پوشه‌های `plugins/*/plugin.json` در شاخهٔ Core نسخهٔ 7.0.4 استخراج شده است. شش افزونه در این شاخه حفظ شده‌اند و فایل‌های آن‌ها در این پاک‌سازی تغییر نکرده است. نسخه‌ها و حداقل نیازمندی‌ها مطابق manifest خود افزونه‌ها هستند؛ اجرای gate و تأیید سازگاری افزونه‌ها با Core 7.0.4 هنوز انجام نشده است. وابستگی خارجی به درگاه یا سرویس پیام‌رسان در زمان فعال‌سازی جداگانه تنظیم می‌شود و وابستگی پلاگینی محسوب نمی‌شود.
 
 | افزونه | نسخه | کارکرد اعلام‌شده در manifest | Provider |
 |---|---:|---|---|
@@ -13,15 +13,15 @@
 
 ## ساختار و اتصال به Core
 
-هر افزونه در مسیر مستقل `plugins/<نام>/` نگه‌داری می‌شود. `plugin.json` نسخه، نیازمندی‌ها، مجوزها، routeها، فایل‌های migration و provider را معرفی می‌کند. کلاس‌های PHP زیر `src/`، صفحات زیر `views/`، assetها زیر `assets/`، migrationهای SQL زیر `migrations/`، آزمون‌ها زیر `tests/` و راهنماها در `README.md` یا `docs/` قرار دارند.
+هر افزونه در مسیر مستقل `plugins/<نام>/` نگه‌داری می‌شود. `plugin.json` نسخه، نیازمندی‌ها، مجوزها، routeها، فایل‌های migration و provider را معرفی می‌کند. کلاس‌های PHP زیر `src/`، صفحات زیر `app/views/`، assetها زیر `assets/`، migrationهای SQL زیر `migrations/`، آزمون‌ها زیر `tests/` و راهنماها در `README.md` یا `docs/` قرار دارند.
 
-`core/PluginManager.php` افزونه‌ها را کشف و چرخهٔ نصب/فعال‌سازی را مدیریت می‌کند؛ `core/PluginManifest.php` manifest را می‌خواند و اعتبارسنجی می‌کند. Providerها از قرارداد `core/PluginServiceProviderInterface.php` برای اتصال route، hook، منو و سرویس‌ها به Core استفاده می‌کنند. route و permission در manifest و provider ثبت می‌شوند؛ اجرای handlerها همچنان از Router و کنترل‌های دسترسی Core می‌گذرد. migration هر افزونه باید در فهرست manifest آن ثبت شده باشد.
+`app/core/PluginManager.php` افزونه‌ها را کشف و چرخهٔ نصب/فعال‌سازی را مدیریت می‌کند؛ `app/core/PluginManifest.php` manifest را می‌خواند و اعتبارسنجی می‌کند. Providerها از قرارداد `app/core/PluginServiceProviderInterface.php` برای اتصال route، hook، منو و سرویس‌ها به Core استفاده می‌کنند. route و permission در manifest و provider ثبت می‌شوند؛ اجرای handlerها همچنان از Router و کنترل‌های دسترسی Core می‌گذرد. migration هر افزونه باید در فهرست manifest آن ثبت شده باشد.
 
 ## جزئیات هر افزونه
 
 ### PromaAccounting 1.2.28
 
-- **سورس:** `plugins/PromaAccounting/src/`؛ UI در `views/` و assetها در `assets/`.
+- **سورس:** `plugins/PromaAccounting/src/`؛ UI در `app/views/` و assetها در `assets/`.
 - **اتصال:** provider حسابداری routeها و منوهای دفترکل، حساب کاربر، فروش، کمیسیون، قوانین و تنظیمات را ثبت می‌کند. سرویس‌های دفترکل و کمیسیون درخواست را به جدول‌های خود افزونه می‌نویسند و در نقاط اتصال قرارداد/پرداخت Core شناسهٔ قرارداد یا کاربر را نگه می‌دارند.
 - **وابستگی اعلام‌شده:** ندارد.
 - **Migrationها:** `2026_07_12_accounting_core.sql`, `2026_07_13_accounting_v1_1.sql`, `2026_07_18_accounting_request_integrity.sql`, `2026_07_21_accounting_dashboard_performance.sql`, `2026_07_26_accounting_analytics_salary.sql`, `2026_07_28_customer_referrals.sql`, `2026_07_29_customer_withdrawals_bank.sql`.
@@ -30,7 +30,7 @@
 
 ### PromaAffiliate 1.1.1
 
-- **سورس:** `plugins/PromaAffiliate/src/`، `views/` و `assets/`.
+- **سورس:** `plugins/PromaAffiliate/src/`، `app/views/` و `assets/`.
 - **اتصال:** کد معرفی و ثبت attribution قرارداد/خرید را فراهم می‌کند. اتصال اختیاری به دفترکل Accounting با فعال‌بودن همان افزونه استفاده می‌شود؛ manifest وابستگی سختی تعریف نکرده است.
 - **وابستگی اعلام‌شده:** ندارد.
 - **Migrationها:** `2026_10_03_affiliate_core.sql`, `2026_10_04_purchase_commissions.sql`, `2026_10_05_affiliate_wallet_management.sql`, `2026_10_06_affiliate_contract_commissions.sql`.
@@ -39,7 +39,7 @@
 
 ### PromaInventoryPartners 1.1.2
 
-- **سورس:** `plugins/PromaInventoryPartners/src/`، `views/` و `assets/`.
+- **سورس:** `plugins/PromaInventoryPartners/src/`، `app/views/` و `assets/`.
 - **اتصال:** از قراردادهای Core برای نسبت‌دادن فروش استفاده می‌کند؛ موجودی، سریال، خرید، فروش، برگشت، سهم مالک و دفتر ثبت داخلی افزونه در جداول خودش نگه‌داری می‌شوند.
 - **وابستگی اعلام‌شده:** ندارد.
 - **Migrationها:** `2026_10_13_inventory_partners_core.sql`, `2026_10_13_inventory_partners_v110.sql`.
@@ -48,7 +48,7 @@
 
 ### PromaRepair 1.2.13
 
-- **سورس:** `plugins/PromaRepair/src/`، `views/` و `assets/`.
+- **سورس:** `plugins/PromaRepair/src/`، `app/views/` و `assets/`.
 - **اتصال:** provider، routeها، مجوزها، migration و بررسی سلامت را به Plugin Manager معرفی می‌کند؛ داده‌های عملیاتی تعمیر از قراردادها و پرداخت‌های Core قابل ارجاع‌اند.
 - **وابستگی اعلام‌شده:** ندارد.
 - **Migrationها:** `2026_10_01_repair_core.sql`, `2026_10_02_repair_expense_approval.sql`, `2026_10_03_repair_soft_delete.sql`, `2026_10_09_repair_technician_device_password.sql`.
@@ -57,7 +57,7 @@
 
 ### PromaSignConnect 1.3.1
 
-- **سورس:** `plugins/PromaSignConnect/src/`، `views/`، `assets/` و راهنمای providerها در `docs/`.
+- **سورس:** `plugins/PromaSignConnect/src/`، `app/views/`، `assets/` و راهنمای providerها در `docs/`.
 - **اتصال:** امضا، OTP، webhook و ارسال اعلان را از routeها، event catalog، providerها و سیاست‌های مجوز Core به کار می‌گیرد. رمزهای سرویس در تنظیمات رمزگذاری می‌شوند و خروجی manifest حاوی آن‌ها نیست.
 - **وابستگی اعلام‌شده:** ندارد. اتصال زنده به بله سفیر، IPPanel، SMS.ir یا Telegram به حساب و کلید معتبر همان سرویس نیاز دارد.
 - **Migrationها:** `2026_07_28_sign_connect.sql`, `2026_07_29_professional_settings.sql`, `2026_07_29_release_candidate_hardening.sql`, `2026_07_30_settings_catalog.sql`, `2026_07_30_security_signature_policies.sql`, `2026_08_01_stable_1_2_0.sql`, `2026_08_01_provider_tests_1_2_1.sql`.
@@ -66,7 +66,7 @@
 
 ### PromaZarinpal 1.0.7
 
-- **سورس:** `plugins/PromaZarinpal/src/`، `views/`، `assets/` و `tests/`.
+- **سورس:** `plugins/PromaZarinpal/src/`، `app/views/`، `assets/` و `tests/`.
 - **اتصال:** `ZarinpalServiceProvider` درگاه را در رجیستری پرداخت Core ثبت می‌کند؛ callback و ابزار بازبینی با permission مستقل در دسترس‌اند. تأیید تراکنش از مسیر client و verification افزونه انجام می‌شود.
 - **وابستگی اعلام‌شده:** ندارد؛ تنظیم merchant و انتخاب sandbox/live در خود افزونه است.
 - **Migration:** `2026_07_13_zarinpal_gateway.sql`.

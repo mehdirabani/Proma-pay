@@ -1,10 +1,10 @@
-# ماژول‌های مالی Proma Pay 7.0.3
+# ماژول‌های مالی Proma Pay 7.0.4
 
 این راهنما مسیرهای سورس را به هم وصل می‌کند تا جریان مالی از قرارداد تا ثبت دریافت و دفترکل قابل دنبال‌کردن باشد. جزئیات عملیاتی هر گردش در `docs/workflows/` و قواعد تفصیلی حسابداری در `docs/accounting/` قرار دارد. این سند شرح معماری کد است؛ جایگزین قرارداد حسابداری یا تنظیم سیاست مالی کسب‌وکار نیست.
 
 ## ۱. قیمت قرارداد و برنامهٔ اقساط
 
-مسیر اصلی قرارداد در `controllers/ContractsController.php` و `models/Contract.php` است. پیش‌نمایش و محاسبه از `helpers/FinanceHelper.php` و `helpers/MoneyMath.php` انجام می‌شود؛ پیش‌پرداخت از اصل کسر و مانده به‌عنوان مبلغ تأمین‌شده محاسبه می‌شود.
+مسیر اصلی قرارداد در `app/controllers/ContractsController.php` و `app/models/Contract.php` است. پیش‌نمایش و محاسبه از `app/helpers/FinanceHelper.php` و `app/helpers/MoneyMath.php` انجام می‌شود؛ پیش‌پرداخت از اصل کسر و مانده به‌عنوان مبلغ تأمین‌شده محاسبه می‌شود.
 
 منطق `FinanceHelper::installmentAmount()` دو روش را پیاده می‌کند:
 
@@ -13,20 +13,20 @@
 
 مبلغ هر قسط با تقسیم رو به بالای کل مبلغ بر تعداد ماه‌ها به‌دست می‌آید و سپس به گام 100,000 واحد پولی رو به بالا گرد می‌شود. نرخ با دقت چهار رقم اعشار به واحد صحیح تبدیل می‌شود؛ ضرب/تقسیم‌های مالی در `MoneyMath` با عدد صحیح انجام می‌شوند تا محاسبه به خطای ممیز شناور وابسته نباشد. `contractPreview()` اصل، پیش‌پرداخت، ماندهٔ تأمین‌شده، مبلغ قسط، کل پرداخت و روش سود را برمی‌گرداند.
 
-مسیر ثبت قرارداد و ایجاد schedule در `models/Contract.php`؛ ایجاد، ویرایش و نمایش اقساط در `models/Installment.php` و `controllers/InstallmentsController.php` است. اقساط، تاریخ سررسید و پرداخت اولیه به قرارداد وصل می‌مانند.
+مسیر ثبت قرارداد و ایجاد schedule در `app/models/Contract.php`؛ ایجاد، ویرایش و نمایش اقساط در `app/models/Installment.php` و `app/controllers/InstallmentsController.php` است. اقساط، تاریخ سررسید و پرداخت اولیه به قرارداد وصل می‌مانند.
 
 ## ۲. بدهی، سررسید و پیش‌نمایش دریافت
 
-`helpers/InstallmentFinancialStateService.php`, `helpers/FinancialDebtEngine.php` و `helpers/FinanceHelper.php` وضعیت اصل باقی‌مانده، جریمهٔ عادی/حقوقی، پاداش واجدشرایط و مبلغ قابل پرداخت را از اقساط و پرداخت‌های مرتبط می‌سازند. `controllers/OverdueController.php` و داشبوردهای وصول از همین مسیرهای محاسباتی استفاده می‌کنند؛ نباید مبلغ مانده را با جمع خام ستون‌های وضعیت جایگزین کرد.
+`app/helpers/InstallmentFinancialStateService.php`, `app/helpers/FinancialDebtEngine.php` و `app/helpers/FinanceHelper.php` وضعیت اصل باقی‌مانده، جریمهٔ عادی/حقوقی، پاداش واجدشرایط و مبلغ قابل پرداخت را از اقساط و پرداخت‌های مرتبط می‌سازند. `app/controllers/OverdueController.php` و داشبوردهای وصول از همین مسیرهای محاسباتی استفاده می‌کنند؛ نباید مبلغ مانده را با جمع خام ستون‌های وضعیت جایگزین کرد.
 
 `docs/workflows/03_INSTALLMENT_PAYMENT.md`, `docs/workflows/PAYMENT_ALLOCATION.md` و `docs/workflows/07_SETTLEMENT.md` ترتیب و قواعد ثبت دریافت، تخصیص یک پرداخت به یک یا چند قسط، پرداخت ناقص، تسویهٔ زودتر از موعد و بستن قرارداد را شرح می‌دهند.
 
 ## ۳. دریافت، اصلاح و تأیید درگاه
 
-- `models/Payment.php`, `models/PaymentRequest.php` و `models/PaymentReceipt.php` نگه‌داری دریافت، درخواست درگاه و رسید را انجام می‌دهند؛ Controllerهای `controllers/PaymentsController.php` و `controllers/InstallmentsController.php` ورودی HTTP را به آن‌ها وصل می‌کنند.
+- `app/models/Payment.php`, `app/models/PaymentRequest.php` و `app/models/PaymentReceipt.php` نگه‌داری دریافت، درخواست درگاه و رسید را انجام می‌دهند؛ Controllerهای `app/controllers/PaymentsController.php` و `app/controllers/InstallmentsController.php` ورودی HTTP را به آن‌ها وصل می‌کنند.
 - پرداخت دستی یا آنلاین پس از کنترل وضعیت قرارداد/قسط و مجوز ثبت می‌شود. `PaymentAllocationService` قواعد تخصیص را اجرا می‌کند و کلید idempotency مانع ثبت دوبارهٔ همان درخواست می‌شود.
 - اصلاح پرداخت، درخواست/رسید و تخصیص از مسیرهای صریح دامنه و جدول‌های Core مانند `payment_corrections`, `payment_allocations`, `payment_receipts`, `payment_requests` و `payment_groups` قابل پیگیری‌اند. رکورد تاریخی را برای «اصلاح» بی‌ردپا بازنویسی نکنید؛ از گردش اصلاح یا برگشت تعریف‌شده استفاده کنید.
-- callback درگاه باید از مسیر adapter تأیید شود. `core/PaymentGatewayRegistry.php` رجیستری Core را می‌سازد؛ PromaZarinpal callback، verify، sandbox و گزارش تراکنش را در `plugins/PromaZarinpal/` پیاده می‌کند. reconciliation و outbox برای نگه‌داشت وجه تأییدشده و تکرار امن پردازش در مدل‌های Core و migrationهای مربوط مستند شده‌اند.
+- callback درگاه باید از مسیر adapter تأیید شود. `app/core/PaymentGatewayRegistry.php` رجیستری Core را می‌سازد؛ PromaZarinpal callback، verify، sandbox و گزارش تراکنش را در `plugins/PromaZarinpal/` پیاده می‌کند. reconciliation و outbox برای نگه‌داشت وجه تأییدشده و تکرار امن پردازش در مدل‌های Core و migrationهای مربوط مستند شده‌اند.
 
 ## ۴. حسابداری و دفترکل کاربران — PromaAccounting
 
@@ -64,9 +64,9 @@ PromaSignConnect دفترکل یا مبلغ قرارداد را محاسبه ن�
 
 | مفهوم | جدول‌ها / مدل‌ها |
 |---|---|
-| قرارداد و اقساط | `contracts`, `installments`; `models/Contract.php`, `models/Installment.php` |
-| پرداخت و تخصیص | `payments`, `payment_allocations`, `payment_groups`, `payment_corrections`, `payment_receipts`, `payment_requests`; `models/Payment.php` |
-| تسویه و reconciliation | `settlement_quotes`, `system_outbox`, جدول‌های تراکنش درگاه؛ `helpers/InstallmentSettlementService.php` و پلاگین درگاه |
+| قرارداد و اقساط | `contracts`, `installments`; `app/models/Contract.php`, `app/models/Installment.php` |
+| پرداخت و تخصیص | `payments`, `payment_allocations`, `payment_groups`, `payment_corrections`, `payment_receipts`, `payment_requests`; `app/models/Payment.php` |
+| تسویه و reconciliation | `settlement_quotes`, `system_outbox`, جدول‌های تراکنش درگاه؛ `app/helpers/InstallmentSettlementService.php` و پلاگین درگاه |
 | رویداد و ممیزی Core | `financial_ledger_events`, `financial_ledger_lines`, `audit_logs`, `contract_change_logs` |
 | دفترکل/کمیسیون حسابداری | `plugin_accounting_ledger_entries`, `plugin_accounting_commissions`, `plugin_accounting_sales` |
 | موجودی و سهم شریک | جدول‌های `plugin_inventory_*` در migrationهای InventoryPartners |

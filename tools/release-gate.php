@@ -15,6 +15,10 @@ if (!$localQaOnly && $releaseChannel === 'stable' && version_compare((string) ($
     }
 }
 $staticTests = [
+    'tests/release_version.php',
+    'tests/Database/FreshInstallSchemaTest.php',
+    'tests/project_structure.php',
+    'tests/release_layout_compatibility.php',
     'tests/backup_restore_validation_v404.php',
     'tests/backup_integrity_v405.php',
     'tests/backup_restore_copy_failure.php',
@@ -29,6 +33,21 @@ $staticTests = [
     'tests/static_v134.php',
     'tests/static_v135.php',
     'tests/financial_precision_v136.php',
+    'tests/installment_financial_calculator.php',
+    'tests/merchant_core_phase2.php',
+    'tests/static_multi_merchant_core_phase2.php',
+    'tests/merchant_guarantee_engine_phase3.php',
+    'tests/static_merchant_guarantee_engine_phase3.php',
+    'tests/merchant_settlement_commission_phase4.php',
+    'tests/static_merchant_settlement_commission_phase4.php',
+    'tests/merchant_public_api_phase5.php',
+    'tests/static_merchant_public_api_phase5.php',
+    'tests/merchant_plugin_integration_phase8.php',
+    'tests/static_merchant_dashboard_phase9.php',
+    'tests/static_final_integration_phase10.php',
+    'tests/woocommerce_release_package_phase10.php',
+    'plugins/wordpress-plugins/proma-pay-woocommerce/tests/unit.php',
+    'plugins/wordpress-plugins/proma-pay-woocommerce/tests/static.php',
     'tests/financial_v501.php',
     'tests/static_v501.php',
     'tests/static_v502.php',
@@ -47,6 +66,8 @@ $staticTests = [
     'tests/update_preflight.php',
     'tests/update_archive_limits.php',
     'tests/update_file_rollback.php',
+    'tests/update_retired_file_finalize.php',
+    'tests/update_retired_file_rollback.php',
     'tests/update_migration_recovery.php',
     'tests/request_flood_guard_v148.php',
     'tests/contract_preview_storm_v149.php',
@@ -59,6 +80,8 @@ $staticTests = [
     'tests/legal_penalty_projection_v156.php',
     'tests/static_v156.php',
     'tests/static_v157.php',
+    'tests/static_artifact_layout.php',
+    'tests/retired_modules_invariants.php',
     'tests/static_v158.php',
     'tests/static_v159_guarantor_document.php',
     'tests/static_v1510_template_editor.php',
@@ -70,6 +93,9 @@ $staticTests = [
     'tests/static_v600_financial_risk_collections.php',
     'tests/static_v204_mobile_customer_installments.php',
     'tests/static_csp_customer_progress.php',
+    'tests/static_customer_archive_v704.php',
+    'tests/static_financial_reconciliation_v704.php',
+    'tests/static_collection_operations_v704.php',
     'tests/static_accounting_update_2014.php',
     'plugins/PromaAccounting/tests/static.php',
     'plugins/PromaAccounting/tests/v110.php',
@@ -121,8 +147,12 @@ $integrationTests = [
     'tests/integration_plugin_role_extension.php',
     'tests/integration_plugin_runtime_path_reconcile_v4.php',
     'tests/integration_settlement_migration_v151.php',
+    'tests/integration_merchant_settlement_commission_phase4.php',
+    'tests/integration_merchant_public_api_phase5.php',
+    'tests/merchant_dashboard_phase9.php',
     'tests/integration_installment_settlement_v150.php',
     'tests/integration_installment_settlement_concurrency_v150.php',
+    'tests/integration_collection_operations_v704.php',
     'tests/integration_legal_workflow_v150.php',
     'tests/integration_legal_penalty_projection_v156.php',
     'tests/integration_contract_installment_management_v157.php',
@@ -153,13 +183,24 @@ $run = static function (string $test) use ($root, &$failed): void {
 
 echo "[PHASE] PHP lint\n";
 $linted = 0;
-$iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS));
+$lintDirectoryIterator = new RecursiveCallbackFilterIterator(
+    new RecursiveDirectoryIterator($root, FilesystemIterator::SKIP_DOTS),
+    static function (SplFileInfo $item) use ($root): bool {
+        if (!$item->isDir()) {
+            return true;
+        }
+        $relativeDirectory = strtolower(str_replace('\\', '/', substr($item->getPathname(), strlen($root) + 1)));
+        return !preg_match('#^(?:\.git|bild|dist|html|storage|tmp|skill|skills|output|backups|2- themes)(?:/|$)#', $relativeDirectory)
+            && !preg_match('#(?:^|/)(?:node_modules|vendor)(?:/|$)#', $relativeDirectory);
+    }
+);
+$iterator = new RecursiveIteratorIterator($lintDirectoryIterator);
 foreach ($iterator as $file) {
     if (!$file->isFile() || strtolower($file->getExtension()) !== 'php') {
         continue;
     }
     $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
-    if (preg_match('#^(?:\.git|dist|html|storage|tmp|skill)/#', $relative)
+    if (preg_match('#^(?:\.git|bild|dist|html|storage|tmp|skill|skills|output|backups|2- themes)/#', $relative)
         || preg_match('#(?:^|/)(?:node_modules|vendor)/#', $relative)) {
         continue;
     }
@@ -179,6 +220,17 @@ echo "[OK] PHP lint files={$linted}\n";
 echo "[PHASE] Static and unit tests\n";
 foreach ($staticTests as $test) {
     $run($test);
+}
+
+echo "[PHASE] Desktop package source integrity\n";
+$nodeTest = $root . '/tests/Security/electron_build_allowlist.cjs';
+$nodeBinary = trim((string) getenv('NODE_BINARY')) ?: 'node';
+if (!is_file($nodeTest)) {
+    $failed[] = 'tests/Security/electron_build_allowlist.cjs (missing)';
+} else {
+    echo "[RUN] tests/Security/electron_build_allowlist.cjs\n";
+    passthru(escapeshellarg($nodeBinary) . ' ' . escapeshellarg($nodeTest), $nodeCode);
+    if ($nodeCode !== 0) $failed[] = 'tests/Security/electron_build_allowlist.cjs (exit ' . $nodeCode . ')';
 }
 
 if ($staticOnly) {

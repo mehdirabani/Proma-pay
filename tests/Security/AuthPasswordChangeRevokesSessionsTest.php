@@ -65,7 +65,7 @@ if (!function_exists('to_english_digits')) {
         return (string) $value;
     }
 }
-require_once dirname(__DIR__, 2) . '/core/Auth.php';
+require_once dirname(__DIR__, 2) . '/app/core/Auth.php';
 
 $sessionDirectory = sys_get_temp_dir() . '/proma-auth-password-' . bin2hex(random_bytes(6));
 if (!mkdir($sessionDirectory, 0700, true) && !is_dir($sessionDirectory)) {

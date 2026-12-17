@@ -12,6 +12,8 @@
 
 ## نیازمندی‌ها
 
+راهنمای تست، انتشار خودکار از GitHub و بازگشت نسخه در [docs/AUTO_DEPLOY.md](docs/AUTO_DEPLOY.md) آمده است.
+
 - PHP >= 8.1
 - Recommended PHP: 8.2+
 - Tested up to: PHP 8.4
@@ -58,38 +60,16 @@ https://example.com/index.php?route=cron/calendar-reminders&token=SECRET_TOKEN
 
 ## نسخه‌گذاری
 
-نسخه‌های سامانه با قالب `vMAJOR.MINOR.PATCH` نمایش داده می‌شوند؛ برای نمونه `v7.0.3`. نام فایل ZIP با جداکننده خط تیره تولید می‌شود؛ مانند `proma-pay_v7-0-3.zip`.
+نسخه‌ها از SemVer پیروی می‌کنند: اصلاح سازگار PATCH، قابلیت سازگار MINOR و تغییر ناسازگار API، MAJOR را افزایش می‌دهد. اعداد در ۹ سرریز نمی‌شوند؛ پس از `1.9.9` می‌توان `1.9.10` داشت. نام نسخه‌ها عددی و بدون پسوند RC است؛ وضعیت آزمون و تایید عملیاتی جداگانه گزارش می‌شود. هر تغییر مستقل با کامیت استاندارد، نسخه جدید، ساخت جداگانه و تگ `v<version>` ثبت می‌شود. بسته‌ها و تگ‌های منتشرشده بازنویسی نمی‌شوند. جزئیات در [روال نسخه‌بندی](docs/releases/VERSIONING.md) و `AGENTS.md` آمده است.
 
-## نسخه و وضعیت انتشار
+## توسعه و ساخت خروجی
 
-سورس هسته در این شاخه نسخهٔ `7.0.3` است. مقدار نسخه در `config/version.php`، `manifest.json` و `package.json` نگه‌داری می‌شود. کانال فعلی در `config/version.php` برابر `candidate` است؛ بنابراین انتشار GitHub نیز باید به‌صورت Pre-release شناخته شود. گیت ایستا و واحد قابل اجراست، اما تا وقتی گیت کامل دیتابیس و HTTP روی پایگاه QA دورریختنی اجرا نشود، این نسخه Production Ready اعلام نمی‌شود.
+کد اصلی PHP در `app/` نگهداری می‌شود. راهنمای پوشه‌ها، سازگاری ارتقا و اسکیل‌های توسعه در [راهنمای ساختار پروژه](docs/PROJECT_STRUCTURE.md) آمده است. راهنمای نصب در [docs/INSTALLATION.md](docs/INSTALLATION.md) و نیازمندی‌ها در [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) قرار دارند.
 
-برنامهٔ اصلی PHP سفارشی در ریشهٔ مخزن اجرا می‌شود. پوشهٔ `laravel/` یک پیاده‌سازی جداگانه و ناتمام است؛ نقطهٔ ورود، دیتابیس و چرخهٔ افزونه‌های برنامهٔ ریشه را به ارث نمی‌برد و در بستهٔ Core وارد نمی‌شود.
-
-## نقشهٔ سورس
-
-| مسیر | محتوا |
-|---|---|
-| `app`-سطح ریشه، `controllers/`, `models/`, `core/`, `views/` | برنامهٔ اصلی، مسیریاب، کنترل دسترسی، منطق دامنه و صفحات |
-| `config/`, `database/` | تنظیمات نمونه و migrationهای Core؛ تنظیمات واقعی نصب محلی است |
-| `plugins/` | سورس شش افزونهٔ رسمی Proma Pay، manifest، migration، asset، تست و مستندات |
-| `assets/`, `html/RTL/` | CSS، JavaScript، فونت و assetهای رابط |
-| `tests/` | آزمون‌های ایستا، واحد، امنیتی و یکپارچه‌سازی |
-| `docs/` | راهنماهای نصب، معماری، گردش‌کار و دامنه‌های محصول |
-| `laravel/` | پروژهٔ Laravel مستقل و در حال توسعه |
-
-راهنمای هر افزونه در [docs/PLUGINS.md](docs/PLUGINS.md)، معماری در [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) و منطق مالی در [docs/FINANCIAL-MODULES.md](docs/FINANCIAL-MODULES.md) است. فایل‌های `plugin.json` منبع نسخه، وابستگی‌ها، مجوزها، routeها و migrationهای هر افزونه هستند.
-
-## توسعه و آزمون
-
-نیازمندی‌های Core همان PHP 8.1 یا جدیدتر و MySQL 5.7 یا MariaDB 10.3 یا جدیدتر است. تنظیمات اتصال Core را از `config/database.sample.php` بردارید و در `config/database.php` مخصوص همان نصب قرار دهید؛ این فایل و `installed.lock` در Git نادیده گرفته می‌شوند. برای نصب تازه از `install.php` و برای واردکردن بستهٔ انتقالی از `installer.php` استفاده کنید. جزئیات در [INSTALL.md](INSTALL.md) آمده است.
-
-گیت ایستا و واحد انتشار:
-
-```bash
-php tools/release-gate.php --static-only
+```powershell
+php scripts/build.php
 ```
 
-گیت کامل نیازمند `PROMA_TEST_DB_DSN` با نام دقیق دیتابیس دورریختنی `proma_qa_v204`، مقدار `PROMA_TEST_ALLOW_DESTRUCTIVE=1` و `PROMA_QA_BASE_URL` روی loopback است. آن را فقط روی پایگاه آزمایش تازه و قابل حذف اجرا کنید. تست‌های وابسته به دیتابیس یا HTTP بدون این محیط نتیجهٔ موفق محسوب نمی‌شوند.
+فرمان ساخت، بررسی PHP و تست‌های ایستا و واحد را اجرا می‌کند و بسته نصب، آپدیت تفاضلی، افزونه‌ها و نصب‌کننده کامل را همراه با manifest و SHA-256 در `bild/candidates/` می‌سازد و بررسی می‌کند. این خروجی candidate است؛ تأیید تست دیتابیس و HTTP به محیط آزمایشی ایزوله نیاز دارد.
 
-فایل `database/proma-pay-install.sql` اسکیمای نصب و داده‌های پایهٔ سامانه است؛ dump دادهٔ مشتریان نیست. بکاپ‌ها، فایل‌های `.env` واقعی، تنظیمات پایگاه، logها، cache، `storage/` و `backups/` محلی نباید به مخزن افزوده شوند. برای Laravel فقط از `laravel/.env.example` بدون اطلاعات محرمانه استفاده کنید.
+فرمان‌های معادل: `pnpm build`، `pnpm test` و `pnpm build:desktop`. خروجی دسکتاپ در `bild/core/v<hyphenated-version>/desktop/` قرار می‌گیرد. بسته‌های قدیمی برای مبنای ارتقا در `bild/archive/` حفظ شده‌اند. اسکیل‌ها بیرون از پروژه در پوشه Codex نصب شده‌اند و کپی‌های اضافی آن‌ها از روت حذف شده‌اند. مسیرهای عمومی برنامه و شناسه افزونه‌ها ثابت هستند.

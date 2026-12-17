@@ -1,8 +1,8 @@
 <?php
 declare(strict_types=1);
 
-$view = file_get_contents(__DIR__ . '/../views/installments/index.php');
-$dashboard = file_get_contents(__DIR__ . '/../views/dashboard/customer.php');
+$view = file_get_contents(__DIR__ . '/../app/views/installments/index.php');
+$dashboard = file_get_contents(__DIR__ . '/../app/views/dashboard/customer.php');
 $styles = file_get_contents(__DIR__ . '/../assets/css/components/v2-system.css');
 
 foreach ([

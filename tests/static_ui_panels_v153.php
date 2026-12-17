@@ -9,11 +9,11 @@ $assert = static function ($condition, string $message): void {
 
 $version = require $root . '/config/version.php';
 $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '1.5.3', '>='), 'Core version must be V1.5.3 or newer.');
-$installments = (string) file_get_contents($root . '/views/installments/index.php');
-$overdue = (string) file_get_contents($root . '/views/overdue/index.php');
-$history = (string) file_get_contents($root . '/views/portal/history.php');
-$criteria = (string) file_get_contents($root . '/models/OverdueFilterCriteria.php');
-$service = (string) file_get_contents($root . '/models/OverdueAggregationService.php');
+$installments = (string) file_get_contents($root . '/app/views/installments/index.php');
+$overdue = (string) file_get_contents($root . '/app/views/overdue/index.php');
+$history = (string) file_get_contents($root . '/app/views/portal/history.php');
+$criteria = (string) file_get_contents($root . '/app/models/OverdueFilterCriteria.php');
+$service = (string) file_get_contents($root . '/app/models/OverdueAggregationService.php');
 $javascript = (string) file_get_contents($root . '/assets/js/app.js');
 $panels = (string) file_get_contents($root . '/assets/css/components/panels.css');
 $customerExperience = (string) file_get_contents($root . '/assets/css/components/customer-experience.css');

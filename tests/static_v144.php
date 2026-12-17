@@ -11,7 +11,7 @@ $assert = static function ($condition, string $message): void {
 
 $version = require $root . '/config/version.php';
 $assert(version_compare((string) ($version['application'] ?? ''), '1.4.4', '>='), 'Core version must be V1.4.4 or newer.');
-$assert(in_array(($version['release_channel'] ?? ''), ['stable', 'candidate'], true), 'Current release channel is invalid.');
+$assert(in_array(($version['release_channel'] ?? ''), ['stable', 'candidate', 'rc'], true), 'Current release channel is invalid.');
 
 foreach ([
     'database/migrations/2026_07_23_release_v144.sql',
@@ -21,18 +21,18 @@ foreach ([
     $assert(is_file($root . '/' . $requiredFile), 'Required V1.4.4 file is missing: ' . $requiredFile);
 }
 
-$auth = (string) file_get_contents($root . '/core/Auth.php');
-$router = (string) file_get_contents($root . '/core/Router.php');
-$functions = (string) file_get_contents($root . '/helpers/functions.php');
+$auth = (string) file_get_contents($root . '/app/core/Auth.php');
+$router = (string) file_get_contents($root . '/app/core/Router.php');
+$functions = (string) file_get_contents($root . '/app/helpers/functions.php');
 $assert(strpos($auth, 'ensureSessionWritable') !== false && strpos($auth, 'commitSessionWrite') !== false, 'Short-lived session write support is missing.');
 $assert(strpos($router, 'Auth::releaseSessionLock()') !== false, 'Authenticated requests do not release the session lock early.');
 $assert(strpos($functions, 'Auth::sessionWasReleased()') !== false, 'Flash writes are not compatible with released sessions.');
 
-$telemetry = (string) file_get_contents($root . '/core/RequestTelemetry.php');
+$telemetry = (string) file_get_contents($root . '/app/core/RequestTelemetry.php');
 $assert(strpos($telemetry, 'PROMA_REQUEST_SAMPLE_RATE') !== false, 'Normal request telemetry is not sampled.');
 $assert(strpos($telemetry, 'LOCK_EX | LOCK_NB') !== false, 'Telemetry file locking can still block request workers.');
 
-$notification = (string) file_get_contents($root . '/models/Notification.php');
+$notification = (string) file_get_contents($root . '/app/models/Notification.php');
 $feedStart = strpos($notification, 'public static function feed');
 $feedEnd = strpos($notification, 'public static function markAllRead', $feedStart);
 $feedSource = substr($notification, $feedStart, $feedEnd - $feedStart);
@@ -44,18 +44,18 @@ foreach (['fetchWithDeadline', 'proma-poller-lease:', "leaseKey: 'notifications:
     $assert(strpos($appJs, $token) !== false, 'Adaptive cross-tab polling is missing token: ' . $token);
 }
 
-$controller = (string) file_get_contents($root . '/controllers/ContractsController.php');
-$contractIndex = (string) file_get_contents($root . '/views/contracts/index.php');
-$contractShow = (string) file_get_contents($root . '/views/contracts/show.php');
+$controller = (string) file_get_contents($root . '/app/controllers/ContractsController.php');
+$contractIndex = (string) file_get_contents($root . '/app/views/contracts/index.php');
+$contractShow = (string) file_get_contents($root . '/app/views/contracts/show.php');
 $assert(strpos($controller, 'public function retire') !== false, 'Neutral contract retirement endpoint is missing.');
 foreach ([$contractIndex, $contractShow] as $view) {
     $assert(strpos($view, "url('contracts/retire/") !== false, 'Contract removal form does not use the low-false-positive endpoint.');
     $assert(strpos($view, "url('contracts/delete/") === false, 'Legacy sensitive delete endpoint remains in generated forms.');
 }
 
-$profileView = (string) file_get_contents($root . '/views/profile-reviews/index.php');
-$healthView = (string) file_get_contents($root . '/views/system-health/index.php');
-$healthController = (string) file_get_contents($root . '/controllers/SystemHealthController.php');
+$profileView = (string) file_get_contents($root . '/app/views/profile-reviews/index.php');
+$healthView = (string) file_get_contents($root . '/app/views/system-health/index.php');
+$healthController = (string) file_get_contents($root . '/app/controllers/SystemHealthController.php');
 foreach ([$profileView, $healthView] as $view) {
     $assert(strpos($view, 'class="page-header') === false, 'A content page reuses the fixed template page-header class.');
     $assert(strpos($view, 'proma-section-header') !== false, 'Shared content header is missing.');
@@ -73,9 +73,9 @@ $assert(
     'Modal form rows can shrink and overlap on short mobile viewports.'
 );
 
-$updater = (string) file_get_contents($root . '/helpers/ScriptUpdateService.php');
-$backupService = (string) file_get_contents($root . '/helpers/BackupService.php');
-$settingsView = (string) file_get_contents($root . '/views/settings/index.php');
+$updater = (string) file_get_contents($root . '/app/helpers/ScriptUpdateService.php');
+$backupService = (string) file_get_contents($root . '/app/helpers/BackupService.php');
+$settingsView = (string) file_get_contents($root . '/app/views/settings/index.php');
 $v143Migration = (string) file_get_contents($root . '/database/migrations/2026_07_22_release_v143.sql');
 $assert(strpos($updater, 'packageCompatibility($manifest)') !== false, 'Update compatibility is not checked before installation.');
 $assert(strpos($updater, 'نصب مجدد آن مجاز نیست') !== false, 'Same-version update rejection is missing.');

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $plugin = dirname(__DIR__);
 $root = dirname($plugin, 2);
-require_once $root . '/helpers/functions.php';
+require_once $root . '/app/helpers/functions.php';
 require_once $plugin . '/src/Services/Money.php';
 require_once $plugin . '/src/Services/CommissionCalculationService.php';
 

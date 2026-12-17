@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/helpers/functions.php';
-require_once $root . '/helpers/ScriptUpdateService.php';
+require_once $root . '/app/helpers/functions.php';
+require_once $root . '/app/helpers/ScriptUpdateService.php';
 
 $assert = static function ($condition, string $message): void {
     if (!$condition) {

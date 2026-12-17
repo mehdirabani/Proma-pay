@@ -84,7 +84,7 @@ $reviewGuard = new ReflectionMethod(PaymentsController::class, 'hasUnresolvedGat
 
 $assert($reviewGuard->invoke(new PaymentsController(), $contractId, $customerId) === true, 'Customer gateway retry was not blocked while captured money awaits review.');
 $assert($reviewGuard->invoke(new PaymentsController(), $contractId, $adminId) === false, 'Gateway guard leaked a customer review to another actor.');
-$panelTemplate = (string) file_get_contents(dirname(__DIR__) . '/views/installments/index.php');
+$panelTemplate = (string) file_get_contents(dirname(__DIR__) . '/app/views/installments/index.php');
 $assert(strpos($panelTemplate, 'پرداخت در حال بررسی مالی') !== false && strpos($panelTemplate, 'gatewayReviewsByContract') !== false, 'Customer panel lacks a visible gateway reconciliation warning.');
 
 $nextQuote = SettlementQuoteService::create($contractId, $ids, $customerId, 'selected', '2026-10-01');
@@ -99,7 +99,7 @@ $gatewayReviewGroups = Model::fetchAll(
 );
 $payments = [];
 ob_start();
-require dirname(__DIR__) . '/views/payments/index.php';
+require dirname(__DIR__) . '/app/views/payments/index.php';
 $reviewMarkup = ob_get_clean();
 $assert(strpos($reviewMarkup, e(url('payments/reconcileGatewayGroup/' . (int) $pending['id']))) !== false, 'Admin review form is missing from rendered payments page.');
 $assert(strpos($reviewMarkup, 'name="confirm_bank_receipt"') !== false && strpos($reviewMarkup, 'name="gateway_ref_id"') !== false, 'Bank attestation or typed reference is missing.');

@@ -33,11 +33,11 @@ $safeNames = static function (ZipArchive $zip, string $label) use ($assert): voi
     }
 };
 
-$corePath = $root . '/dist/core/PromaPay-v' . $version . '.zip';
-$updatePath = $root . '/dist/updates/PromaPay-Update-v' . $version . '.zip';
-$sidecarPath = $root . '/dist/updates/PromaPay-Update-v' . $version . '-manifest.json';
-$pluginPath = $root . '/dist/plugins/PromaAccounting-v' . $pluginVersion . '.zip';
-$checksumsPath = $root . '/dist/core/SHA256SUMS-v' . $version . '.txt';
+$corePath = $root . '/bild/core/PromaPay-v' . $version . '.zip';
+$updatePath = $root . '/bild/updates/PromaPay-Update-v' . $version . '.zip';
+$sidecarPath = $root . '/bild/updates/PromaPay-Update-v' . $version . '-manifest.json';
+$pluginPath = $root . '/bild/plugins/PromaAccounting-v' . $pluginVersion . '.zip';
+$checksumsPath = $root . '/bild/core/SHA256SUMS-v' . $version . '.txt';
 
 $core = $open($corePath);
 $safeNames($core, 'Core RC');
@@ -69,7 +69,7 @@ $updateManifest = json_decode((string) $update->getFromName('proma-update.json')
 $assert(($updateManifest['version'] ?? '') === $version, 'Update RC version mismatch.');
 $assert(($updateManifest['minimum_version'] ?? '') === '1.4.1', 'Update minimum version is incorrect.');
 $assert(($updateManifest['channel'] ?? '') === 'rc' && ($updateManifest['stable_gate'] ?? '') === 'BLOCKED', 'Update archive does not identify the blocked RC channel.');
-foreach (['core/RequestTelemetry.php', 'core/CronLock.php', 'controllers/SystemHealthController.php', 'views/system-health/index.php', 'config/version.php'] as $required) {
+foreach (['app/core/RequestTelemetry.php', 'app/core/CronLock.php', 'app/controllers/SystemHealthController.php', 'app/views/system-health/index.php', 'config/version.php'] as $required) {
     $assert($update->locateName($required) !== false, 'Required RC update file is missing: ' . $required);
 }
 foreach (($updateManifest['files'] ?? []) as $file) {

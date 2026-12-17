@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/core/RequestFloodGuard.php';
+require_once $root . '/app/core/RequestFloodGuard.php';
 
 $assert = static function (bool $condition, string $message): void {
     if (!$condition) {

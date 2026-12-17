@@ -315,6 +315,60 @@
       updateCounter();
     };
 
+    const syncToolbarAccessibility = function () {
+      if (!visualShell) return;
+      const toolbar = visualShell.querySelector('.ql-toolbar');
+      if (!toolbar) return;
+
+      const buttonLabel = function (button) {
+        if (button.classList.contains('ql-bold')) return 'ضخیم‌کردن متن';
+        if (button.classList.contains('ql-italic')) return 'مورب‌کردن متن';
+        if (button.classList.contains('ql-underline')) return 'زیرخط‌دار کردن متن';
+        if (button.classList.contains('ql-strike')) return 'خط‌خورده کردن متن';
+        if (button.classList.contains('ql-list')) {
+          return button.getAttribute('value') === 'ordered' ? 'فهرست شماره‌دار' : 'فهرست نشانه‌دار';
+        }
+        if (button.classList.contains('ql-indent')) {
+          return button.getAttribute('value') === '+1' ? 'افزایش تورفتگی' : 'کاهش تورفتگی';
+        }
+        if (button.classList.contains('ql-direction')) return 'تنظیم جهت نوشتار راست‌به‌چپ';
+        if (button.classList.contains('ql-blockquote')) return 'تبدیل متن به نقل‌قول';
+        if (button.classList.contains('ql-link')) return 'افزودن یا ویرایش پیوند';
+        if (button.classList.contains('ql-clean')) return 'پاک‌کردن قالب‌بندی متن';
+        return '';
+      };
+
+      const toggleButtons = ['ql-bold', 'ql-italic', 'ql-underline', 'ql-strike', 'ql-list', 'ql-direction', 'ql-blockquote'];
+      toolbar.querySelectorAll('button').forEach(function (button) {
+        const label = buttonLabel(button);
+        if (!label) return;
+        button.type = 'button';
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        const isToggle = toggleButtons.some(function (format) { return button.classList.contains(format); });
+        if (isToggle) {
+          button.setAttribute('aria-pressed', button.classList.contains('ql-active') ? 'true' : 'false');
+        } else {
+          button.removeAttribute('aria-pressed');
+        }
+      });
+
+      const pickerLabels = [
+        ['ql-header', 'سطح عنوان'],
+        ['ql-size', 'اندازه متن'],
+        ['ql-color', 'رنگ متن'],
+        ['ql-background', 'رنگ پس‌زمینه متن'],
+        ['ql-align', 'تراز متن'],
+        ['ql-direction', 'جهت نوشتار']
+      ];
+      pickerLabels.forEach(function (entry) {
+        const picker = toolbar.querySelector('.ql-picker.' + entry[0] + ' .ql-picker-label');
+        if (!picker) return;
+        picker.setAttribute('aria-label', entry[1]);
+        picker.title = entry[1];
+      });
+    };
+
     const initializeVisualEditor = function () {
       if (quill) return true;
       if (!window.Quill) return false;
@@ -340,12 +394,27 @@
         setQuillHtml(hasHtml(editor.value) ? editor.value : sourceToHtml(editor.value));
         quill.root.setAttribute('dir', 'rtl');
         quill.root.classList.add('proma-quill-rtl');
+        quill.root.setAttribute('role', 'textbox');
+        quill.root.setAttribute('aria-label', 'متن قالب قرارداد');
+        quill.root.setAttribute('aria-describedby', 'template-editor-help');
+        quill.root.setAttribute('aria-multiline', 'true');
         try { quill.format('direction', 'rtl'); quill.format('align', 'right'); } catch (error) {}
+        syncToolbarAccessibility();
+        const toolbar = visualShell.querySelector('.ql-toolbar');
+        if (toolbar && !toolbar.__promaAccessibilityObserver && window.MutationObserver) {
+          const toolbarObserver = new MutationObserver(syncToolbarAccessibility);
+          toolbarObserver.observe(toolbar, { attributes: true, subtree: true, attributeFilter: ['class'] });
+          toolbar.__promaAccessibilityObserver = toolbarObserver;
+          toolbar.addEventListener('click', function () {
+            window.requestAnimationFrame(syncToolbarAccessibility);
+          });
+        }
         quill.on('text-change', function (delta, oldDelta, source) {
           if (source === 'silent') return;
           syncVisualToSource(true);
           markDirty();
         });
+        quill.on('editor-change', syncToolbarAccessibility);
         if (visualButton) {
           visualButton.disabled = false;
           visualButton.setAttribute('aria-disabled', 'false');

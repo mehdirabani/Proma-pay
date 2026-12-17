@@ -3,7 +3,7 @@
 return [
     'app_name' => 'پروما',
     'version' => (require __DIR__ . '/version.php')['application'],
-    'asset_version' => '7.0.3',
+    'asset_version' => '7.3.0',
     'timezone' => 'Asia/Tehran',
     'base_url' => '',
     'session_name' => 'proma_pay_session',
@@ -66,6 +66,7 @@ return [
     'payment_types' => [
         'installment' => 'پرداخت قسط',
         'down_payment' => 'پیش‌پرداخت قرارداد',
+        'legal_cost' => 'پرداخت هزینه حقوقی',
     ],
     'legal_stages' => [
         'اخطار قراردادی داخلی',

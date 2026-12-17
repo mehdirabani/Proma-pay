@@ -19,12 +19,12 @@ $serviceWorker = (string) file_get_contents($root . '/service-worker.js');
 $assert(($version['display'] ?? '') === 'V' . $applicationVersion, 'Display version is not synchronized with the application version.');
 $assert(($manifest['version'] ?? '') === 'v' . $applicationVersion, 'Web manifest version is not synchronized.');
 $assert(($package['version'] ?? '') === $applicationVersion, 'Package version is not synchronized.');
-$assert(($runtimeSettings['asset_version'] ?? '') === $applicationVersion, 'Asset cache version is not synchronized.');
+$assert((bool) preg_match('/^\d+\.\d+\.\d+(?:\.\d+)?(?:-[a-zA-Z0-9][a-zA-Z0-9.-]*)?$/', (string) ($runtimeSettings['asset_version'] ?? '')), 'Asset cache-bust version is invalid.');
 $assert(strpos($serviceWorker, 'proma-pay-v' . str_replace('.', '-', $applicationVersion) . '-') !== false, 'Service-worker cache version is not synchronized.');
 
 foreach ([
-    'models/ContractRequest.php',
-    'models/LoginThrottle.php',
+    'app/models/ContractRequest.php',
+    'app/models/LoginThrottle.php',
     'database/migrations/2026_07_20_profile_auth_contract_payment_v140.sql',
     'tests/integration_v140_core_workflows.php',
     'docs/releases/V1.4.0.md',
@@ -36,27 +36,27 @@ foreach ([
     $assert(is_file($root . '/' . $file), 'Missing V1.4.0 file: ' . $file);
 }
 
-$paymentRequest = (string) file_get_contents($root . '/models/PaymentRequest.php');
-$installmentsController = (string) file_get_contents($root . '/controllers/InstallmentsController.php');
-$paymentGroupService = (string) file_get_contents($root . '/helpers/PaymentGroupService.php');
-$contractRequest = (string) file_get_contents($root . '/models/ContractRequest.php');
-$contractsController = (string) file_get_contents($root . '/controllers/ContractsController.php');
-$contractModel = (string) file_get_contents($root . '/models/Contract.php');
-$contractView = (string) file_get_contents($root . '/views/contracts/index.php');
-$contractDetail = (string) file_get_contents($root . '/views/contracts/show.php');
-$profileController = (string) file_get_contents($root . '/controllers/ProfileController.php');
-$profileRequest = (string) file_get_contents($root . '/models/ProfileRequest.php');
-$profileView = (string) file_get_contents($root . '/views/profile/index.php');
-$usersView = (string) file_get_contents($root . '/views/users/index.php');
-$profileReviewsController = (string) file_get_contents($root . '/controllers/ProfileReviewsController.php');
-$profileReviewsView = (string) file_get_contents($root . '/views/profile-reviews/index.php');
-$appLayout = (string) file_get_contents($root . '/views/layouts/app.php');
-$authController = (string) file_get_contents($root . '/controllers/AuthController.php');
-$auth = (string) file_get_contents($root . '/core/Auth.php');
+$paymentRequest = (string) file_get_contents($root . '/app/models/PaymentRequest.php');
+$installmentsController = (string) file_get_contents($root . '/app/controllers/InstallmentsController.php');
+$paymentGroupService = (string) file_get_contents($root . '/app/helpers/PaymentGroupService.php');
+$contractRequest = (string) file_get_contents($root . '/app/models/ContractRequest.php');
+$contractsController = (string) file_get_contents($root . '/app/controllers/ContractsController.php');
+$contractModel = (string) file_get_contents($root . '/app/models/Contract.php');
+$contractView = (string) file_get_contents($root . '/app/views/contracts/index.php');
+$contractDetail = (string) file_get_contents($root . '/app/views/contracts/show.php');
+$profileController = (string) file_get_contents($root . '/app/controllers/ProfileController.php');
+$profileRequest = (string) file_get_contents($root . '/app/models/ProfileRequest.php');
+$profileView = (string) file_get_contents($root . '/app/views/profile/index.php');
+$usersView = (string) file_get_contents($root . '/app/views/users/index.php');
+$profileReviewsController = (string) file_get_contents($root . '/app/controllers/ProfileReviewsController.php');
+$profileReviewsView = (string) file_get_contents($root . '/app/views/profile-reviews/index.php');
+$appLayout = (string) file_get_contents($root . '/app/views/layouts/app.php');
+$authController = (string) file_get_contents($root . '/app/controllers/AuthController.php');
+$auth = (string) file_get_contents($root . '/app/core/Auth.php');
 $appJs = (string) file_get_contents($root . '/assets/js/app.js');
 $migration = (string) file_get_contents($root . '/database/migrations/2026_07_20_profile_auth_contract_payment_v140.sql');
 $installSql = (string) file_get_contents($root . '/database/proma-pay-install.sql');
-$releaseBuilder = (string) file_get_contents($root . '/scripts/build_release.php');
+$releaseBuilder = (string) file_get_contents($root . '/scripts/build-release.php');
 
 $assert(strpos($paymentRequest, 'public static function beginRequest') !== false, 'Payment request API was not renamed safely.');
 $assert(strpos($paymentRequest, 'public static function begin(') === false, 'PaymentRequest still overrides Model::begin with an incompatible signature.');

@@ -1,6 +1,6 @@
 <?php
 
-require_once dirname(__DIR__, 3) . '/core/Model.php';
+require_once dirname(__DIR__, 3) . '/app/core/Model.php';
 require_once __DIR__ . '/../src/Domain/Money.php';
 require_once __DIR__ . '/../src/Domain/ProfitCalculator.php';
 foreach (['AuditService', 'LedgerService', 'OwnershipService', 'PurchaseService', 'SaleService'] as $service) {

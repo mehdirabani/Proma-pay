@@ -51,7 +51,7 @@ foreach ([
 $assert(preg_match('/(^|\n)\s*input\s*\{/m', $forms) !== 1, 'Shared form stylesheet must not use a bare input selector.');
 $assert(strpos($forms, 'border: 1px solid transparent') !== false, 'Fields need a transparent border to prevent focus layout shift.');
 
-$contracts = (string) file_get_contents($root . '/views/contracts/index.php');
+$contracts = (string) file_get_contents($root . '/app/views/contracts/index.php');
 $contractCss = (string) file_get_contents($root . '/assets/css/app.css');
 $appJs = (string) file_get_contents($root . '/assets/js/app.js');
 foreach (['proma-contract-card__identity', 'proma-contract-card__controls', 'proma-contract-card__meta', 'title="چاپ قرارداد"', 'title="چاپ دفترچه اقساط"', 'title="لغو قرارداد"'] as $needle) {
@@ -66,10 +66,10 @@ foreach (['custom_title', 'custom_description', 'internal_note', 'customer_visib
 }
 $assert(!preg_match('/\b(drop\s+table|truncate\s+table|delete\s+from)\b/i', $migration), 'Custom-installment migration contains a destructive statement.');
 
-$installment = (string) file_get_contents($root . '/models/Installment.php');
-$installmentView = (string) file_get_contents($root . '/views/installments/index.php');
-$contractView = (string) file_get_contents($root . '/views/contracts/show.php');
-foreach (['public static function createCustom', 'custom_description', 'internal_note', 'customer_visible', 'return (int) self::lastInsertId()'] as $needle) {
+$installment = (string) file_get_contents($root . '/app/models/Installment.php');
+$installmentView = (string) file_get_contents($root . '/app/views/installments/index.php');
+$contractView = (string) file_get_contents($root . '/app/views/contracts/show.php');
+foreach (['public static function createCustom', 'custom_description', 'internal_note', 'customer_visible', 'افزودن قسط سفارشی در گردش اصلاحیهٔ فعلی پشتیبانی نمی‌شود'] as $needle) {
     $assert(strpos($installment, $needle) !== false, 'Custom installment model is missing ' . $needle . '.');
 }
 $assert(strpos($installmentView, '!$customerMode || !empty($item[\'customer_visible\'])') !== false, 'Customer portal does not guard hidden custom descriptions.');
@@ -81,8 +81,8 @@ $assert(strpos($printCss, 'transform: scale') === false && strpos($printCss, 'zo
 $assert(strpos($printCss, '--contract-body-font-size: 8px') !== false, 'Compact A4 profile body size is missing.');
 $assert(strpos($printCss, '.proma-contract-letterhead') !== false, 'Structured print letterhead is missing.');
 
-$settings = (string) file_get_contents($root . '/models/Settings.php');
-$settingsController = (string) file_get_contents($root . '/controllers/SettingsController.php');
+$settings = (string) file_get_contents($root . '/app/models/Settings.php');
+$settingsController = (string) file_get_contents($root . '/app/controllers/SettingsController.php');
 $assert(strpos($settings, "'footer_text' => 'پروما پی سامانه جامع پرداخت'") !== false, 'Footer default is incorrect.');
 $assert(strpos($settingsController, '$key === \'footer_text\'') !== false && strpos($settingsController, 'strip_tags($rawValue)') !== false, 'Footer value must be sanitized server-side.');
 
@@ -96,12 +96,12 @@ foreach ([
     $assert(preg_match('/(^|\n)\s*(input|select|textarea)\s*\{/m', $pluginCss) !== 1, $file . ' contains a forbidden global form selector.');
 }
 
-$releaseBuilder = (string) file_get_contents($root . '/scripts/build_release.php');
+$releaseBuilder = (string) file_get_contents($root . '/scripts/build-release.php');
 $assert(strpos($releaseBuilder, 'release-manifest.json') !== false && strpos($releaseBuilder, '$baselineFiles') !== false, 'Release builder does not derive update files from the verified release baseline.');
 $assert(strpos($releaseBuilder, 'PROMA_UPDATE_BASELINE_ARCHIVE') !== false, 'Release builder has no explicit update baseline override.');
 $assert(strpos($releaseBuilder, 'database/migrations/') !== false, 'Release builder does not discover changed migrations from the baseline comparison.');
 
-$errorHandler = (string) file_get_contents($root . '/core/ErrorHandler.php');
+$errorHandler = (string) file_get_contents($root . '/app/core/ErrorHandler.php');
 $assert(strpos($errorHandler, "PHP_SAPI === 'cli'") !== false && strpos($errorHandler, 'exit(1);') !== false, 'CLI failures must return a non-zero status for the release gate.');
 
 $zarinpalIntegration = (string) file_get_contents($root . '/tests/integration_zarinpal_v134.php');

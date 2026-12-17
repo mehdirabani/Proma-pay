@@ -1,7 +1,7 @@
 <?php
 
 $root = dirname(__DIR__, 2);
-$runtimeDirectories = ['controllers', 'core', 'models', 'helpers', 'plugins/PromaAccounting/src'];
+$runtimeDirectories = ['app/controllers', 'app/core', 'app/models', 'app/helpers', 'plugins/PromaAccounting/src'];
 $violations = [];
 foreach ($runtimeDirectories as $directory) {
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $directory, FilesystemIterator::SKIP_DOTS));
@@ -13,10 +13,10 @@ foreach ($runtimeDirectories as $directory) {
         if (preg_match('/["\']\s*(?:CREATE|ALTER|DROP|TRUNCATE)\s+(?:TABLE|INDEX)/i', $source)) $violations[] = $relative;
     }
 }
-$auth = file_get_contents($root . '/core/Auth.php');
+$auth = file_get_contents($root . '/app/core/Auth.php');
 $controller = file_get_contents($root . '/plugins/PromaAccounting/src/Controllers/AccountingController.php');
 if (strpos($auth, 'session_write_close()') === false || strpos($controller, 'Auth::releaseSessionLock()') === false) $violations[] = 'session-lock-release';
-$cron = file_get_contents($root . '/controllers/CronController.php');
+$cron = file_get_contents($root . '/app/controllers/CronController.php');
 if (substr_count($cron, 'CronLock::acquire') < 2 || strpos($cron, 'CronLock::release') === false) $violations[] = 'cron-overlap-lock';
 if ($violations) { fwrite(STDERR, implode(PHP_EOL, $violations) . PHP_EOL); exit(1); }
 echo "PASSED RuntimeDdlAndLockTest\n";

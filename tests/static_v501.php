@@ -14,14 +14,14 @@ $assert = static function (bool $condition, string $message): void {
 
 $version = require $root . '/config/version.php';
 $migration = $read('database/migrations/2026_10_09_v501_legal_cost_disbursements.sql');
-$costService = $read('helpers/LegalCaseCostService.php');
-$costSummary = $read('helpers/ContractLegalCostSummaryService.php');
-$overdueService = $read('models/OverdueAggregationService.php');
-$overdueView = $read('views/overdue/index.php');
-$legalCostsView = $read('views/legal/costs.php');
-$legalCaseView = $read('views/legal/show.php');
-$overdueController = $read('controllers/OverdueController.php');
-$legalController = $read('controllers/LegalController.php');
+$costService = $read('app/helpers/LegalCaseCostService.php');
+$costSummary = $read('app/helpers/ContractLegalCostSummaryService.php');
+$overdueService = $read('app/models/OverdueAggregationService.php');
+$overdueView = $read('app/views/overdue/index.php');
+$legalCostsView = $read('app/views/legal/costs.php');
+$legalCaseView = $read('app/views/legal/show.php');
+$overdueController = $read('app/controllers/OverdueController.php');
+$legalController = $read('app/controllers/LegalController.php');
 $installSql = $read('database/proma-pay-install.sql');
 $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '5.0.1', '>=') && version_compare((string) ($version['database'] ?? '0.0.0'), '2026.10.09', '>='), 'Core/database version is older than V5.0.1.');
 $assert(strpos($migration, 'CREATE TABLE IF NOT EXISTS legal_cost_disbursements') !== false, 'Third-party expense ledger migration is missing.');

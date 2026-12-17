@@ -1,22 +1,24 @@
 /config/database.php
+/config/deployment-release.php
 /installed.lock
 /tmp/
-storage/
-backups/
-/storage/cache/
-/storage/backups/
-/storage/releases/
-/storage/updates/
-/storage/secure_uploads/
-/storage/uploads/
+/2- Themes/
+# Local runtime data, backups, and QA workspaces
+/backups/
+/storage/
 /vendor/
 /node_modules/
 /.project-graph/
 /.playwright-cli/
 /output/
-/storage/testing/
-/dist/
-/laravel/releases/*.zip
+/dist/*
+!/dist/plugins/
+/dist/plugins/*
+!/dist/plugins/pre-release/
+/dist/plugins/pre-release/*
+!/dist/plugins/pre-release/proma-pay-woocommerce/
+/dist/plugins/pre-release/proma-pay-woocommerce/*
+!/dist/plugins/pre-release/proma-pay-woocommerce/PromaPay-WooCommerce-v0.8.0-rc.1.zip
 /html/RTL/node_modules/
 .env
 .env.*
@@ -40,6 +42,8 @@ proma-pay_v*.zip
 proma-accounting_v*.zip
 proma-update-*.zip
 proma-update-*-manifest.json
-/storage/private/
 __pycache__/
 *.pyc
+
+# Generated distribution artifacts
+/bild/

@@ -1,19 +1,23 @@
 <?php
 
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/scripts/artifact-paths.php';
+
+require_once dirname(__DIR__) . '/app/helpers/RetiredCoreFiles.php';
 
 $root = dirname(__DIR__);
+require_once $root . '/scripts/release-artifact-paths.php';
 $versionInfo = require $root . '/config/version.php';
 $version = (string) ($versionInfo['application'] ?? '0.0.0');
 $candidateBuildId = trim((string) getenv('PROMA_CANDIDATE_BUILD_ID'));
 if ($candidateBuildId !== '' && !preg_match('/^[a-z0-9][a-z0-9-]{0,22}$/i', $candidateBuildId)) {
     throw new RuntimeException('Candidate build ID must be a short alphanumeric suffix.');
 }
-$candidateRoot = $root . '/dist/candidates/v' . $version . ($candidateBuildId !== '' ? '-' . strtolower($candidateBuildId) : '');
-$corePath = $candidateRoot . '/core/PromaPay-v' . $version . '.zip';
-$fullPath = trim((string) getenv('PROMA_CANDIDATE_FULL_ARCHIVE')) ?: $candidateRoot . '/core/PromaPay-Full-v' . $version . '.zip';
-$updatePath = $candidateRoot . '/updates/PromaPay-Update-v' . $version . '.zip';
-$sidecarPath = $candidateRoot . '/updates/PromaPay-Update-v' . $version . '-manifest.json';
+$candidateRoot = coreArtifactDirectory($root, $version);
+$corePath = $candidateRoot . '/install/PromaPay-v' . $version . '.zip';
+$fullPath = trim((string) getenv('PROMA_CANDIDATE_FULL_ARCHIVE')) ?: $candidateRoot . '/install-with-plugins/PromaPay-Full-v' . $version . '.zip';
+$updatePath = $candidateRoot . '/update/PromaPay-Update-v' . $version . '.zip';
+$sidecarPath = $candidateRoot . '/update/PromaPay-Update-v' . $version . '-manifest.json';
 $checksumPath = $candidateRoot . '/SHA256SUMS.txt';
 
 $assert = static function ($condition, string $message): void {
@@ -55,6 +59,11 @@ foreach (($coreManifest['files'] ?? []) as $file) {
     $corePayloadBytes += strlen($content);
     $coreHashes[$path] = hash('sha256', $content);
 }
+foreach (RetiredCoreFiles::relocations() as $old => $new) {
+    $assert(isset($coreHashes[$new]), 'Core is missing relocated application source: ' . $new);
+    $bridge = $core->getFromName($old);
+    $assert(is_string($bridge) && str_contains($bridge, '// Generated compatibility entry point;'), 'Core is missing an upgrade compatibility entry point: ' . $old);
+}
 $assert($core->locateName('install.php') !== false, 'Core archive is missing install.php.');
 $assert(trim((string) $core->getFromName('health-static.txt')) === 'proma-static-ok', 'Core static health marker is missing.');
 foreach ([
@@ -69,16 +78,14 @@ foreach ([
 ] as $requiredAsset) {
     $assert($core->locateName($requiredAsset) !== false, 'Core archive is missing a runtime asset: ' . $requiredAsset);
 }
-foreach (['.env', 'config/database.php', 'installed.lock', '1.xlsx'] as $forbidden) {
+foreach (['.env', 'config/database.php', 'config/deployment-release.php', 'installed.lock', '1.xlsx'] as $forbidden) {
     $assert($core->locateName($forbidden) === false, 'Core archive includes operational data: ' . $forbidden);
 }
 for ($index = 0; $index < $core->numFiles; $index++) {
     $name = str_replace('\\', '/', (string) $core->getNameIndex($index));
     $assert(!preg_match('#(?:^|/)\.env(?:\.[^/]*)?$#i', $name), 'Core archive includes an environment file: ' . $name);
-    foreach (['laravel/', 'laravel/storage/', 'laravel/tests/', 'laravel/docs/', 'laravel/node_modules/', 'laravel/releases/', 'laravel/bootstrap/cache/', 'laravel/.playwright-cli/'] as $laravelExcludedPrefix) {
-        $assert(strpos($name, $laravelExcludedPrefix) !== 0, 'Core archive includes Laravel operational or development data: ' . $name);
-    }
-    foreach (['docs/', 'electron/', 'scripts/', 'tests/', 'tools/', 'skill/', '.project-graph/', 'output/'] as $excludedPrefix) {
+    $assert(strpos(strtolower($name), 'laravel/') !== 0, 'Core archive includes a retired Laravel path: ' . $name);
+    foreach (['bild/', 'dist/', 'docs/', 'electron/', 'scripts/', 'tests/', 'tools/', 'skill/', 'skills/', '.project-graph/', 'output/', 'backups/', '2- themes/'] as $excludedPrefix) {
         // The official V4.0.2 baseline includes this one legacy release note.
         // The differential updater preserves it; all other docs remain excluded.
         $legacyBaselineReleaseNote = strtolower($name) === 'docs/releases/release_notes-v4.0.2.md';
@@ -100,6 +107,8 @@ $assert(($fullManifest['optional_plugins_included'] ?? false) === true, 'Full bu
 $assert(($fullManifest['candidate_only'] ?? false) === true, 'Full bundle candidate-only marker is missing.');
 foreach (($fullManifest['files'] ?? []) as $file) {
     $path = (string) ($file['path'] ?? '');
+    $lowerPath = strtolower($path);
+    $assert(strpos($lowerPath, 'backups/') !== 0 && strpos($lowerPath, '2- themes/') !== 0, 'Full bundle includes local backup or ignored theme content: ' . $path);
     $content = $full->getFromName($path);
     $assert($path !== '' && is_string($content), 'Full bundle file is missing: ' . $path);
     $assert(hash_equals(strtolower((string) ($file['sha256'] ?? '')), hash('sha256', $content)), 'Full bundle checksum mismatch: ' . $path);
@@ -126,12 +135,21 @@ $assert($update->locateName('UPDATE_README.md') !== false, 'Update instructions 
 $baselineVersion = (string) ($updateManifest['baseline']['version'] ?? '');
 $assert(($updateManifest['minimum_version'] ?? '') === $baselineVersion, 'Update minimum version differs from its baseline.');
 $baselineCandidates = [
-    $root . '/dist/core/PromaPay-v' . $baselineVersion . '.zip',
-    $root . '/dist/candidates/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
+    $root . '/bild/core/v' . str_replace('.', '-', $baselineVersion) . '/install/PromaPay-v' . $baselineVersion . '.zip',
+    $root . '/bild/archive/candidates/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
+    $root . '/bild/archive/candidates/archive/v' . explode('.', $baselineVersion, 2)[0] . '/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
+    trim((string) getenv('PROMA_BASELINE_ARCHIVE')),
+    ReleaseArtifactPaths::core($root, $baselineVersion),
+    $root . '/bild/candidates/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
+    $root . '/bild/candidates/archive/v' . explode('.', $baselineVersion, 2)[0] . '/v' . $baselineVersion . '/core/PromaPay-v' . $baselineVersion . '.zip',
 ];
 $baselineCandidates = array_merge(
     $baselineCandidates,
-    glob($root . '/dist/candidates/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: []
+    glob($root . '/bild/archive/candidates/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: [],
+    glob($root . '/bild/archive/candidates/archive/v' . explode('.', $baselineVersion, 2)[0] . '/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: [],
+    glob($root . '/bild/candidates/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: [],
+    glob($root . '/bild/candidates/archive/v' . explode('.', $baselineVersion, 2)[0] . '/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: [],
+    glob($root . '/bild/candidates/archive/v' . $baselineVersion . '-*/core/PromaPay-v' . $baselineVersion . '.zip') ?: []
 );
 $expectedBaselineManifestHash = strtolower((string) ($updateManifest['baseline']['release_manifest_sha256'] ?? ''));
 $baselinePath = '';
@@ -158,6 +176,27 @@ foreach (($baselineManifest['files'] ?? []) as $file) {
         $baselineHashes[(string) $file['path']] = strtolower((string) $file['sha256']);
     }
 }
+$seenRetiredFiles = [];
+$updateTargets = array_column($updateManifest['files'] ?? [], null, 'target');
+$seenMigrations = [];
+foreach (($updateManifest['migrations'] ?? []) as $migration) {
+    $assert(is_string($migration) && str_starts_with($migration, 'database/migrations/'), 'Update migration target is invalid.');
+    $assert(!isset($baselineHashes[$migration]), 'Update attempts to replay a baseline migration: ' . $migration);
+    $assert(isset($updateTargets[$migration]), 'Update migration is not included in its verified payload: ' . $migration);
+    $assert(!isset($seenMigrations[$migration]), 'Update contains a duplicate migration: ' . $migration);
+    $seenMigrations[$migration] = true;
+}
+foreach (($updateManifest['retired_files'] ?? []) as $retiredFile) {
+    $assert(is_array($retiredFile), 'Update retired-file entry is invalid.');
+    $retiredPath = str_replace('\\', '/', (string) ($retiredFile['path'] ?? ''));
+    $expectedPrevious = strtolower((string) ($retiredFile['expected_previous_sha256'] ?? ''));
+    $assert(RetiredCoreFiles::allows($retiredPath), 'Update retires a path outside the explicit allowlist: ' . $retiredPath);
+    $assert(isset($baselineHashes[$retiredPath]), 'Retired path is absent from the verified baseline: ' . $retiredPath);
+    $assert(isset($baselineHashes[$retiredPath]) && hash_equals($baselineHashes[$retiredPath], $expectedPrevious), 'Retired path checksum differs from the verified baseline: ' . $retiredPath);
+    $assert(!isset($coreHashes[$retiredPath]), 'Retired path remains in the Core candidate: ' . $retiredPath);
+    $assert(!isset($seenRetiredFiles[strtolower($retiredPath)]), 'Update contains a duplicate retired path: ' . $retiredPath);
+    $seenRetiredFiles[strtolower($retiredPath)] = true;
+}
 $updatePayloadBytes = 0;
 foreach (($updateManifest['files'] ?? []) as $file) {
     $path = (string) ($file['source'] ?? '');
@@ -179,14 +218,14 @@ $sidecar = json_decode((string) file_get_contents($sidecarPath), true, 512, JSON
 $assert($sidecar === $updateManifest, 'Update sidecar does not match the embedded manifest.');
 $checksumLines = file($checksumPath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 $expectedChecksums = [
-    basename($corePath) => hash_file('sha256', $corePath),
-    basename($fullPath) => hash_file('sha256', $fullPath),
-    basename($updatePath) => hash_file('sha256', $updatePath),
+    artifactChecksumName($root, $version, $corePath) => hash_file('sha256', $corePath),
+    artifactChecksumName($root, $version, $fullPath) => hash_file('sha256', $fullPath),
+    artifactChecksumName($root, $version, $updatePath) => hash_file('sha256', $updatePath),
 ];
-foreach (glob($candidateRoot . '/plugins/*.zip') ?: [] as $pluginArchive) {
-    $expectedChecksums[basename($pluginArchive)] = hash_file('sha256', $pluginArchive);
+foreach (currentPluginArchives($root) as $pluginArchive) {
+    $expectedChecksums[artifactChecksumName($root, $version, $pluginArchive)] = hash_file('sha256', $pluginArchive);
 }
-foreach (glob($candidateRoot . '/updates/*-from-v*.zip') ?: [] as $baselineUpdate) {
+foreach (glob($candidateRoot . '/update/*-from-v*.zip') ?: [] as $baselineUpdate) {
     $baselineArchive = $open($baselineUpdate);
     $baselineManifestRaw = $baselineArchive->getFromName('proma-update.json');
     $assert(is_string($baselineManifestRaw), 'Baseline update manifest is missing: ' . basename($baselineUpdate));

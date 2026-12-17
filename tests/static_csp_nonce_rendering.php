@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 $root = dirname(__DIR__);
-require_once $root . '/core/ErrorHandler.php';
-$errorHandler = (string) file_get_contents($root . '/core/ErrorHandler.php');
-$controller = (string) file_get_contents($root . '/core/Controller.php');
+require_once $root . '/app/core/ErrorHandler.php';
+$errorHandler = (string) file_get_contents($root . '/app/core/ErrorHandler.php');
+$controller = (string) file_get_contents($root . '/app/core/Controller.php');
 $assert = static function (bool $condition, string $message): void {
     if (!$condition) {
         throw new RuntimeException($message);

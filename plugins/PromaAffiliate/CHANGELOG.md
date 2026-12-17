@@ -1,5 +1,9 @@
 # PromaAffiliate Changelog
 
+## 1.1.2 — 2026-10-30 (Proma Pay V7.1.1 Candidate)
+
+- فرادادهٔ افزونه با Candidate هستهٔ V7.1.1 هماهنگ شد؛ Plugin API 1.1 و حداقل Core پشتیبانی‌شده حفظ شده‌اند.
+
 ## 1.1.1 — 2026-10-18 (Proma Pay V7.0.3 Candidate)
 
 - فرادادهٔ انتشار افزونه با Core V7.0.3 همگام شد؛ Plugin API 1.1 و حداقل Core پشتیبانی‌شده حفظ شده‌اند.

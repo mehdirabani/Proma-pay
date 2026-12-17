@@ -19,17 +19,17 @@ $assert = static function (bool $condition, string $message): void {
 $version = require $root . '/config/version.php';
 $css = $read('assets/css/components/role-redesign.css');
 $js = $read('assets/js/app.js');
-$overdue = $read('views/overdue/index.php');
-$legalCosts = $read('views/legal/costs.php');
-$legalShow = $read('views/legal/show.php');
-$legalIndex = $read('views/legal/index.php');
-$legalController = $read('controllers/LegalController.php');
-$contractShow = $read('views/contracts/show.php');
-$fileManager = $read('views/file-manager/index.php');
-$fileController = $read('controllers/FileManagerController.php');
-$notifications = $read('views/notifications/index.php');
-$notificationController = $read('controllers/NotificationsController.php');
-$summary = $read('helpers/FinancialDebtEngine.php');
+$overdue = $read('app/views/overdue/index.php');
+$legalCosts = $read('app/views/legal/costs.php');
+$legalShow = $read('app/views/legal/show.php');
+$legalIndex = $read('app/views/legal/index.php');
+$legalController = $read('app/controllers/LegalController.php');
+$contractShow = $read('app/views/contracts/show.php');
+$fileManager = $read('app/views/file-manager/index.php');
+$fileController = $read('app/controllers/FileManagerController.php');
+$notifications = $read('app/views/notifications/index.php');
+$notificationController = $read('app/controllers/NotificationsController.php');
+$summary = $read('app/helpers/FinancialDebtEngine.php');
 
 $assert(version_compare((string) ($version['application'] ?? '0.0.0'), '1.5.14', '>='), 'version must retain V1.5.14 operations');
 $assert(strpos($css, '.page-body .container-fluid') !== false && strpos($css, 'max-width: none;') !== false, 'global shell must not narrow all pages');
@@ -43,7 +43,9 @@ $assert(strpos($legalShow, 'legal-quick-update') !== false, 'legal quick update 
 $assert(strpos($legalIndex, 'legal-quick-update-') !== false && strpos($legalIndex, 'legal/storeProgress/') !== false && strpos($legalIndex, 'legal/storeCost/') !== false && strpos($legalIndex, 'legal/storeAttachment/') !== false, 'legal list quick actions missing');
 $assert(strpos($legalController, 'function storeProgress(') !== false, 'legal quick progress endpoint missing');
 $assert(strpos($css, '.proma-quick-action-card--form') !== false, 'legal quick action forms are not normalized');
-$assert(strpos($contractShow, 'proma-payment-log-table') !== false && strpos($contractShow, "\$payment['method'] ?? \$payment['payment_method']") !== false, 'contract customer payment log missing');
+$paymentReportView = (string) file_get_contents($root . '/app/views/contracts/payment-report.php');
+$assert(str_contains($contractShow, '/payment-report.php') && str_contains($paymentReportView, 'payment_method_label(')
+    && str_contains($paymentReportView, 'report_principal') && str_contains($paymentReportView, 'report_penalty'), 'contract payment breakdown missing');
 $assert(strpos($css, '.proma-contract-installments-card .table-wrap') !== false && strpos($css, '.page-body > .footer') !== false, 'contract overflow/footer containment missing');
 $assert(strpos($fileManager, "file-manager/view/") !== false && strpos($fileController, 'function view($uuid)') !== false, 'file inline view action missing');
 $assert(strpos($notifications, 'notifications-bulk-delete') !== false && strpos($notificationController, 'function bulkDelete()') !== false, 'bulk notification delete missing');

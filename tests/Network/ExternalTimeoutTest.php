@@ -2,9 +2,9 @@
 
 $root = dirname(__DIR__, 2);
 $files = [
-    'helpers/ZibalClient.php' => [5, 15],
-    'helpers/IppanelClient.php' => [5, 15],
-    'helpers/OpenRouterClient.php' => [5, 30],
+    'app/helpers/ZibalClient.php' => [5, 15],
+    'app/helpers/IppanelClient.php' => [5, 15],
+    'app/helpers/OpenRouterClient.php' => [5, 30],
 ];
 $failures = [];
 foreach ($files as $file => $limits) {

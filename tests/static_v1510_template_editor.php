@@ -15,10 +15,10 @@ $assert = static function (bool $condition, string $message): void {
     }
 };
 
-$view = $read('views/settings/contracts.php');
+$view = $read('app/views/settings/contracts.php');
 $editor = $read('assets/js/contract-template-editor.js');
 $tabs = $read('assets/js/app.js');
-$renderer = $read('models/ContractTemplateRenderer.php');
+$renderer = $read('app/models/ContractTemplateRenderer.php');
 
 $assert(strpos($view, 'data-template-mode="visual"') !== false, 'Visual contract editor mode is missing.');
 $assert(strpos($view, 'ویرایش بصری') !== false, 'Visual editor is not presented as the primary mode.');

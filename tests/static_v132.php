@@ -19,9 +19,9 @@ $assert(preg_match('/^>=(\d+\.\d+\.\d+)$/', $minimumCore, $minimumCoreMatch) ===
 $assert(version_compare((string) ($version['application'] ?? '0.0.0'), $minimumCoreMatch[1], '>='), 'Proma Accounting minimum core requirement exceeds the installed Core version.');
 $assert((string) ($plugin['plugin_api_version'] ?? '') === (string) ($version['plugin_api'] ?? ''), 'Proma Accounting plugin API requirement must match the Core extension API.');
 
-$layout = (string) file_get_contents($root . '/views/layouts/app.php');
-$manager = (string) file_get_contents($root . '/core/PluginManager.php');
-$build = (string) file_get_contents($root . '/scripts/build_release.php');
+$layout = (string) file_get_contents($root . '/app/views/layouts/app.php');
+$manager = (string) file_get_contents($root . '/app/core/PluginManager.php');
+$build = (string) file_get_contents($root . '/scripts/build-release.php');
 $assert(strpos($layout, 'assetsForRoute($route)') !== false, 'Plugin assets are not route scoped in the application layout.');
 $assert(strpos($manager, 'function assetsForRoute') !== false, 'Route-scoped plugin asset resolver is missing.');
 $assert(strpos($layout, 'cdn.jsdelivr.net/npm/chart.js') === false, 'Remote Chart.js reference remains.');

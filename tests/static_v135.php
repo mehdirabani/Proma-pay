@@ -11,8 +11,8 @@ if (!preg_match('/^V\d+\.\d+\.\d+(?:-rc\.\d+)?$/', (string) ($version['display']
 
 $files = [
     'database/migrations/2026_07_13_payment_reliability_v135.sql',
-    'models/SystemOutbox.php',
-    'models/PaymentRequest.php',
+    'app/models/SystemOutbox.php',
+    'app/models/PaymentRequest.php',
     'docs/releases/V1.3.5.md',
     'docs/reports/PROMA_PAY_V1_3_5_PAYMENT_RELIABILITY_REPORT.md',
 ];
@@ -22,16 +22,16 @@ foreach ($files as $file) {
     }
 }
 
-$payment = file_get_contents($root . '/models/Payment.php');
-$installmentsController = file_get_contents($root . '/controllers/InstallmentsController.php');
-$paymentGroupService = file_get_contents($root . '/helpers/PaymentGroupService.php');
-$paymentGroup = file_get_contents($root . '/helpers/PaymentGroupService.php');
-$paymentsController = file_get_contents($root . '/controllers/PaymentsController.php');
-$paymentReceipt = file_get_contents($root . '/models/PaymentReceipt.php');
-$build = file_get_contents($root . '/scripts/build_release.php');
-$installmentsView = file_get_contents($root . '/views/installments/index.php');
-$overdueView = file_get_contents($root . '/views/overdue/index.php');
-$contractView = file_get_contents($root . '/views/contracts/show.php');
+$payment = file_get_contents($root . '/app/models/Payment.php');
+$installmentsController = file_get_contents($root . '/app/controllers/InstallmentsController.php');
+$paymentGroupService = file_get_contents($root . '/app/helpers/PaymentGroupService.php');
+$paymentGroup = file_get_contents($root . '/app/helpers/PaymentGroupService.php');
+$paymentsController = file_get_contents($root . '/app/controllers/PaymentsController.php');
+$paymentReceipt = file_get_contents($root . '/app/models/PaymentReceipt.php');
+$build = file_get_contents($root . '/scripts/build-release.php');
+$installmentsView = file_get_contents($root . '/app/views/installments/index.php');
+$overdueView = file_get_contents($root . '/app/views/overdue/index.php');
+$contractView = file_get_contents($root . '/app/views/contracts/show.php');
 $installSql = file_get_contents($root . '/database/proma-pay-install.sql');
 
 $checks = [

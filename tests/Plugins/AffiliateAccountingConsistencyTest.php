@@ -6,7 +6,7 @@ $root = dirname(__DIR__, 2);
 $service = (string) file_get_contents($root . '/plugins/PromaAffiliate/src/Services/AffiliateService.php');
 $ledger = (string) file_get_contents($root . '/plugins/PromaAccounting/src/Services/LedgerService.php');
 $provider = (string) file_get_contents($root . '/plugins/PromaAffiliate/src/AffiliateServiceProvider.php');
-$manager = (string) file_get_contents($root . '/core/PluginManager.php');
+$manager = (string) file_get_contents($root . '/app/core/PluginManager.php');
 $assert = static function (bool $condition, string $message): void {
     if (!$condition) throw new RuntimeException($message);
 };

@@ -2,7 +2,7 @@
   "id": "proma-zarinpal",
   "name": "درگاه پرداخت زرین‌پال پرما",
   "description": "اتصال امن سامانه پرما پی به درگاه پرداخت زرین‌پال",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "author": "Proma Pay",
   "plugin_api_version": "1.1",
   "requires_core": ">=6.0.2",

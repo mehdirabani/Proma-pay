@@ -26,14 +26,14 @@ foreach (['notification_delivered_exists', 'contract_duplicate_repairs', 'templa
 }
 
 foreach ([
-    'helpers/ContractDuplicateRepairService.php',
-    'helpers/InstallmentReconciliationService.php',
-    'helpers/InstallmentSettlementService.php',
-    'helpers/MedalEvaluationService.php',
-    'helpers/MedalHistoryService.php',
-    'helpers/MedalReconciliationService.php',
-    'helpers/PluginReconciliationService.php',
-    'helpers/SchemaGuard.php',
+    'app/helpers/ContractDuplicateRepairService.php',
+    'app/helpers/InstallmentReconciliationService.php',
+    'app/helpers/InstallmentSettlementService.php',
+    'app/helpers/MedalEvaluationService.php',
+    'app/helpers/MedalHistoryService.php',
+    'app/helpers/MedalReconciliationService.php',
+    'app/helpers/PluginReconciliationService.php',
+    'app/helpers/SchemaGuard.php',
     'tests/integration_v141_release_blockers.php',
     'tests/http_v141_role_smoke.php',
 ] as $requiredFile) {
@@ -50,14 +50,14 @@ $assert(strpos($installer, "__DIR__ . '/database/proma-pay-install.sql'") !== fa
 $assert(in_array('customer_automation_events', $sqlTableNames, true), 'Canonical fresh-install SQL omits the customer automation event table.');
 
 $ddlViolations = [];
-foreach (['controllers', 'models', 'helpers'] as $directory) {
+foreach (['app/controllers', 'app/models', 'app/helpers'] as $directory) {
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/' . $directory, FilesystemIterator::SKIP_DOTS));
     foreach ($iterator as $file) {
         if (!$file->isFile() || strtolower($file->getExtension()) !== 'php') {
             continue;
         }
         $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($root) + 1));
-        if (in_array($relative, ['helpers/BackupService.php', 'helpers/ScriptUpdateService.php'], true)) {
+        if (in_array($relative, ['app/helpers/BackupService.php', 'app/helpers/ScriptUpdateService.php'], true)) {
             continue;
         }
         $source = (string) file_get_contents($file->getPathname());
@@ -68,14 +68,14 @@ foreach (['controllers', 'models', 'helpers'] as $directory) {
 }
 $assert($ddlViolations === [], 'Request-time schema mutation remains in: ' . implode(', ', $ddlViolations));
 
-$layout = (string) file_get_contents($root . '/views/layouts/app.php');
+$layout = (string) file_get_contents($root . '/app/views/layouts/app.php');
 $appJs = (string) file_get_contents($root . '/assets/js/app.js');
 $appCss = (string) file_get_contents($root . '/assets/css/app.css');
 $assert(strpos($layout, 'proma-profile-trigger') !== false && strpos($layout, 'aria-expanded="false"') !== false, 'Accessible profile menu trigger is missing.');
 $assert(strpos($appJs, 'initProfileMenu') !== false, 'Profile menu interaction repair is missing.');
 $assert(strpos($appCss, '.onhover-dropdown > .onhover-show-div.active') !== false, 'Active header dropdown visibility rule is missing.');
 
-$releaseBuilder = (string) file_get_contents($root . '/scripts/build_release.php');
+$releaseBuilder = (string) file_get_contents($root . '/scripts/build-release.php');
 $assert(strpos($releaseBuilder, 'database/migrations/') !== false && strpos($releaseBuilder, '$baselineFiles') !== false, 'Upgrade migrations are not selected from the verified baseline delta.');
 
 echo "STATIC_V141_OK\n";
