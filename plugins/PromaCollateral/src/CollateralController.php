@@ -68,22 +68,28 @@ final class CollateralController extends \Controller
     private function dashboard(array $input = [], ?string $error = null): void
     {
         $filters = [
-            'all' => 'همهٔ تضامین عملیاتی',
+            'all' => 'همهٔ تضامین',
             'incomplete' => 'ناقص',
-            'due' => 'سررسید گذشته و ۳۰ روز آینده',
+            'due' => 'سررسیدها',
             'legacy' => 'اسناد قرارداد',
             'merchant' => 'چک فروشندگان',
         ];
         $requested = $_GET['queue'] ?? 'all';
         $queue = is_string($requested) && isset($filters[$requested]) ? $requested : 'all';
         $page = $this->page();
-        $rows = in_array($queue, ['legacy', 'merchant'], true)
-            ? CollateralService::sourceRows($queue, $page)
-            : CollateralService::listItems($queue, $page);
+        $canManage = \PluginManager::can(self::MANAGE);
+        $showForm = $canManage && ($error !== null || ($_GET['entry'] ?? null) === 'new');
+        $rows = [];
+        if (!$showForm) {
+            $rows = in_array($queue, ['legacy', 'merchant'], true)
+                ? CollateralService::sourceRows($queue, $page)
+                : CollateralService::listItems($queue, $page);
+        }
         $this->render('plugin:proma-collateral/dashboard', [
             'title' => 'مرکز تضامین',
             'route' => self::ROUTE,
-            'canManage' => \PluginManager::can(self::MANAGE),
+            'canManage' => $canManage,
+            'showForm' => $showForm,
             'queue' => $queue,
             'filters' => $filters,
             'rows' => array_slice($rows, 0, CollateralService::PAGE_SIZE),

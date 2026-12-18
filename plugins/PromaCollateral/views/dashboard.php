@@ -6,58 +6,82 @@ $physicalLabels = [
     'released' => 'آزادشده', 'legal_followup' => 'پیگیری حقوقی',
 ];
 $source = in_array($queue, ['legacy', 'merchant'], true);
+$listUrl = url($route, ['queue' => $queue, 'page' => $page]);
+$createUrl = url($route, ['queue' => $queue, 'page' => $page, 'entry' => 'new']) . '#collateral-create';
+$queueTitle = [
+    'all' => 'تضامین عملیاتی',
+    'incomplete' => 'تضامین ناقص',
+    'due' => 'پیگیری سررسیدها',
+    'legacy' => 'اسناد ضمانت قرارداد',
+    'merchant' => 'چک‌های صیادی فروشندگان',
+];
+$queueNote = [
+    'incomplete' => 'در انتظار دریافت اصل ضمانت یا تکمیل وضعیت صیاد.',
+    'due' => 'موارد سررسید گذشته و سررسیدهای ۳۰ روز آینده.',
+    'legacy' => 'وضعیت دریافت و محل نگهداری این اسناد باید جداگانه احراز شود.',
+    'merchant' => 'وضعیت‌ها از موتور ضمانت فروشندگان خوانده می‌شوند.',
+];
 ?>
 <section class="proma-collateral" dir="rtl">
-    <?php if ($inputError): ?>
-        <p class="card collateral-panel" role="alert"><?= e($inputError) ?></p>
-    <?php endif; ?>
-
-    <nav class="card collateral-panel collateral-actions" aria-label="صف‌های تضامین">
-        <?php foreach ($filters as $key => $label): ?>
-            <a class="btn <?= $key === $queue ? 'btn-primary' : 'collateral-neutral' ?>"
-               <?= $key === $queue ? 'aria-current="page"' : '' ?>
-               href="<?= e(url($route, ['queue' => $key])) ?>"><?= e($label) ?></a>
-        <?php endforeach; ?>
-        <?php if ($canManage): ?>
-            <a class="btn collateral-neutral" href="#collateral-create">ثبت ضمانت</a>
-        <?php endif; ?>
-    </nav>
-
-    <section class="card collateral-panel" aria-labelledby="collateral-queue">
-        <h2 id="collateral-queue"><?= e($filters[$queue]) ?></h2>
-        <?php if ($queue === 'legacy'): ?>
-            <p>اطلاعات سند قرارداد برای بررسی سوابق نمایش داده می‌شود. دریافت و محل نگهداری این اسناد باید جداگانه احراز شود.</p>
-        <?php elseif ($queue === 'merchant'): ?>
-            <p>وضعیت این چک‌ها از موتور ضمانت فروشندگان خوانده می‌شود.</p>
-        <?php endif; ?>
+    <?php if (!$showForm): ?>
+    <section class="card collateral-panel collateral-workspace" aria-labelledby="collateral-queue">
+        <header class="collateral-heading">
+            <div>
+                <h2 id="collateral-queue"><?= e($queueTitle[$queue]) ?></h2>
+                <?php if (isset($queueNote[$queue])): ?><p class="collateral-muted"><?= e($queueNote[$queue]) ?></p><?php endif; ?>
+            </div>
+            <?php if ($canManage): ?>
+                <a class="btn btn-primary" href="<?= e($createUrl) ?>">ثبت ضمانت جدید</a>
+            <?php endif; ?>
+        </header>
+        <nav class="collateral-queues" aria-label="صف‌های تضامین">
+            <?php foreach ($filters as $key => $label): ?>
+                <a class="collateral-tab" <?= $key === $queue ? 'aria-current="page"' : '' ?>
+                   href="<?= e(url($route, ['queue' => $key])) ?>"><?= e($label) ?></a>
+            <?php endforeach; ?>
+        </nav>
 
         <?php if (!$rows): ?>
-            <p>موردی در این صف وجود ندارد.</p>
+            <div class="collateral-empty">
+                <span class="collateral-empty-icon" aria-hidden="true"><i data-feather="inbox"></i></span>
+                <p><?= $queue === 'all' && $page === 1 ? 'هنوز ضمانتی ثبت نشده است.' : 'موردی برای نمایش در این صف وجود ندارد.' ?></p>
+            </div>
         <?php else: ?>
-            <ul class="collateral-list">
+            <ul class="collateral-register" role="list">
                 <?php foreach ($rows as $row): ?>
-                    <li>
-                        <?php if (!$source): ?>
-                            <a class="collateral-item-link" href="<?= e(url($route . '/view/' . $row['id'])) ?>"><?= e($row['label']) ?></a>
-                            <span><?= e(CollateralService::KINDS[$row['kind']]) ?></span>
-                            <span><?= e(money_toman($row['initial_toman'])) ?></span>
-                            <span><?= $row['storage_location'] !== null ? 'دریافت‌شده' : 'در انتظار دریافت' ?></span>
-                            <?php if ($row['kind'] === 'cheque'): ?>
-                                <span><?= e(CollateralService::SAYAD[$row['sayad_status']]) ?></span>
+                    <li class="collateral-record">
+                        <div class="collateral-record-title">
+                            <?php if (!$source): ?>
+                                <a class="collateral-item-link" href="<?= e(url($route . '/view/' . $row['id'])) ?>"><?= e($row['label']) ?></a>
+                                <span class="collateral-muted"><?= e(CollateralService::KINDS[$row['kind']]) ?></span>
+                            <?php elseif ($queue === 'merchant'): ?>
+                                <strong>چک صیادی فروشنده</strong>
+                            <?php else: ?>
+                                <strong><?= e($row['guarantee_type']) ?></strong>
+                                <span class="collateral-muted">تعداد <?= e(to_persian_digits($row['guarantee_count'])) ?></span>
                             <?php endif; ?>
-                            <?php if ($row['due_on']): ?><span>سررسید <?= e(jdate($row['due_on'])) ?></span><?php endif; ?>
-                        <?php elseif ($queue === 'merchant'): ?>
-                            <strong>چک صیادی فروشنده</strong>
-                            <span dir="ltr"><?= e(to_persian_digits($row['cheque_amount_rial'])) ?></span><span>ریال</span>
-                            <span><?= e($physicalLabels[$row['physical_status']] ?? 'نیازمند بررسی') ?></span>
-                            <span><?= e(CollateralService::SAYAD[$row['sayad_status']] ?? 'ردشده') ?></span>
-                            <span>سررسید <?= e(jdate($row['cheque_due_date'])) ?></span>
-                        <?php else: ?>
-                            <strong><?= e($row['guarantee_type']) ?></strong>
-                            <span>تعداد <?= e(to_persian_digits($row['guarantee_count'])) ?></span>
-                            <span><?= e(money_toman($row['guarantee_amount'])) ?></span>
-                        <?php endif; ?>
-                        <span>شناسهٔ قرارداد <bdi dir="ltr"><?= e($row['contract_id']) ?></bdi></span>
+                            <span class="collateral-muted">شناسهٔ قرارداد <bdi dir="ltr"><?= e($row['contract_id']) ?></bdi></span>
+                        </div>
+                        <dl class="collateral-record-meta">
+                            <?php if (!$source): ?>
+                                <div><dt>ارزش اولیه</dt><dd><?= e(money_toman($row['initial_toman'])) ?></dd></div>
+                                <div><dt>سررسید</dt><dd><?= $row['due_on'] ? e(jdate($row['due_on'])) : 'ثبت نشده' ?></dd></div>
+                                <div>
+                                    <dt>نگهداری</dt>
+                                    <dd><span class="collateral-status <?= $row['storage_location'] === null ? 'is-pending' : 'is-ready' ?>"><?= $row['storage_location'] !== null ? 'دریافت‌شده' : 'در انتظار دریافت' ?></span></dd>
+                                </div>
+                                <?php if ($row['kind'] === 'cheque'): ?>
+                                    <div><dt>صیاد</dt><dd><?= e(CollateralService::SAYAD[$row['sayad_status']]) ?></dd></div>
+                                <?php endif; ?>
+                            <?php elseif ($queue === 'merchant'): ?>
+                                <div><dt>مبلغ چک</dt><dd><bdi dir="ltr"><?= e(to_persian_digits($row['cheque_amount_rial'])) ?></bdi> ریال</dd></div>
+                                <div><dt>سررسید</dt><dd><?= e(jdate($row['cheque_due_date'])) ?></dd></div>
+                                <div><dt>نگهداری</dt><dd><?= e($physicalLabels[$row['physical_status']] ?? 'نیازمند بررسی') ?></dd></div>
+                                <div><dt>صیاد</dt><dd><?= e(CollateralService::SAYAD[$row['sayad_status']] ?? 'ردشده') ?></dd></div>
+                            <?php else: ?>
+                                <div><dt>مبلغ سند</dt><dd><?= e(money_toman($row['guarantee_amount'])) ?></dd></div>
+                            <?php endif; ?>
+                        </dl>
                     </li>
                 <?php endforeach; ?>
             </ul>
@@ -70,11 +94,14 @@ $source = in_array($queue, ['legacy', 'merchant'], true);
             </nav>
         <?php endif; ?>
     </section>
-
-    <?php if ($canManage): ?>
-        <section class="card collateral-panel" aria-labelledby="collateral-create">
-            <h2 id="collateral-create" tabindex="-1">ثبت ضمانت قرارداد مستقیم</h2>
-            <form method="post" action="<?= e(url($route . '/create')) ?>">
+    <?php else: ?>
+        <section class="card collateral-panel collateral-entry" aria-labelledby="collateral-create">
+            <header class="collateral-heading">
+                <h2 id="collateral-create" tabindex="-1">ثبت ضمانت قرارداد مستقیم</h2>
+                <a class="btn collateral-neutral" href="<?= e($listUrl) ?>">بازگشت به فهرست</a>
+            </header>
+            <?php if ($inputError): ?><p class="collateral-alert" role="alert"><?= e($inputError) ?></p><?php endif; ?>
+            <form method="post" action="<?= e(url($route . '/create', ['queue' => $queue, 'page' => $page])) ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="request_key" value="<?= e(bin2hex(random_bytes(16))) ?>">
                 <div class="proma-form-grid">

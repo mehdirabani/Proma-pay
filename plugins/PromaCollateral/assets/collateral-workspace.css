@@ -1,0 +1,292 @@
+.proma-collateral {
+    display: grid;
+    gap: 1rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.proma-collateral .collateral-panel {
+    display: grid;
+    gap: var(--pp-space-4);
+    padding: clamp(1rem, 2vw, 1.5rem);
+    margin: 0;
+    min-inline-size: 0;
+    color: var(--pp-ink);
+    background-color: var(--pp-surface);
+    border-color: var(--pp-line);
+}
+
+.proma-collateral :is(h1, h2, p, dl, dd) {
+    margin: 0;
+}
+
+.proma-collateral .collateral-panel :is(h2, p, dt, dd, li, .proma-form-label) {
+    color: inherit;
+}
+
+.proma-collateral .collateral-panel h2 {
+    font-size: clamp(1.125rem, 2vw, 1.5rem);
+    line-height: 1.55;
+    font-weight: 700;
+}
+
+.proma-collateral .collateral-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--pp-space-3);
+}
+
+.proma-collateral .collateral-heading > div {
+    min-inline-size: 0;
+}
+
+.proma-collateral .collateral-panel .collateral-muted,
+.proma-collateral :is(.collateral-record-meta, .collateral-summary) dt {
+    color: var(--pp-muted);
+    font-size: .875rem;
+}
+
+.proma-collateral .collateral-queues {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    gap: var(--pp-space-2);
+    padding-block-end: var(--pp-space-3);
+    border-block-end: 1px solid var(--pp-line);
+}
+
+.proma-collateral .collateral-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--pp-control-touch);
+    padding-inline: var(--pp-space-3);
+    border: 1px solid transparent;
+    border-radius: var(--pp-radius-sm);
+    color: var(--pp-ink);
+    font-weight: 600;
+    text-align: center;
+}
+
+.proma-collateral .collateral-tab:hover {
+    background: var(--pp-surface-subtle);
+}
+
+.proma-collateral .collateral-tab[aria-current="page"] {
+    color: var(--pp-primary-ink);
+    background: var(--pp-primary-50);
+    border-color: var(--pp-primary-200);
+    font-weight: 700;
+}
+
+.proma-collateral .collateral-empty {
+    display: grid;
+    place-items: center;
+    gap: var(--pp-space-3);
+    padding: clamp(1.5rem, 4vw, 3rem) var(--pp-space-3);
+    color: var(--pp-ink);
+    text-align: center;
+    background: var(--pp-surface-subtle);
+    border-radius: var(--pp-radius-sm);
+}
+
+.proma-collateral .collateral-empty-icon {
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    color: var(--pp-primary-ink);
+    background: var(--pp-primary-100);
+    border-radius: var(--pp-radius-sm);
+}
+
+.proma-collateral .collateral-register {
+    display: grid;
+    gap: var(--pp-space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.proma-collateral .collateral-record {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--pp-space-3);
+    padding: var(--pp-space-3);
+    border: 1px solid var(--pp-line);
+    border-radius: var(--pp-radius-sm);
+}
+
+.proma-collateral .collateral-record-title {
+    display: grid;
+    align-content: start;
+    justify-items: start;
+    gap: var(--pp-space-1);
+    min-inline-size: 0;
+}
+
+.proma-collateral .collateral-record-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+    align-items: start;
+    gap: var(--pp-space-3);
+}
+
+.proma-collateral .collateral-record-meta dd {
+    font-weight: 600;
+}
+
+.proma-collateral .collateral-status {
+    display: inline-block;
+    padding: .125rem .5rem;
+    border-radius: var(--pp-radius-sm);
+}
+
+.proma-collateral .collateral-status.is-ready {
+    color: var(--pp-success-ink);
+    background: var(--pp-success-soft);
+}
+
+.proma-collateral .collateral-status.is-pending,
+.proma-collateral .collateral-panel .collateral-alert {
+    color: var(--pp-warning-ink);
+    background: var(--pp-warning-soft);
+}
+
+.proma-collateral .collateral-alert {
+    padding: var(--pp-space-3);
+    border-radius: var(--pp-radius-sm);
+}
+
+.proma-collateral .collateral-entry {
+    inline-size: min(100%, 54rem);
+}
+
+.proma-collateral .collateral-actions,
+.proma-collateral .collateral-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .5rem 1rem;
+}
+
+.proma-collateral .collateral-list {
+    display: grid;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+}
+
+.proma-collateral .collateral-list li {
+    padding-block: .75rem;
+    border-block-start: 1px solid var(--pp-line);
+    min-inline-size: 0;
+}
+
+.proma-collateral .collateral-summary,
+.proma-collateral .proma-form-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: .75rem 1rem;
+}
+
+.proma-collateral .collateral-summary dt {
+    font-weight: 700;
+}
+
+.proma-collateral .collateral-summary > div {
+    padding: var(--pp-space-3);
+    background: var(--pp-surface-subtle);
+    border-radius: var(--pp-radius-sm);
+}
+
+.proma-collateral .collateral-history > li {
+    display: grid;
+    align-items: start;
+    gap: var(--pp-space-2);
+}
+
+.proma-collateral .collateral-event-heading {
+    display: flex;
+    flex-flow: row wrap;
+    justify-content: space-between;
+    gap: var(--pp-space-2);
+}
+
+.proma-collateral :is(.proma-form-field, .btn) {
+    min-inline-size: 0;
+}
+
+.proma-collateral .btn {
+    min-block-size: 44px;
+    white-space: normal;
+    justify-self: start;
+    text-align: center;
+}
+
+.proma-collateral .collateral-neutral {
+    color: var(--pp-ink);
+    background: var(--pp-surface);
+    border-color: var(--pp-muted);
+}
+
+.proma-collateral .collateral-neutral:hover {
+    color: var(--pp-ink);
+    background: var(--pp-surface-subtle);
+}
+
+.proma-collateral .collateral-item-link {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 44px;
+    color: var(--pp-primary-ink);
+    text-decoration: underline;
+}
+
+.proma-collateral :is(a, button, input, select):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.proma-collateral form > button {
+    margin-block-start: .75rem;
+}
+
+@media (min-width: 48rem) {
+    .proma-collateral .collateral-summary,
+    .proma-collateral .proma-form-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .proma-collateral .collateral-record {
+        grid-template-columns: minmax(11rem, 1fr) minmax(0, 2.5fr);
+        align-items: center;
+    }
+
+    .proma-collateral .collateral-summary {
+        grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    }
+}
+
+@media (max-width: 30rem) {
+    .proma-collateral .collateral-queues {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .proma-collateral .collateral-tab {
+        padding-inline: var(--pp-space-1);
+    }
+}
+
+@media print {
+    .proma-collateral :is(.collateral-queues, .btn, form) {
+        display: none;
+    }
+
+    .proma-collateral :is(.collateral-record, .collateral-history > li, .collateral-summary > div) {
+        break-inside: avoid;
+    }
+}

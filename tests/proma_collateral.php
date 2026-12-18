@@ -36,4 +36,24 @@ foreach (['۱۴۰۲/۱۲/۳۰', '۱۴۰۵/۰۷/۳۱', '۱۴۰۵/۰۰/۰۱', '202
     $reject(static fn() => CollateralService::date($date), 'Reject invalid or ambiguous calendar date: ' . $date);
 }
 
+$dashboard = static function (bool $showForm, ?string $inputError = null) use ($root): string {
+    $queue = 'due';
+    $filters = ['all' => 'همهٔ تضامین', 'due' => 'سررسیدها'];
+    $route = 'plugin/collateral';
+    $page = 2;
+    $rows = [];
+    $hasNext = false;
+    $canManage = true;
+    $input = ['label' => '<b>ضمانت مصنوعی</b>'];
+    ob_start();
+    require $root . '/views/dashboard.php';
+    return (string) ob_get_clean();
+};
+$list = $dashboard(false);
+$expect(str_contains($list, 'aria-current="page"') && str_contains($list, 'entry=new#collateral-create'), 'List identifies the active queue and links to the entry view');
+$expect(!str_contains($list, 'name="initial_toman"') && str_contains($list, 'collateral-empty'), 'Empty list renders without the registration form');
+$entry = $dashboard(true, 'مبلغ معتبر نیست');
+$expect(str_contains($entry, 'role="alert"') && str_contains($entry, '&lt;b&gt;ضمانت مصنوعی&lt;/b&gt;'), 'Entry view preserves and escapes submitted data on error');
+$expect(str_contains($entry, 'queue=due&amp;page=2') && !str_contains($entry, 'class="collateral-queues"'), 'Entry view keeps the return queue and omits list controls');
+
 echo "PROMA_COLLATERAL_UNIT_OK\n";

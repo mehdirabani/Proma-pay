@@ -14,8 +14,10 @@ if ($canManage) {
 ?>
 <section class="proma-collateral" dir="rtl">
     <header class="card collateral-panel">
-        <a class="btn collateral-neutral" href="<?= e(url($route)) ?>">بازگشت به مرکز تضامین</a>
-        <h2><?= e($item['label']) ?></h2>
+        <div class="collateral-heading">
+            <h2><?= e($item['label']) ?></h2>
+            <a class="btn collateral-neutral" href="<?= e(url($route)) ?>">بازگشت به مرکز تضامین</a>
+        </div>
         <dl class="collateral-summary">
             <div><dt>شناسهٔ ضمانت</dt><dd><bdi dir="ltr"><?= e($item['id']) ?></bdi></dd></div>
             <div><dt>شناسهٔ قرارداد</dt><dd><bdi dir="ltr"><?= e($item['contract_id']) ?></bdi></dd></div>
@@ -37,15 +39,19 @@ if ($canManage) {
         <?php if (!$events): ?>
             <p>در این صفحه رویدادی وجود ندارد.</p>
         <?php else: ?>
-            <ol class="collateral-list">
+            <ol class="collateral-list collateral-history" role="list">
                 <?php foreach ($events as $event): ?>
                     <li>
-                        <strong><?= e(CollateralService::EVENTS[$event['operation']]) ?></strong>
-                        <span><?= e(jdatetime($event['created_at'])) ?></span>
-                        <span>شناسهٔ ثبت‌کننده <bdi dir="ltr"><?= e($event['actor_id']) ?></bdi></span>
-                        <?php if ($event['previous_location'] !== null): ?><span>از <?= e($event['previous_location']) ?></span><?php endif; ?>
-                        <?php if ($event['next_location'] !== null): ?><span>به <?= e($event['next_location']) ?></span><?php endif; ?>
-                        <?php if ($event['reference'] !== null): ?><span>ارجاع <?= e($event['reference']) ?></span><?php endif; ?>
+                        <div class="collateral-event-heading">
+                            <strong><?= e(CollateralService::EVENTS[$event['operation']]) ?></strong>
+                            <time class="collateral-muted" datetime="<?= e(str_replace(' ', 'T', $event['created_at'])) ?>"><?= e(jdatetime($event['created_at'])) ?></time>
+                        </div>
+                        <div class="collateral-actions collateral-muted">
+                            <span>شناسهٔ ثبت‌کننده <bdi dir="ltr"><?= e($event['actor_id']) ?></bdi></span>
+                            <?php if ($event['previous_location'] !== null): ?><span>از <?= e($event['previous_location']) ?></span><?php endif; ?>
+                            <?php if ($event['next_location'] !== null): ?><span>به <?= e($event['next_location']) ?></span><?php endif; ?>
+                            <?php if ($event['reference'] !== null): ?><span>ارجاع <?= e($event['reference']) ?></span><?php endif; ?>
+                        </div>
                     </li>
                 <?php endforeach; ?>
             </ol>

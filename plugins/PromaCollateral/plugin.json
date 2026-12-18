@@ -2,7 +2,7 @@
   "id": "proma-collateral",
   "name": "مرکز تضامین",
   "description": "ثبت ارزش‌گذاری، وضعیت صیاد و گردش نگهداری تضامین قرارداد",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Proma Pay",
   "plugin_api_version": "1.1",
   "requires_core": ">=7.3.0",
@@ -19,5 +19,5 @@
     {"path": "plugin/collateral/update/{id}", "method": "POST", "handler": "Proma\\Plugins\\Collateral\\CollateralController@update", "permission": "plugin.proma-collateral.manage"}
   ],
   "migrations": ["migrations/2026_12_18_collateral.sql"],
-  "assets": ["assets/collateral.css"]
+  "assets": ["assets/collateral-workspace.css"]
 }
