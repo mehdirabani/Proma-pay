@@ -1,6 +1,6 @@
 {
   "name": "proma-pay",
-  "version": "7.5.0",
+  "version": "7.6.0",
   "private": true,
   "packageManager": "pnpm@10.34.10",
   "main": "electron/main.js",
@@ -18,7 +18,7 @@
   },
   "build": {
     "directories": {
-      "output": "bild/core/v7-5-0/desktop"
+      "output": "bild/core/v7-6-0/desktop"
     },
     "asar": true,
     "files": [

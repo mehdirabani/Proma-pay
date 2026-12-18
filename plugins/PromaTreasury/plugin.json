@@ -1,0 +1,77 @@
+{
+  "id": "proma-treasury",
+  "name": "خزانه‌داری",
+  "description": "مدیریت مانده نقد، تعهدات و پیش‌بینی جریان نقدی",
+  "version": "1.0.0",
+  "author": "Proma Pay",
+  "plugin_api_version": "1.1",
+  "requires_core": ">=7.6.0",
+  "requires_php": ">=8.1",
+  "provider": "Proma\\Plugins\\Treasury\\TreasuryServiceProvider",
+  "permissions": [
+    {
+      "key": "plugin.proma-treasury.view",
+      "label": "مشاهده خزانه‌داری"
+    },
+    {
+      "key": "plugin.proma-treasury.manage",
+      "label": "ثبت و اصلاح گردش خزانه"
+    }
+  ],
+  "routes": [
+    {
+      "path": "plugin/treasury/preview",
+      "handler": "Proma\\Plugins\\Treasury\\TreasuryController@index",
+      "method": "POST",
+      "permission": "plugin.proma-treasury.view"
+    },
+    {
+      "path": "plugin/treasury",
+      "handler": "Proma\\Plugins\\Treasury\\TreasuryController@index",
+      "method": "GET",
+      "permission": "plugin.proma-treasury.view"
+    },
+    {
+      "path": "plugin/treasury/account",
+      "handler": "Proma\\Plugins\\Treasury\\TreasuryController@account",
+      "method": "POST",
+      "permission": "plugin.proma-treasury.manage"
+    },
+    {
+      "path": "plugin/treasury/movement",
+      "handler": "Proma\\Plugins\\Treasury\\TreasuryController@movement",
+      "method": "POST",
+      "permission": "plugin.proma-treasury.manage"
+    },
+    {
+      "path": "plugin/treasury/reverse",
+      "handler": "Proma\\Plugins\\Treasury\\TreasuryController@reverse",
+      "method": "POST",
+      "permission": "plugin.proma-treasury.manage"
+    },
+    {
+      "path": "plugin/treasury/plan",
+      "handler": "Proma\\Plugins\\Treasury\\TreasuryController@plan",
+      "method": "POST",
+      "permission": "plugin.proma-treasury.manage"
+    },
+    {
+      "path": "plugin/treasury/cancelPlan",
+      "handler": "Proma\\Plugins\\Treasury\\TreasuryController@cancelPlan",
+      "method": "POST",
+      "permission": "plugin.proma-treasury.manage"
+    },
+    {
+      "path": "plugin/treasury/snapshot",
+      "handler": "Proma\\Plugins\\Treasury\\TreasuryController@snapshot",
+      "method": "POST",
+      "permission": "plugin.proma-treasury.manage"
+    }
+  ],
+  "migrations": [
+    "migrations/2026_12_18_treasury.sql"
+  ],
+  "assets": [
+    "assets/treasury.css"
+  ]
+}

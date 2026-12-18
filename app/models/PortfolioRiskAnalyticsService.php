@@ -81,6 +81,42 @@ final class PortfolioRiskAnalyticsService
         });
     }
 
+    /** Daily remaining principal for treasury, using the same calculation as the portfolio. */
+    public static function treasurySchedule(string $asOf, string $end): array
+    {
+        return self::readOnlySnapshot(static function () use ($asOf, $end): array {
+            $scheduled = [];
+            $incomplete = 0;
+            $settings = Settings::allKeyed();
+            $cursor = 0;
+            do {
+                $rows = Model::fetchAll(
+                    "SELECT i.* FROM installments i JOIN contracts c ON c.id = i.contract_id
+                     WHERE i.id > ? AND i.due_date BETWEEN ? AND ? AND i.status <> 'cancelled'
+                       AND c.status NOT IN ('cancelled', 'closed', 'completed')
+                     ORDER BY i.id LIMIT " . self::BATCH_SIZE,
+                    [$cursor, $asOf, $end]
+                );
+                $states = InstallmentFinancialStateService::statesForRows($rows, $settings, $asOf);
+                foreach ($rows as $row) {
+                    $cursor = (int) $row['id'];
+                    $state = $states[$cursor] ?? [];
+                    if (!in_array($state['calculation_status'] ?? '', ['calculated', 'not_applicable'], true)) {
+                        $incomplete++;
+                        continue;
+                    }
+                    $date = $row['due_date'];
+                    $sum = ($scheduled[$date] ?? 0) + max(0, normalize_money($state['remaining_principal'] ?? 0));
+                    if (!is_int($sum)) {
+                        throw new OverflowException('Scheduled treasury principal exceeds the supported range.');
+                    }
+                    $scheduled[$date] = $sum;
+                }
+            } while (count($rows) === self::BATCH_SIZE);
+            return compact('scheduled', 'incomplete');
+        });
+    }
+
     private static function buildReport(array $input = []): array
     {
         $filters = self::normalizeFilters($input);

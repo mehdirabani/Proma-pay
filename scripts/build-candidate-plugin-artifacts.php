@@ -38,7 +38,7 @@ if ($pluginOutput !== $defaultPluginOutput) {
     $pluginOutput = $root . '/' . str_replace('\\\\', '/', $pluginOutput);
 }
 $writesCandidateMetadata = strcasecmp(rtrim(str_replace('\\\\', '/', $pluginOutput), '/'), rtrim(str_replace('\\\\', '/', $defaultPluginOutput), '/')) === 0;
-$pluginNames = ['PromaRepair', 'PromaAccounting', 'PromaAffiliate', 'PromaInventoryPartners', 'PromaPartnershipLedger', 'PromaSignConnect', 'PromaZarinpal'];
+$pluginNames = ['PromaRepair', 'PromaAccounting', 'PromaAffiliate', 'PromaInventoryPartners', 'PromaPartnershipLedger', 'PromaSignConnect', 'PromaZarinpal', 'PromaTreasury'];
 
 if (!class_exists('ZipArchive')) {
     throw new RuntimeException('PHP ZipArchive extension is required.');

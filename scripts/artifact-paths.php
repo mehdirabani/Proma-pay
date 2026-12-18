@@ -14,7 +14,7 @@ function coreArtifactDirectory(string $root, string $version): string
 function currentPluginArchives(string $root): array
 {
     $archives = [];
-    foreach (['PromaRepair', 'PromaAccounting', 'PromaAffiliate', 'PromaInventoryPartners', 'PromaPartnershipLedger', 'PromaSignConnect', 'PromaZarinpal'] as $name) {
+    foreach (['PromaRepair', 'PromaAccounting', 'PromaAffiliate', 'PromaInventoryPartners', 'PromaPartnershipLedger', 'PromaSignConnect', 'PromaZarinpal', 'PromaTreasury'] as $name) {
         $manifest = json_decode((string) file_get_contents($root . '/plugins/' . $name . '/plugin.json'), true, 512, JSON_THROW_ON_ERROR);
         $version = (string) $manifest['version'];
         if (!preg_match('/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/D', $version)) throw new RuntimeException('Invalid plugin version.');
