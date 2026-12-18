@@ -52,17 +52,18 @@ $amendmentStatusLabels = [
                 </div>
                 <h3 class="mt-3">برنامه پیشنهادی از تاریخ اثرگذاری</h3>
                 <p class="text-muted">ردیف‌های گذشته خارج از اصلاحیه می‌مانند. تعداد کل اقساط باید با ردیف‌های فعال تاریخی و همین برنامه برابر باشد. ردیف‌های دارای سابقه مالی قفل هستند.</p>
-                <div class="table-wrap"><table><thead><tr><th>قسط موجود</th><th>تاریخ سررسید</th><th>مبلغ</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody data-amendment-schedule-rows>
+                <div class="table-wrap"><table><thead><tr><th>قسط موجود</th><th>تاریخ سررسید</th><th>مبلغ</th><th>پاداش پرداخت زودتر</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody data-amendment-schedule-rows>
                   <?php foreach ($scheduleEditor as $rowIndex => $scheduleRow): $rowLocked = !empty($scheduleRow['has_history']); ?>
                     <tr data-amendment-row data-protected="<?= $rowLocked ? '1' : '0' ?>">
                       <td><?= $scheduleRow['installment_id'] ? 'قسط #' . to_persian_digits($scheduleRow['installment_number']) : 'قسط جدید' ?><input type="hidden" name="schedule[<?= (int) $rowIndex ?>][installment_id]" value="<?= (int) ($scheduleRow['installment_id'] ?? 0) ?>"></td>
                       <td><input type="date" name="schedule[<?= (int) $rowIndex ?>][due_date]" value="<?= e((string) ($scheduleRow['due_date'] ?? '')) ?>" required <?= $rowLocked ? 'readonly' : '' ?>></td>
                       <td><input type="number" name="schedule[<?= (int) $rowIndex ?>][base_amount]" min="1" step="1" value="<?= e((string) normalize_money($scheduleRow['base_amount'] ?? 0)) ?>" required <?= $rowLocked ? 'readonly' : '' ?>></td>
+                      <td><?= ($scheduleRow['early_reward_enabled'] ?? true) ? 'طبق شرایط پاداش' : 'بدون پاداش' ?></td>
                       <td><?= $rowLocked ? 'محافظت‌شده؛ حفظ عین مبلغ و تاریخ' : 'قابل اصلاح در صورت تأیید' ?></td>
                       <td><?php if (!$rowLocked): ?><button class="btn small danger" type="button" data-remove-amendment-row>حذف از برنامه آینده</button><?php else: ?>—<?php endif; ?></td>
                     </tr>
                   <?php endforeach; ?>
-                  <?php if (!$scheduleEditor): ?><tr data-amendment-row data-protected="0"><td>قسط جدید<input type="hidden" name="schedule[0][installment_id]" value="0"></td><td><input type="date" name="schedule[0][due_date]" required></td><td><input type="number" name="schedule[0][base_amount]" min="1" step="1" required></td><td>قابل اصلاح در صورت تأیید</td><td><button class="btn small danger" type="button" data-remove-amendment-row>حذف</button></td></tr><?php endif; ?>
+                  <?php if (!$scheduleEditor): ?><tr data-amendment-row data-protected="0"><td>قسط جدید<input type="hidden" name="schedule[0][installment_id]" value="0"></td><td><input type="date" name="schedule[0][due_date]" required></td><td><input type="number" name="schedule[0][base_amount]" min="1" step="1" required></td><td><label><input type="checkbox" name="schedule[0][early_reward_enabled]" value="1"> پاداش پرداخت زودتر از موعد</label></td><td>قابل اصلاح در صورت تأیید</td><td><button class="btn small danger" type="button" data-remove-amendment-row>حذف</button></td></tr><?php endif; ?>
                 </tbody></table></div>
                 <div class="actions mt-3"><button class="btn secondary" type="button" data-add-amendment-row>افزودن قسط با مبلغ و سررسید دلخواه</button><button class="btn secondary" type="button" data-preview-amendment>پیش‌نمایش مالیِ فقط‌خواندنی</button><button class="btn" type="submit" data-submit-amendment disabled>ثبت درخواست برای تأیید</button></div>
                 <div class="notice mt-3" data-amendment-preview-output aria-live="polite">پیش‌نمایش را اجرا کنید تا اختلاف مبلغ آینده و شناسه نسخه پایه ثبت شود.</div>
@@ -84,6 +85,11 @@ $amendmentStatusLabels = [
               <div class="proma-preview-grid"><span><small>تعهد آینده قبل</small><strong><?= $amendmentMoney($impact['current_future_total'] ?? 0) ?></strong></span><span><small>تعهد آینده پیشنهادی</small><strong><?= $amendmentMoney($impact['proposed_future_total'] ?? 0) ?></strong></span><span><small>اختلاف</small><strong><?= $amendmentMoney($impact['future_total_delta'] ?? 0) ?></strong></span><span><small>نسخه پایه</small><strong><?= to_persian_digits($amendment['base_version_id']) ?></strong></span></div>
               <div class="notice warning mt-3">تأیید داخلی، امضا یا رضایت طرف قرارداد را ثبت نمی‌کند. مانده اصل و سود آینده به‌علت نبود سیاست محاسبه معتبر جداگانه برآورد نشده‌اند.</div>
               <?php if (!empty($proposedChanges['terms'])): ?><div class="table-wrap mt-3"><table><thead><tr><th>شرط تغییرکرده</th><th>قبل</th><th>پیشنهادی</th></tr></thead><tbody><?php foreach ($proposedChanges['terms'] as $field => $change): ?><tr><td><?= e($field) ?></td><td><?= e(is_scalar($change['before'] ?? null) ? (string) ($change['before'] ?? '—') : '—') ?></td><td><?= e(is_scalar($change['after'] ?? null) ? (string) ($change['after'] ?? '—') : '—') ?></td></tr><?php endforeach; ?></tbody></table></div><?php endif; ?>
+              <?php foreach (($amendment['proposed']['future_schedule'] ?? []) as $proposedRow): ?>
+                <?php if (empty($proposedRow['installment_id'])): ?>
+                  <p>قسط جدید با سررسید <?= e(jdate($proposedRow['due_date'])) ?> · <?= ($proposedRow['early_reward_enabled'] ?? true) ? 'مشمول پاداش پرداخت زودتر از موعد' : 'بدون پاداش پرداخت زودتر از موعد' ?></p>
+                <?php endif; ?>
+              <?php endforeach; ?>
               <?php if ($canManageAmendments): ?>
                 <div class="actions mt-3">
                   <?php if (($amendment['status'] ?? '') === 'pending_approval' && (int) $amendment['requested_by'] !== (int) Auth::id()): ?>

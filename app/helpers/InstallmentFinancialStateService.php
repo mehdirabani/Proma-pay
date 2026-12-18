@@ -312,7 +312,9 @@ final class InstallmentFinancialStateService
 
     private static function eligibleReward(array $installment, $remainingPrincipal, array $settings, $asOf, $legalStartedAt = null)
     {
-        if ($remainingPrincipal <= 0
+        $rewardEnabled = $installment['early_reward_enabled'] ?? true;
+        if (!(bool) $rewardEnabled
+            || $remainingPrincipal <= 0
             || ($legalStartedAt && $legalStartedAt <= $asOf)
             || $asOf >= self::date($installment['due_date'] ?? $asOf)) {
             return 0;

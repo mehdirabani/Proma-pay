@@ -1415,7 +1415,7 @@ class Contract extends Model
                 self::execute('UPDATE installments SET due_date = ?, base_amount = ?, remaining_amount = ?, status = ?, updated_at = NOW() WHERE id = ? AND contract_id = ? AND COALESCE(is_custom, 0) = 0', [$dueDate, $baseAmount, $baseAmount, $status, (int) $row['id'], $contractId]);
             } else {
                 $nextNumber++;
-                self::execute('INSERT INTO installments (contract_id, installment_number, due_date, base_amount, paid_amount, remaining_amount, status, is_custom, created_reason, created_at) VALUES (?, ?, ?, ?, 0, ?, ?, 0, ?, NOW())', [$contractId, $nextNumber, $dueDate, $baseAmount, $baseAmount, $status, 'اصلاحیه قرارداد ' . (int) $amendment['amendment_number']]);
+                self::execute('INSERT INTO installments (contract_id, installment_number, due_date, base_amount, paid_amount, remaining_amount, status, is_custom, early_reward_enabled, created_reason, created_at) VALUES (?, ?, ?, ?, 0, ?, ?, 0, ?, ?, NOW())', [$contractId, $nextNumber, $dueDate, $baseAmount, $baseAmount, $status, $line['early_reward_enabled'] ?? null, 'اصلاحیه قرارداد ' . (int) $amendment['amendment_number']]);
             }
         }
         $activeRegularCount = (int) (self::fetch("SELECT COUNT(*) AS total FROM installments WHERE contract_id = ? AND COALESCE(is_custom, 0) = 0 AND status != 'cancelled'", [$contractId])['total'] ?? 0);

@@ -573,7 +573,11 @@ final class ContractAmendmentService
             }
             if (isset($seenDates[$dueDate])) throw new InvalidArgumentException('در برنامه پیشنهادی، تاریخ سررسید تکراری وجود دارد.');
             $seenDates[$dueDate] = true;
-            $result[] = ['installment_id' => $installmentId, 'due_date' => $dueDate, 'base_amount' => $amount];
+            $proposedRow = ['installment_id' => $installmentId, 'due_date' => $dueDate, 'base_amount' => $amount];
+            if ($installmentId <= 0) {
+                $proposedRow['early_reward_enabled'] = in_array($line['early_reward_enabled'] ?? null, [1, '1'], true) ? 1 : 0;
+            }
+            $result[] = $proposedRow;
         }
         usort($result, static function ($a, $b) { return [$a['due_date'], $a['installment_id']] <=> [$b['due_date'], $b['installment_id']]; });
         self::validateProtectedSchedule(array_values($allowed), $result);

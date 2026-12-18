@@ -569,6 +569,7 @@ CREATE TABLE `installments` (
   `notes` text DEFAULT NULL,
   `guarantee_serial` varchar(190) DEFAULT NULL,
   `is_custom` tinyint(1) NOT NULL DEFAULT 0,
+  `early_reward_enabled` tinyint(1) DEFAULT NULL,
   `custom_title` varchar(190) DEFAULT NULL,
   `custom_description` text DEFAULT NULL,
   `internal_note` text DEFAULT NULL,

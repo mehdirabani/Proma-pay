@@ -22,6 +22,7 @@ final class RestoreSchemaService
             '2026_10_27_v704_financial_reconciliation_issue_type.sql',
             '2026_11_29_staff_mfa.sql',
             '2026_11_29_legal_referral_requests.sql',
+            '2026_12_18_custom_installment_early_reward.sql',
         ];
         foreach ($names as $name) {
             $sql = file_get_contents(dirname(__DIR__, 2) . '/database/migrations/' . $name);
@@ -35,5 +36,6 @@ final class RestoreSchemaService
         SchemaGuard::requireColumns('payment_groups', ['allocation_scope']);
         SchemaGuard::requireColumns('system_outbox', ['event_type', 'max_attempts', 'next_attempt_at']);
         SchemaGuard::requireColumns('users', ['customer_password_mode']);
+        SchemaGuard::requireColumns('installments', ['early_reward_enabled']);
     }
 }

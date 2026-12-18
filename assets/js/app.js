@@ -3618,6 +3618,7 @@
         tr.innerHTML = '<td>قسط جدید<input type="hidden" name="schedule[' + nextRow + '][installment_id]" value="0"></td>' +
           '<td><input type="date" name="schedule[' + nextRow + '][due_date]" required></td>' +
           '<td><input type="number" name="schedule[' + nextRow + '][base_amount]" min="1" step="1" required></td>' +
+          '<td><label><input type="checkbox" name="schedule[' + nextRow + '][early_reward_enabled]" value="1"> پاداش پرداخت زودتر از موعد</label></td>' +
           '<td>قابل اصلاح در صورت تأیید</td><td><button class="btn small danger" type="button" data-remove-amendment-row>حذف</button></td>';
         nextRow += 1;
         rows.appendChild(tr);
