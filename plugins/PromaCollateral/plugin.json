@@ -1,0 +1,23 @@
+{
+  "id": "proma-collateral",
+  "name": "مرکز تضامین",
+  "description": "ثبت ارزش‌گذاری، وضعیت صیاد و گردش نگهداری تضامین قرارداد",
+  "version": "1.0.0",
+  "author": "Proma Pay",
+  "plugin_api_version": "1.1",
+  "requires_core": ">=7.3.0",
+  "requires_php": ">=8.1",
+  "provider": "Proma\\Plugins\\Collateral\\CollateralServiceProvider",
+  "permissions": [
+    {"key": "plugin.proma-collateral.view", "label": "مشاهدهٔ مرکز تضامین"},
+    {"key": "plugin.proma-collateral.manage", "label": "ثبت و نگهداری تضامین"}
+  ],
+  "routes": [
+    {"path": "plugin/collateral", "method": "GET", "handler": "Proma\\Plugins\\Collateral\\CollateralController@index", "permission": "plugin.proma-collateral.view"},
+    {"path": "plugin/collateral/view/{id}", "method": "GET", "handler": "Proma\\Plugins\\Collateral\\CollateralController@detail", "permission": "plugin.proma-collateral.view"},
+    {"path": "plugin/collateral/create", "method": "POST", "handler": "Proma\\Plugins\\Collateral\\CollateralController@create", "permission": "plugin.proma-collateral.manage"},
+    {"path": "plugin/collateral/update/{id}", "method": "POST", "handler": "Proma\\Plugins\\Collateral\\CollateralController@update", "permission": "plugin.proma-collateral.manage"}
+  ],
+  "migrations": ["migrations/2026_12_18_collateral.sql"],
+  "assets": ["assets/collateral.css"]
+}
