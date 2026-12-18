@@ -28,6 +28,9 @@ $allFilterParams = [
     <div>
       <span class="proma-eyebrow">گزارش‌های مالی فقط‌خواندنی · نسخه <?= e($report['metric_version'] ?? '') ?></span>
       <h2 id="portfolio-title">تحلیل ریسک پرتفوی و جریان نقدی</h2>
+      <?php if (PluginManager::can('plugin.proma-treasury.view')): ?>
+        <a class="btn secondary" href="<?= e(url('plugin/treasury')) ?>">مشاهدهٔ خزانه‌داری</a>
+      <?php endif; ?>
       <p>تعهدات سررسیدشده، وجوه واقعی، معوقات و ورودی برنامه‌ریزی‌شده از وضعیت مالی اقساط محاسبه می‌شوند.</p>
     </div>
     <div class="portfolio-asof"><span>تاریخ مبنا</span><strong><?= e(jdate($report['as_of'] ?? date('Y-m-d'))) ?></strong><small>محاسبه <?= e(jdatetime($report['computed_at'] ?? date('Y-m-d H:i:s'))) ?></small></div>

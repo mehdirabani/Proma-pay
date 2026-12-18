@@ -119,6 +119,7 @@ $staticTests = [
     'plugins/PromaZarinpal/tests/Sandbox/SandboxProtocolTest.php',
     'plugins/PromaZarinpal/tests/Security/SecretCipherTest.php',
     'plugins/PromaZarinpal/tests/Security/StaticSecurityTest.php',
+    'plugins/PromaTreasury/tests/domain-smoke.php',
     'tests/Availability/RequestTelemetryTest.php',
     'tests/Performance/AccountingDashboardBoundedTest.php',
     'tests/Plugins/AccountingFailureIsolationTest.php',

@@ -113,7 +113,7 @@ foreach (($fullManifest['files'] ?? []) as $file) {
     $assert($path !== '' && is_string($content), 'Full bundle file is missing: ' . $path);
     $assert(hash_equals(strtolower((string) ($file['sha256'] ?? '')), hash('sha256', $content)), 'Full bundle checksum mismatch: ' . $path);
 }
-foreach (['PromaRepair', 'PromaAccounting', 'PromaAffiliate', 'PromaInventoryPartners', 'PromaSignConnect', 'PromaZarinpal'] as $pluginName) {
+foreach (['PromaRepair', 'PromaAccounting', 'PromaAffiliate', 'PromaInventoryPartners', 'PromaSignConnect', 'PromaZarinpal', 'PromaTreasury'] as $pluginName) {
     $pluginPrefix = 'plugins/' . $pluginName . '/';
     $assert($full->locateName($pluginPrefix . 'plugin.json') !== false, 'Full bundle is missing plugin: ' . $pluginName);
 }
