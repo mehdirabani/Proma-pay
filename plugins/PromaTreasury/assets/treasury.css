@@ -2,6 +2,7 @@
   display: grid;
   gap: var(--ui-control-radius);
   overflow-wrap: anywhere;
+  color: var(--pp-ink);
 }
 .treasury-grid,
 .treasury-form {
@@ -13,8 +14,8 @@
   min-inline-size: 0;
   padding: var(--ui-control-radius);
   margin: 0;
-  color: var(--proma-ink);
-  background: var(--proma-surface);
+  color: var(--pp-ink);
+  background-color: var(--pp-surface);
 }
 .treasury-form label {
   display: grid;
@@ -48,7 +49,7 @@
 }
 .treasury-accounts li,
 .treasury-record {
-  border-block-start: 1px solid var(--proma-line);
+  border-block-start: 1px solid var(--pp-line);
   padding-block: .75rem;
 }
 .treasury-amount {
@@ -64,13 +65,13 @@
 .treasury-table caption {
   caption-side: top;
   text-align: start;
-  color: var(--proma-ink);
+  color: var(--pp-ink);
 }
 .treasury-table th,
 .treasury-table td {
   padding: .375rem;
   overflow-wrap: anywhere;
-  border-block-end: 1px solid var(--proma-line);
+  border-block-end: 1px solid var(--pp-line);
   text-align: start;
   vertical-align: middle;
 }

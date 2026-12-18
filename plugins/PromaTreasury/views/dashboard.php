@@ -14,9 +14,8 @@ $accountOptions = static function () use ($accounts): void {
     }
 };
 ?>
-<section class="treasury" aria-labelledby="treasury-title">
+<section class="treasury" aria-label="خزانه‌داری">
   <header>
-    <h1 id="treasury-title">مرکز مدیریت نقدینگی</h1>
     <p>مانده و جریان وجه در <?= e(jdate($today)) ?> · مبالغ به تومان</p>
   </header>
   <?php if ($inputError): ?><p role="alert"><?= e($inputError) ?></p><?php endif; ?>
