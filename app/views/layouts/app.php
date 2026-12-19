@@ -83,6 +83,7 @@ if (Auth::role() === 'admin') {
         ['collections', 'مرکز عملیات وصول', 'stroke-board', 'fill-board'],
         ['payments', 'پرداخت‌ها', 'stroke-ecommerce', 'fill-ecommerce'],
         ['financial-reconciliation', 'مرکز تطبیق مالی', 'stroke-board', 'fill-board'],
+        ['service-requests/queue', 'درخواست‌های پشتیبانی', 'stroke-chat', 'fill-chat'],
         ['risk', 'ریسک اعتباری مشتری', 'stroke-user', 'fill-user'],
         ['risk/portfolio', 'تحلیل ریسک پرتفوی', 'stroke-board', 'fill-board'],
         ['legal', 'حقوقی و شکایت‌ها', 'stroke-file', 'fill-file', [
@@ -148,6 +149,7 @@ if (Auth::role() === 'admin') {
         ['installments/panel', 'اقساط', 'stroke-file', 'fill-file'],
         ['portal/history', 'سوابق خرید', 'stroke-ecommerce', 'fill-ecommerce'],
         ['portal/guaranteed', 'ضمانت‌ها', 'stroke-board', 'fill-board'],
+        ['service-requests', 'مرکز خدمات', 'stroke-chat', 'fill-chat'],
         ['notifications', 'اعلان‌ها', 'stroke-task', 'fill-task'],
         ['calendar', 'تقویم', 'stroke-task', 'fill-task'],
         ['chat', 'گفت‌وگو', 'stroke-chat', 'fill-chat'],
