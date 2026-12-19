@@ -1,8 +1,8 @@
 <?php
 
 return array (
-  'application' => '7.6.0',
-  'display' => 'V7.6.0',
+  'application' => '7.7.0',
+  'display' => 'V7.7.0',
   'database' => '2026.10.27',
   'plugin_api' => '1.1',
   'release_channel' => 'candidate',
