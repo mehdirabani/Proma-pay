@@ -1,4 +1,4 @@
-<section class="card">
+<section class="card service-requests-page">
   <div class="card-body">
     <p><a href="<?= e(url('service-requests')) ?>">بازگشت به مرکز خدمات</a></p>
     <h1><?= e($title) ?></h1>

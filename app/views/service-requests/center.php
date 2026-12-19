@@ -1,4 +1,4 @@
-<section class="card">
+<section class="card service-requests-page">
   <div class="card-body">
     <h1><?= e($title) ?></h1>
     <h2><i data-feather="message-square" aria-hidden="true"></i> پشتیبانی</h2>

@@ -86,10 +86,21 @@ final class ServiceRequestsController extends Controller
     private function renderList(bool $admin): void
     {
         $this->requireAvailable();
-        $data = ServiceRequest::listing($admin ? null : (int) Auth::id(), $this->cursor('before'));
+        $status = $_GET['status'] ?? '';
+        $reference = $_GET['reference'] ?? '';
+        if (!is_string($status) || ($status !== '' && !isset(ServiceRequest::LABELS[$status]))
+            || !is_string($reference) || strlen($reference) > 40) {
+            throw new HttpException(422, 'فیلتر درخواست معتبر نیست.');
+        }
+        $reference = strtolower(trim($reference));
+        if ($reference !== '' && !preg_match('/\A[0-9a-f]{24}\z/', $reference)) {
+            throw new HttpException(422, 'شمارهٔ پیگیری را کامل وارد کنید.');
+        }
+        $data = ServiceRequest::listing($admin ? null : (int) Auth::id(), $this->cursor('before'), $status, $reference);
         $this->render('service-requests/list', $data + [
             'title' => $admin ? 'صف درخواست‌های پشتیبانی' : 'درخواست‌های من',
             'admin' => $admin,
+            'filters' => array_filter(['status' => $status, 'reference' => $reference]),
         ]);
     }
 

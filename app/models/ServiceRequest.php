@@ -33,17 +33,30 @@ final class ServiceRequest extends Model
         return ($admin ? self::ADMIN_TRANSITIONS : self::CUSTOMER_TRANSITIONS)[$status] ?? [];
     }
 
-    public static function listing(?int $customer, int $before): array
+    public static function listing(?int $customer, int $before, string $status = '', string $reference = ''): array
     {
-        $scope = $customer === null ? '' : ' AND customer_id = ?';
-        $cursor = $before === 0 ? '' : ' AND id < ?';
-        $params = $customer === null ? [] : [$customer];
+        $conditions = [];
+        $params = [];
+        if ($customer !== null) {
+            $conditions[] = 'customer_id = ?';
+            $params[] = $customer;
+        }
+        if ($status !== '') {
+            $conditions[] = 'status = ?';
+            $params[] = $status;
+        }
+        if ($reference !== '') {
+            $conditions[] = 'reference = ?';
+            $params[] = $reference;
+        }
         if ($before !== 0) {
+            $conditions[] = 'id < ?';
             $params[] = $before;
         }
+        $where = $conditions ? 'WHERE ' . implode(' AND ', $conditions) : '';
         $rows = self::fetchAll(
             "SELECT id, reference, subject, status, updated_at FROM service_requests
-             WHERE 1=1{$scope}{$cursor} ORDER BY id DESC LIMIT " . (self::PAGE_SIZE + 1),
+             {$where} ORDER BY id DESC LIMIT " . (self::PAGE_SIZE + 1),
             $params
         );
         $hasMore = count($rows) > self::PAGE_SIZE;

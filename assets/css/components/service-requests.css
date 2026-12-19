@@ -1,0 +1,14 @@
+.service-requests-page .card-body :where(p, li, span, strong) {
+  color: var(--pp-ink);
+}
+
+.service-requests-page .card-body a:not(.btn) {
+  color: var(--pp-primary-700);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.service-requests-page textarea.form-control {
+  --proma-control-height: calc(2 * var(--ui-control-height));
+  resize: vertical;
+}

@@ -268,6 +268,7 @@ $sidebarIcon = static function (array $item, string $sprite, bool $filled = fals
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/forms.css')) ?>">
   <?php if (str_starts_with($route, 'contracts/show/')): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/components/payment-report.css')) ?>"><?php endif; ?>
   <?php if (str_starts_with($route, 'financial-reconciliation')): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/components/financial-reconciliation.css')) ?>"><?php endif; ?>
+  <?php if ($route === 'service-requests' || str_starts_with($route, 'service-requests/')): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/components/service-requests.css')) ?>"><?php endif; ?>
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/layout.css')) ?>">
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/responsive.css')) ?>">
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/panels.css')) ?>">

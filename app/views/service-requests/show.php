@@ -9,7 +9,7 @@ $actions = [
 ];
 $allowed = ServiceRequest::allowed($request['status'], $admin);
 ?>
-<section class="card">
+<section class="card service-requests-page">
   <div class="card-body">
     <p><a href="<?= e(url($admin ? 'service-requests/queue' : 'service-requests/mine')) ?>">بازگشت به فهرست درخواست‌ها</a></p>
     <h1 class="text-break"><?= e($request['subject']) ?></h1>

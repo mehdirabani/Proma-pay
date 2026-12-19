@@ -18,6 +18,12 @@ $pdo = new PDO($dsn, getenv('PROMA_TEST_DB_USER') ?: 'root', getenv('PROMA_TEST_
 ]);
 (new ReflectionProperty(Model::class, 'pdo'))->setValue(null, $pdo);
 
+if (($argv[1] ?? '') === '--submit-worker') {
+    echo "READY\n";
+    flush();
+    echo ServiceRequest::submit((int) $argv[2], $argv[3], 'ثبت هم‌زمان', 'شرح ساختگی') . "\n";
+    exit;
+}
 function expect(bool $condition, string $message): void
 {
     if (!$condition) {
@@ -73,6 +79,10 @@ ServiceRequest::transition($reference, $admin, true, 'completed', $event(), 'ح�
 
 $detail = ServiceRequest::detail($reference, $customer);
 expect($detail['request']['status'] === 'completed', 'Final status was not recorded.');
+expect(count(ServiceRequest::listing($customer, 0, 'completed', $reference)['rows']) === 1, 'The filters should find the matching owned request.');
+expect(ServiceRequest::listing($customer, 0, 'submitted', $reference)['rows'] === [], 'The status filter should exclude unrelated statuses.');
+expect(ServiceRequest::listing($other, 0, 'completed', $reference)['rows'] === [], 'Filtering by reference must preserve ownership.');
+expect(count(ServiceRequest::listing(null, 0, 'completed', $reference)['rows']) === 1, 'An authorized staff query should find the matching request.');
 expect(array_column($detail['events'], 'status') === [
     'submitted', 'under_review', 'awaiting_customer', 'submitted', 'under_review', 'completed',
 ], 'The event history must reflect only successful transitions.');
@@ -83,4 +93,39 @@ for ($index = 1; $index <= 4; $index++) {
 }
 expectStatus(429, fn () => ServiceRequest::submit($customer, bin2hex(random_bytes(16)), 'درخواست بیش از سقف', 'شرح'));
 expect(ServiceRequest::submit($customer, $key, 'آزمون پشتیبانی', 'شرح ساختگی') === $reference, 'Rate limiting must permit an existing retry.');
+$raceCustomer = fixture('customer');
+$raceKey = bin2hex(random_bytes(16));
+$workerCommand = [PHP_BINARY];
+if (!php_ini_loaded_file()) {
+    $workerCommand = array_merge($workerCommand, ['-d', 'extension_dir=' . ini_get('extension_dir'), '-d', 'extension=pdo_mysql']);
+}
+$workerCommand = array_merge($workerCommand, [__FILE__, '--submit-worker', (string) $raceCustomer, $raceKey]);
+$workers = [];
+try {
+    $pdo->beginTransaction();
+    Model::fetch('SELECT id FROM users WHERE id = ? FOR UPDATE', [$raceCustomer]);
+    for ($index = 0; $index < 2; $index++) {
+        $worker = proc_open($workerCommand, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        expect(is_resource($worker), 'Could not start the submission worker.');
+        $workers[] = [$worker, $pipes];
+        expect(trim((string) fgets($pipes[1])) === 'READY', 'Submission worker did not reach the race.');
+    }
+    $pdo->commit();
+    $references = [];
+    foreach ($workers as [$worker, $pipes]) {
+        $references[] = trim((string) stream_get_contents($pipes[1]));
+        expect(stream_get_contents($pipes[2]) === '', 'Submission worker reported an error.');
+    }
+    expect(preg_match('/\A[0-9a-f]{24}\z/', $references[0]) === 1 && $references[0] === $references[1], 'Concurrent retries must return the same reference.');
+    expect(count(ServiceRequest::listing($raceCustomer, 0)['rows']) === 1, 'Concurrent retries created more than one request.');
+} finally {
+    if ($pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
+    foreach ($workers as [$worker, $pipes]) {
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($worker);
+    }
+}
 echo "CUSTOMER_SERVICE_REQUESTS_INTEGRATION_OK\n";
