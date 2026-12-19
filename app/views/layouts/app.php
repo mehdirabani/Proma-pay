@@ -2,6 +2,7 @@
 $user = Auth::user();
 $settings = Settings::allKeyed();
 $route = trim(urldecode((string) ($_GET['route'] ?? 'dashboard')), '/');
+$usesServiceWorkspace = $route === 'service-requests' || str_starts_with($route, 'service-requests/');
 $unreadNotifications = Notification::unreadCount(Auth::id());
 $unreadMessages = Chat::unreadCount(Auth::id());
 $pendingIdentityReviews = 0;
@@ -268,7 +269,7 @@ $sidebarIcon = static function (array $item, string $sprite, bool $filled = fals
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/forms.css')) ?>">
   <?php if (str_starts_with($route, 'contracts/show/')): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/components/payment-report.css')) ?>"><?php endif; ?>
   <?php if (str_starts_with($route, 'financial-reconciliation')): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/components/financial-reconciliation.css')) ?>"><?php endif; ?>
-  <?php if ($route === 'service-requests' || str_starts_with($route, 'service-requests/')): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/components/service-requests.css')) ?>"><?php endif; ?>
+  <?php if ($usesServiceWorkspace): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/components/service-requests.css')) ?>"><?php endif; ?>
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/layout.css')) ?>">
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/responsive.css')) ?>">
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/panels.css')) ?>">
@@ -285,10 +286,12 @@ $sidebarIcon = static function (array $item, string $sprite, bool $filled = fals
 </head>
 <body class="proma-v2 proma-v2-role-<?= e(Auth::role()) ?>" data-user-id="<?= (int) Auth::id() ?>" data-notification-sound="<?= $notificationSoundEnabled ? '1' : '0' ?>" data-notification-volume="<?= e($notificationSoundVolume) ?>">
   <a class="proma-skip-link" href="#main-content">پرش به محتوای اصلی</a>
+  <?php if (!$usesServiceWorkspace): ?>
   <div class="loader-wrapper">
     <div class="loader-index"><span></span></div>
     <svg><defs></defs><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="11" result="blur"></feGaussianBlur><feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -9" result="goo"></feColorMatrix></filter></svg>
   </div>
+  <?php endif; ?>
   <div class="tap-top"><i data-feather="chevrons-up"></i></div>
 
   <div class="page-wrapper compact-wrapper proma-v2-shell" id="pageWrapper">
@@ -472,6 +475,7 @@ $sidebarIcon = static function (array $item, string $sprite, bool $filled = fals
       </div>
 
       <div class="page-body">
+        <?php if (!$usesServiceWorkspace): ?>
         <div class="container-fluid">
           <div class="page-title">
             <div class="row">
@@ -488,6 +492,7 @@ $sidebarIcon = static function (array $item, string $sprite, bool $filled = fals
             </div>
           </div>
         </div>
+        <?php endif; ?>
         <div class="container-fluid">
           <main class="proma-page-content" id="main-content" tabindex="-1" data-role="<?= e(Auth::role()) ?>" data-route="<?= e($route) ?>">
             <?php if ($success = flash('success')): ?><div class="alert alert-light-success" role="status" aria-live="polite" aria-atomic="true"><?= e($success) ?></div><?php endif; ?>

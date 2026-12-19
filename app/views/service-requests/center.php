@@ -1,21 +1,57 @@
-<section class="card service-requests-page">
-  <div class="card-body">
-    <h1><?= e($title) ?></h1>
-    <h2><i data-feather="message-square" aria-hidden="true"></i> پشتیبانی</h2>
-    <p>مشکل فنی یا سؤال خود را ثبت کنید و پاسخ را در همین سامانه پیگیری کنید.</p>
-    <?php if ($available): ?>
-      <a class="btn primary" href="<?= e(url('service-requests/create')) ?>">ثبت درخواست پشتیبانی</a>
-      <a class="btn secondary" href="<?= e(url('service-requests/mine')) ?>">درخواست‌های من</a>
-    <?php else: ?>
-      <p role="status">ثبت درخواست پشتیبانی موقتاً در دسترس نیست.</p>
-    <?php endif; ?>
-    <h2>قراردادها، پرداخت‌ها و تضامین</h2>
-    <p>جزئیات قراردادها، پرداخت‌های قبلی و ضمانت‌ها از مسیرهای زیر در دسترس‌اند.</p>
-    <ul>
-      <li><a href="<?= e(url('portal/contracts')) ?>">قراردادهای من</a></li>
-      <li><a href="<?= e(url('installments/panel')) ?>">اقساط و پرداخت‌ها</a></li>
-      <li><a href="<?= e(url('portal/history')) ?>">سوابق خرید</a></li>
-      <li><a href="<?= e(url('portal/guaranteed')) ?>">ضمانت‌های من</a></li>
-    </ul>
+<?php
+$shortcuts = [
+    ['portal/contracts', 'file-text', 'قراردادهای من', 'مشاهدهٔ قراردادها و جزئیات آن‌ها'],
+    ['installments/panel', 'calendar', 'اقساط و پرداخت‌ها', 'بررسی سررسید و پرداخت اقساط'],
+    ['portal/history', 'clock', 'سوابق خرید', 'مشاهدهٔ سابقهٔ خرید و قراردادهای قبلی'],
+    ['portal/guaranteed', 'shield', 'ضمانت‌های من', 'مشاهدهٔ قراردادهایی که ضامن آن‌ها هستید'],
+];
+$backRoute = 'dashboard';
+$backLabel = 'بازگشت به داشبورد';
+$pageDescription = 'درخواست‌های پشتیبانی را ثبت و پیگیری کنید و به خدمات قرارداد و پرداخت دسترسی داشته باشید.';
+?>
+<div class="service-workspace">
+  <?php require __DIR__ . '/header.php'; ?>
+
+  <div class="service-workspace__services">
+    <section class="service-panel service-panel--primary" aria-labelledby="support-heading">
+      <span class="service-icon" aria-hidden="true"><i data-feather="headphones"></i></span>
+      <h2 id="support-heading">پشتیبانی</h2>
+      <p>سؤال یا مشکل خود را برای تیم پشتیبانی بفرستید.</p>
+      <?php if ($available): ?>
+        <a class="btn primary" href="<?= e(url('service-requests/create')) ?>">
+          <i data-feather="plus" aria-hidden="true"></i> ثبت درخواست پشتیبانی
+        </a>
+      <?php else: ?>
+        <p class="service-panel__notice" role="status">ثبت درخواست پشتیبانی موقتاً در دسترس نیست.</p>
+      <?php endif; ?>
+    </section>
+    <section class="service-panel" aria-labelledby="tracking-heading">
+      <span class="service-icon" aria-hidden="true"><i data-feather="inbox"></i></span>
+      <h2 id="tracking-heading">پیگیری درخواست</h2>
+      <p>وضعیت درخواست‌ها و پاسخ‌های پشتیبانی را ببینید.</p>
+      <?php if ($available): ?>
+        <a class="btn secondary" href="<?= e(url('service-requests/mine')) ?>">درخواست‌های من</a>
+      <?php else: ?>
+        <p class="service-panel__notice">پیگیری درخواست‌ها موقتاً در دسترس نیست.</p>
+      <?php endif; ?>
+    </section>
   </div>
-</section>
+
+  <section class="service-workspace__shortcuts" aria-labelledby="shortcuts-heading">
+    <h2 id="shortcuts-heading">قرارداد، پرداخت و ضمانت</h2>
+    <ul class="service-shortcuts">
+      <?php foreach ($shortcuts as [$route, $icon, $label, $description]): ?>
+        <li>
+          <a class="service-shortcuts__item" href="<?= e(url($route)) ?>">
+            <span class="service-icon" aria-hidden="true"><i data-feather="<?= e($icon) ?>"></i></span>
+            <span class="service-shortcuts__content">
+              <strong><?= e($label) ?></strong>
+              <span><?= e($description) ?></span>
+            </span>
+            <i class="service-shortcuts__arrow" data-feather="chevron-left" aria-hidden="true"></i>
+          </a>
+        </li>
+      <?php endforeach; ?>
+    </ul>
+  </section>
+</div>
