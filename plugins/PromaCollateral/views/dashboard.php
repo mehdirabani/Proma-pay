@@ -31,7 +31,9 @@ $queueNote = [
                 <?php if (isset($queueNote[$queue])): ?><p class="collateral-muted"><?= e($queueNote[$queue]) ?></p><?php endif; ?>
             </div>
             <?php if ($canManage): ?>
-                <a class="btn btn-primary" href="<?= e($createUrl) ?>">ثبت ضمانت جدید</a>
+                <div class="collateral-screen-actions">
+                    <a class="btn btn-primary" href="<?= e($createUrl) ?>">ثبت ضمانت جدید</a>
+                </div>
             <?php endif; ?>
         </header>
         <nav class="collateral-queues" aria-label="صف‌های تضامین">
@@ -89,8 +91,8 @@ $queueNote = [
 
         <?php if ($page > 1 || $hasNext): ?>
             <nav class="collateral-actions" aria-label="صفحه‌بندی تضامین">
-                <?php if ($page > 1): ?><a class="btn collateral-neutral" href="<?= e(url($route, ['queue' => $queue, 'page' => $page - 1])) ?>">صفحهٔ قبل</a><?php endif; ?>
-                <?php if ($hasNext): ?><a class="btn collateral-neutral" href="<?= e(url($route, ['queue' => $queue, 'page' => $page + 1])) ?>">صفحهٔ بعد</a><?php endif; ?>
+                <?php if ($page > 1): ?><a class="collateral-neutral" href="<?= e(url($route, ['queue' => $queue, 'page' => $page - 1])) ?>">صفحهٔ قبل</a><?php endif; ?>
+                <?php if ($hasNext): ?><a class="collateral-neutral" href="<?= e(url($route, ['queue' => $queue, 'page' => $page + 1])) ?>">صفحهٔ بعد</a><?php endif; ?>
             </nav>
         <?php endif; ?>
     </section>
@@ -98,7 +100,7 @@ $queueNote = [
         <section class="card collateral-panel collateral-entry" aria-labelledby="collateral-create">
             <header class="collateral-heading">
                 <h2 id="collateral-create" tabindex="-1">ثبت ضمانت قرارداد مستقیم</h2>
-                <a class="btn collateral-neutral" href="<?= e($listUrl) ?>">بازگشت به فهرست</a>
+                <a class="collateral-neutral" href="<?= e($listUrl) ?>">بازگشت به فهرست</a>
             </header>
             <?php if ($inputError): ?><p class="collateral-alert" role="alert"><?= e($inputError) ?></p><?php endif; ?>
             <form method="post" action="<?= e(url($route . '/create', ['queue' => $queue, 'page' => $page])) ?>">

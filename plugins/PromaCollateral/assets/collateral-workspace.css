@@ -227,9 +227,16 @@
 }
 
 .proma-collateral .collateral-neutral {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--pp-control-touch);
+    padding-inline: var(--pp-space-3);
+    border: 1px solid var(--pp-muted);
+    border-radius: var(--pp-radius-sm);
     color: var(--pp-ink);
     background: var(--pp-surface);
-    border-color: var(--pp-muted);
+    font-weight: 600;
 }
 
 .proma-collateral .collateral-neutral:hover {
@@ -282,7 +289,7 @@
 }
 
 @media print {
-    .proma-collateral :is(.collateral-queues, .btn, form) {
+    .proma-collateral :is(.collateral-queues, .collateral-screen-actions, .collateral-neutral, form) {
         display: none;
     }
 

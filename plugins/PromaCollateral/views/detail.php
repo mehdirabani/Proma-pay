@@ -16,7 +16,7 @@ if ($canManage) {
     <header class="card collateral-panel">
         <div class="collateral-heading">
             <h2><?= e($item['label']) ?></h2>
-            <a class="btn collateral-neutral" href="<?= e(url($route)) ?>">بازگشت به مرکز تضامین</a>
+            <a class="collateral-neutral" href="<?= e(url($route)) ?>">بازگشت به مرکز تضامین</a>
         </div>
         <dl class="collateral-summary">
             <div><dt>شناسهٔ ضمانت</dt><dd><bdi dir="ltr"><?= e($item['id']) ?></bdi></dd></div>
@@ -58,8 +58,8 @@ if ($canManage) {
         <?php endif; ?>
         <?php if ($page > 1 || $hasNext): ?>
             <nav class="collateral-actions" aria-label="صفحه‌بندی تاریخچه">
-                <?php if ($page > 1): ?><a class="btn collateral-neutral" href="<?= e(url($detailRoute, ['page' => $page - 1])) ?>">صفحهٔ قبل</a><?php endif; ?>
-                <?php if ($hasNext): ?><a class="btn collateral-neutral" href="<?= e(url($detailRoute, ['page' => $page + 1])) ?>">صفحهٔ بعد</a><?php endif; ?>
+                <?php if ($page > 1): ?><a class="collateral-neutral" href="<?= e(url($detailRoute, ['page' => $page - 1])) ?>">صفحهٔ قبل</a><?php endif; ?>
+                <?php if ($hasNext): ?><a class="collateral-neutral" href="<?= e(url($detailRoute, ['page' => $page + 1])) ?>">صفحهٔ بعد</a><?php endif; ?>
             </nav>
         <?php endif; ?>
     </section>
