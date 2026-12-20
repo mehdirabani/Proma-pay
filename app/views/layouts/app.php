@@ -2,6 +2,7 @@
 $user = Auth::user();
 $settings = Settings::allKeyed();
 $route = trim(urldecode((string) ($_GET['route'] ?? 'dashboard')), '/');
+$usesServiceWorkspace = $route === 'service-requests' || str_starts_with($route, 'service-requests/');
 $unreadNotifications = Notification::unreadCount(Auth::id());
 $unreadMessages = Chat::unreadCount(Auth::id());
 $pendingIdentityReviews = 0;
@@ -82,6 +83,7 @@ if (Auth::role() === 'admin') {
         ['overdue', 'سررسید گذشته', 'stroke-board', 'fill-board'],
         ['collections', 'مرکز عملیات وصول', 'stroke-board', 'fill-board'],
         ['payments', 'پرداخت‌ها', 'stroke-ecommerce', 'fill-ecommerce'],
+        ['service-requests/queue', 'درخواست‌های پشتیبانی', 'stroke-chat', 'fill-chat'],
         ['financial-reconciliation', 'مرکز تطبیق مالی', 'stroke-board', 'fill-board'],
         ['risk', 'ریسک اعتباری مشتری', 'stroke-user', 'fill-user'],
         ['risk/portfolio', 'تحلیل ریسک پرتفوی', 'stroke-board', 'fill-board'],
@@ -149,6 +151,7 @@ if (Auth::role() === 'admin') {
         ['installments/panel', 'اقساط', 'stroke-file', 'fill-file'],
         ['portal/history', 'سوابق خرید', 'stroke-ecommerce', 'fill-ecommerce'],
         ['portal/guaranteed', 'ضمانت‌ها', 'stroke-board', 'fill-board'],
+        ['service-requests', 'مرکز خدمات', 'stroke-chat', 'fill-chat'],
         ['notifications', 'اعلان‌ها', 'stroke-task', 'fill-task'],
         ['calendar', 'تقویم', 'stroke-task', 'fill-task'],
         ['chat', 'گفت‌وگو', 'stroke-chat', 'fill-chat'],
@@ -265,6 +268,7 @@ $sidebarIcon = static function (array $item, string $sprite, bool $filled = fals
    <link rel="stylesheet" href="<?= e(asset_url('assets/css/design-system/tokens.css')) ?>">
    <?php foreach ($pluginPageAssets as $pluginAsset): ?><?php if (($pluginAsset['type'] ?? '') === 'css'): ?><link rel="stylesheet" href="<?= e(asset_url($pluginAsset['path'])) ?>"><?php endif; ?><?php endforeach; ?>
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/forms.css')) ?>">
+  <?php if ($usesServiceWorkspace): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/components/service-requests.css')) ?>"><?php endif; ?>
   <?php if (str_starts_with($route, 'contracts/show/')): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/components/payment-report.css')) ?>"><?php endif; ?>
   <?php if (str_starts_with($route, 'financial-reconciliation')): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/components/financial-reconciliation.css')) ?>"><?php endif; ?>
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/layout.css')) ?>">

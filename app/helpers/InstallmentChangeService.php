@@ -11,7 +11,7 @@ final class InstallmentChangeService
         $installmentId = (int) $installmentId;
         $actorId = (int) $actorId;
         $reason = trim((string) ($input['reason'] ?? ''));
-        if ($installmentId <= 0 || $actorId <= 0 || mb_strlen($reason, 'UTF-8') < 3) {
+        if ($installmentId <= 0 || $actorId <= 0 || mb_strlen($reason, 'UTF-8') < 5) {
             throw new InvalidArgumentException('علت تغییر قسط را کامل وارد کنید.');
         }
         if (($input['difference_mode'] ?? 'manual_schedule') !== 'manual_schedule') {

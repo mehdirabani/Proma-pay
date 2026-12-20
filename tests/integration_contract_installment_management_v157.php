@@ -55,6 +55,15 @@ $assert(ContractAmendmentService::approve($voidId, $approverId)['status'] === 'a
 $assert(ContractAmendmentService::apply($voidId, $adminId)['status'] === 'applied', 'Approved installment void did not apply.');
 $assert((Model::fetch('SELECT status FROM installments WHERE id = ?', [(int) $changed[0]['id']])['status'] ?? '') === 'cancelled', 'Installment void did not retain logical cancellation.');
 $assert((int) (Model::fetch('SELECT COUNT(*) AS total FROM installment_voids WHERE installment_id = ?', [(int) $changed[0]['id']])['total'] ?? 0) === 1, 'Installment void lacks immutable record.');
+$additionalInput = ['due_date' => '2027-04-05', 'base_amount' => '1,250,000', 'reason' => 'آزمون افزودن قسط دلخواه', 'idempotency_key' => bin2hex(random_bytes(24))];
+$addition = ContractAmendmentService::requestAdditionalInstallment($contractId, $additionalInput, $adminId);
+$assert(!Model::fetch('SELECT id FROM installments WHERE contract_id = ? AND due_date = ?', [$contractId, $additionalInput['due_date']]), 'Unapproved addition changed the schedule.');
+$duplicate = ContractAmendmentService::requestAdditionalInstallment($contractId, $additionalInput, $adminId);
+$assert($duplicate['id'] === $addition['id'], 'Retried addition created another amendment.');
+ContractAmendmentService::approve($addition['id'], $approverId);
+ContractAmendmentService::apply($addition['id'], $adminId);
+$newInstallment = Model::fetch('SELECT base_amount FROM installments WHERE contract_id = ? AND due_date = ?', [$contractId, $additionalInput['due_date']]);
+$assert(normalize_money($newInstallment['base_amount'] ?? 0) === 1250000, 'Approved addition did not retain the entered amount.');
 $legalCaseId = 0;
 Model::execute(
     "INSERT INTO legal_cases (customer_id, contract_id, status, stage, notes, expense_amount, legal_referred_at, created_at, updated_at)

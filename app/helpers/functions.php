@@ -373,7 +373,12 @@ function normalize_money($value)
 
 function money_toman($value)
 {
-    return to_persian_digits(number_format(normalize_money($value), 0)) . ' تومان';
+    return money_grouped($value) . ' تومان';
+}
+
+function money_grouped($value): string
+{
+    return preg_replace('/\B(?=(\d{3})+(?!\d))/', ',', (string) normalize_money($value));
 }
 
 function penalty_display_html(array $item)

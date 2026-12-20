@@ -4,7 +4,7 @@ $versions = $workspace['versions'] ?? [];
 $amendments = $workspace['amendments'] ?? [];
 $scheduleEditor = $workspace['schedule_editor'] ?? [];
 $currentFinancialVersion = $workspace['current_version'] ?? null;
-$amendmentMoney = static function ($value) { return number_format(normalize_money($value ?? 0)); };
+$amendmentMoney = static function ($value) { return money_grouped($value ?? 0); };
 $amendmentIdempotencyKey = bin2hex(random_bytes(24));
 $amendmentStatusLabels = [
     'pending_approval' => 'در انتظار تأیید', 'approved' => 'تأیید داخلی؛ منتظر اعمال', 'rejected' => 'ردشده',
@@ -42,8 +42,8 @@ $amendmentStatusLabels = [
                 <div class="form-grid two mt-3">
                   <label class="required-field">دلیل اصلاحیه<textarea name="reason" rows="3" required minlength="5" maxlength="4000"></textarea></label>
                   <label class="required-field">تاریخ اثرگذاری<input type="date" name="effective_on" value="<?= e(date('Y-m-d')) ?>" required></label>
-                  <label>اصل قرارداد<input type="number" name="terms[principal_amount]" min="1" step="1" value="<?= e((string) normalize_money($contract['principal_amount'] ?? 0)) ?>" required></label>
-                  <label>پیش‌پرداخت<input type="number" name="terms[down_payment_amount]" min="0" step="1" value="<?= e((string) normalize_money($contract['down_payment_amount'] ?? 0)) ?>" required></label>
+                  <label>اصل قرارداد<input name="terms[principal_amount]" inputmode="numeric" data-money value="<?= e(money_grouped($contract['principal_amount'] ?? 0)) ?>" required></label>
+                  <label>پیش‌پرداخت<input name="terms[down_payment_amount]" inputmode="numeric" data-money value="<?= e(money_grouped($contract['down_payment_amount'] ?? 0)) ?>" required></label>
                   <label>نرخ سود ماهانه<input type="number" name="terms[monthly_interest_rate]" min="0" step="0.0001" value="<?= e((string) ($contract['monthly_interest_rate'] ?? 0)) ?>" required></label>
                   <label>روش سود<select name="terms[interest_type]"><option value="simple" <?= ($contract['interest_type'] ?? '') === 'simple' ? 'selected' : '' ?>>ساده</option><option value="compound" <?= ($contract['interest_type'] ?? '') === 'compound' ? 'selected' : '' ?>>مرکب</option></select></label>
                   <label>تعداد کل اقساط<input type="number" name="terms[months]" min="1" max="240" step="1" value="<?= (int) ($contract['months'] ?? 1) ?>" required></label>

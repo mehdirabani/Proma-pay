@@ -411,6 +411,32 @@ final class ContractAmendmentService
     }
 
     /** Invoked after payment/financial dependencies change to ensure pending reviews cannot be applied. */
+    public static function requestAdditionalInstallment(int $contractId, array $input, int $actorId): array
+    {
+        self::requireSchema();
+        $snapshot = self::snapshot($contractId);
+        $effective = date('Y-m-d');
+        $terms = $snapshot['terms'];
+        $terms['months'] = 1 + count(self::candidateSchedule($snapshot['schedule'], '0000-01-01'));
+        if ($terms['months'] > 480) {
+            throw new InvalidArgumentException('تعداد کل اقساط نمی‌تواند از ۴۸۰ بیشتر شود.');
+        }
+        $schedule = self::candidateSchedule($snapshot['schedule'], $effective);
+        $schedule[] = [
+            'installment_id' => 0,
+            'due_date' => parse_jalali_date($input['due_date'] ?? ''),
+            'base_amount' => $input['base_amount'] ?? '',
+        ];
+        return self::request($contractId, [
+            'reason' => $input['reason'] ?? '',
+            'effective_on' => $effective,
+            'terms' => $terms,
+            'schedule' => $schedule,
+            'preview_fingerprint' => self::fingerprint($snapshot),
+            'idempotency_key' => $input['idempotency_key'] ?? '',
+        ], $actorId);
+    }
+
     public static function requestInstallmentChange(int $installmentId, array $requested, int $actorId, string $reason, bool $void = false): array
     {
         $row = Model::fetch('SELECT i.*, c.id AS owning_contract_id FROM installments i JOIN contracts c ON c.id = i.contract_id WHERE i.id = ?', [$installmentId]);
@@ -546,7 +572,7 @@ final class ContractAmendmentService
             if ((int) ($row['is_custom'] ?? 0) === 0 && ($row['status'] ?? '') !== 'cancelled') $allExisting[(int) $row['id']] = $row;
         }
         foreach (self::candidateSchedule($fullSchedule, $effectiveOn) as $row) $allowed[(int) $row['id']] = $row;
-        if (count($input) > 240) throw new InvalidArgumentException('برنامه پیشنهادی بیش از حد مجاز ردیف دارد.');
+        if (count($input) > 480) throw new InvalidArgumentException('برنامه پیشنهادی بیش از حد مجاز ردیف دارد.');
         $seen = [];
         $seenDates = [];
         $result = [];

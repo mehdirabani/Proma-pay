@@ -377,7 +377,21 @@ class ContractsController extends Controller
         } catch (Throwable $e) {
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'ویرایش امن قسط انجام نشد.');
         }
-        redirect('contracts/show/' . (int) $contractId);
+        redirect('contracts/show/' . (int) $contractId . '#contract-amendments');
+    }
+
+    public function requestAdditionalInstallment($contractId)
+    {
+        $this->requireRole('admin');
+        $this->onlyPost();
+        $this->authorizeContractAccess(Contract::find((int) $contractId));
+        try {
+            ContractAmendmentService::requestAdditionalInstallment((int) $contractId, $_POST, (int) Auth::id());
+            set_flash('success', 'درخواست افزودن قسط برای تأیید مدیر دوم ثبت شد.');
+        } catch (Throwable $e) {
+            set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'درخواست افزودن قسط ثبت نشد.');
+        }
+        redirect('contracts/show/' . (int) $contractId . '#contract-amendments');
     }
 
     public function requestAmendment($contractId)

@@ -578,6 +578,7 @@ class Installment extends Model
         $settings = Settings::allKeyed();
         $states = InstallmentFinancialStateService::statesForRows($rows, $settings);
         foreach ($rows as &$row) {
+            $row['edit_version_token'] = InstallmentChangeService::versionToken($row);
             $row = array_merge($row, $states[(int) ($row['id'] ?? 0)] ?? []);
             $row = array_merge($row, CustomerPenaltyPresentationService::forState($row, $settings));
         }

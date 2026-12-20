@@ -328,7 +328,9 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
       <div class="header-top">
         <h2>اقساط</h2>
         <?php if ($canManageActiveContract && $canManageAmendments && empty($amendmentWorkspace['migration_required'])): ?>
-          <a class="btn small" href="#contract-amendments" data-contract-tab-link="amendments" data-start-custom-installment>افزودن قسط دلخواه</a>
+          <button class="btn small" type="button" data-open-modal="add-contract-installment">افزودن قسط دلخواه</button>
+        <?php elseif ($canManageActiveContract && $canManageAmendments): ?>
+          <a class="btn small secondary" href="#contract-amendments" data-contract-tab-link="amendments">بررسی پیش‌نیاز ویرایش و افزودن قسط</a>
         <?php endif; ?>
       </div>
     </div>
@@ -609,9 +611,27 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
 <?php endif; ?>
 
 </div><!-- contract tabs root: modals remain outside the panel tree -->
+<?php if ($canManageActiveContract && $canManageAmendments && empty($amendmentWorkspace['migration_required'])): ?>
+  <div class="modal" id="add-contract-installment">
+    <div class="modal-content">
+      <div class="modal-header"><h3>افزودن قسط دلخواه</h3><button class="icon-btn" type="button" data-close-modal aria-label="بستن">×</button></div>
+      <form method="post" action="<?= e(url('contracts/requestAdditionalInstallment/' . (int) $contract['id'])) ?>" data-disable-on-submit>
+        <?= csrf_field() ?>
+        <input type="hidden" name="idempotency_key" value="<?= e(bin2hex(random_bytes(24))) ?>">
+        <div class="modal-body form-grid">
+          <p>مبلغ این قسط پس از تأیید مدیر دوم و اعمال اصلاحیه به برنامه قرارداد اضافه می‌شود.</p>
+          <label>سررسید<input type="date" name="due_date" min="<?= e(date('Y-m-d')) ?>" required></label>
+          <label>مبلغ به تومان<input name="base_amount" data-money inputmode="numeric" required></label>
+          <label>علت افزودن<textarea name="reason" minlength="5" maxlength="4000" required></textarea></label>
+        </div>
+        <div class="modal-footer"><button class="btn" type="submit">ثبت درخواست افزودن</button><button class="btn secondary" type="button" data-close-modal>انصراف</button></div>
+      </form>
+    </div>
+  </div>
+<?php endif; ?>
 <?php if ($canManageActiveContract): ?>
   <?php foreach ($installments as $installment): ?>
-    <?php $installmentVersionToken = InstallmentChangeService::versionToken($installment); ?>
+    <?php $installmentVersionToken = $installment['edit_version_token'] ?? ''; ?>
     <?php if (!empty($installment['payment_allowed'])): ?>
     <div class="modal" id="pay-installment-<?= (int) $installment['id'] ?>">
       <div class="modal-content">
@@ -650,7 +670,7 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
             <label>روش اختلاف مبلغ<select name="difference_mode"><option value="manual_schedule">ثبت مبلغ صریح در اصلاحیه قرارداد</option></select></label>
             <label class="full">توضیح قابل نمایش<input name="custom_description" value="<?= e($installment['custom_description'] ?? $installment['notes'] ?? '') ?>"></label>
             <label class="full">یادداشت داخلی<textarea name="internal_note" rows="3"><?= e($installment['internal_note'] ?? '') ?></textarea></label>
-            <label class="full required-field">علت تغییر<input name="reason" required minlength="3" placeholder="اثر مالی، علت تغییر و تأیید مسئول را بنویسید"></label>
+            <label class="full required-field">علت تغییر<input name="reason" required minlength="5" maxlength="4000" placeholder="اثر مالی و علت تغییر را بنویسید"></label>
           </div>
           <div class="modal-footer"><button class="btn" type="submit">بررسی و ثبت تغییر</button><button class="btn secondary" type="button" data-close-modal>انصراف</button></div>
         </form>

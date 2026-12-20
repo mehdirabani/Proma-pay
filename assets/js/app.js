@@ -66,7 +66,7 @@
   };
 
   const formatMoney = function (value) {
-    return Math.ceil(Number(value) || 0).toLocaleString('fa-IR') + ' تومان';
+    return Math.ceil(Number(value) || 0).toLocaleString('en-US') + ' تومان';
   };
 
   const toPersianDigits = function (value) {
@@ -3725,7 +3725,7 @@
     };
     const money = function (value) {
       const number = Number(value || 0);
-      return number.toLocaleString('fa-IR') + ' تومان';
+      return number.toLocaleString('en-US') + ' تومان';
     };
     const requestJson = function (url) {
       return fetchWithDeadline(url, {
