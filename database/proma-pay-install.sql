@@ -1566,6 +1566,22 @@ CREATE TABLE IF NOT EXISTS customer_loyalty_tier_awards (
     UNIQUE KEY uq_customer_loyalty_awards_tier (customer_id, tier_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS customer_loyalty_tier_history (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    customer_id BIGINT UNSIGNED NOT NULL,
+    from_tier_id BIGINT UNSIGNED NULL,
+    from_tier_title VARCHAR(100) NULL,
+    to_tier_id BIGINT UNSIGNED NULL,
+    to_tier_title VARCHAR(100) NULL,
+    points_at_change BIGINT UNSIGNED NOT NULL,
+    event_type VARCHAR(16) NOT NULL,
+    created_at DATETIME NOT NULL,
+    KEY idx_loyalty_tier_history_customer (customer_id, id),
+    CONSTRAINT fk_loyalty_tier_history_customer FOREIGN KEY (customer_id) REFERENCES users (id),
+    CONSTRAINT fk_loyalty_tier_history_from FOREIGN KEY (from_tier_id) REFERENCES customer_loyalty_tiers (id),
+    CONSTRAINT fk_loyalty_tier_history_to FOREIGN KEY (to_tier_id) REFERENCES customer_loyalty_tiers (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 INSERT IGNORE INTO customer_point_rules
     (activity_key, title, description, source_type, points, is_active, sort_order, created_at)
 VALUES

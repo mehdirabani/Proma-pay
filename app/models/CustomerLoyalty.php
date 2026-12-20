@@ -158,9 +158,7 @@ class CustomerLoyalty extends Model
                 'UPDATE customer_loyalty_tiers SET title = ?, medal_title = ?, description = ?, min_points = ?, icon_key = ?, color = ?, sort_order = ?, is_active = ?, updated_at = NOW() WHERE id = ?',
                 array_merge($values, [$id])
             );
-            if (!empty($values[7])) {
-                self::reconcileCustomersWithPoints();
-            }
+            self::reconcileCustomersWithPoints();
             return $id;
         }
         self::execute(
@@ -177,10 +175,17 @@ class CustomerLoyalty extends Model
 
     protected static function reconcileCustomersWithPoints()
     {
-        $customers = self::fetchAll('SELECT DISTINCT customer_id FROM customer_point_ledger ORDER BY customer_id');
-        foreach ($customers as $customer) {
-            self::reconcileCustomer((int) $customer['customer_id']);
-        }
+        $after = 0;
+        do {
+            $customers = self::fetchAll(
+                'SELECT DISTINCT customer_id FROM customer_point_ledger WHERE customer_id > ? ORDER BY customer_id LIMIT 100',
+                [$after]
+            );
+            foreach ($customers as $customer) {
+                $after = (int) $customer['customer_id'];
+                self::reconcileCustomer($after);
+            }
+        } while (count($customers) === 100);
     }
 
     public static function toggleTier($id)
@@ -191,9 +196,7 @@ class CustomerLoyalty extends Model
         }
         $next = empty($tier['is_active']) ? 1 : 0;
         self::execute('UPDATE customer_loyalty_tiers SET is_active = ?, updated_at = NOW() WHERE id = ?', [$next, (int) $id]);
-        if ($next) {
-            self::reconcileCustomersWithPoints();
-        }
+        self::reconcileCustomersWithPoints();
         return (bool) $next;
     }
 
@@ -238,22 +241,24 @@ class CustomerLoyalty extends Model
 
     protected static function insertEntry($customerId, $ruleId, $ruleVersionId, $activityKey, $activityTitle, $points, $sourceType, $note, $referenceType, $referenceId, $idempotencyKey, $actorId)
     {
-        $inserted = self::execute(
-            'INSERT IGNORE INTO customer_point_ledger
+        $entry = [
+            (int) $customerId, $ruleId ? (int) $ruleId : null, $ruleVersionId, (string) $activityKey, mb_substr((string) $activityTitle, 0, 150, 'UTF-8'),
+            (int) $points, (string) $sourceType, $note !== '' ? mb_substr((string) $note, 0, 2000, 'UTF-8') : null,
+            $referenceType ?: null, $referenceId ? (int) $referenceId : null, mb_substr((string) $idempotencyKey, 0, 191, 'UTF-8'),
+            $actorId ? (int) $actorId : null,
+        ];
+        return self::withCustomerLock((int) $customerId, static function () use ($customerId, $entry): bool {
+            $inserted = self::execute(
+                'INSERT IGNORE INTO customer_point_ledger
              (customer_id, rule_id, rule_version_id, activity_key, activity_title, points, source_type, note, reference_type, reference_id, idempotency_key, awarded_by, created_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-            [
-                (int) $customerId, $ruleId ? (int) $ruleId : null, $ruleVersionId, (string) $activityKey, mb_substr((string) $activityTitle, 0, 150, 'UTF-8'),
-                (int) $points, (string) $sourceType, $note !== '' ? mb_substr((string) $note, 0, 2000, 'UTF-8') : null,
-                $referenceType ?: null, $referenceId ? (int) $referenceId : null, mb_substr((string) $idempotencyKey, 0, 191, 'UTF-8'),
-                $actorId ? (int) $actorId : null,
-            ]
-        );
-        if ($inserted > 0) {
-            self::reconcileCustomer((int) $customerId);
-            return true;
-        }
-        return false;
+                $entry
+            );
+            if ($inserted > 0) {
+                self::reconcileLockedCustomer((int) $customerId);
+            }
+            return $inserted > 0;
+        });
     }
 
     public static function processSystemEvent($event, array $payload)
@@ -352,19 +357,33 @@ class CustomerLoyalty extends Model
             $sql .= ' AND activity_key = ?';
             $params[] = (string) $activityKey;
         }
+        $byCustomer = [];
         foreach (self::fetchAll($sql, $params) as $entry) {
-            self::execute(
-                'INSERT IGNORE INTO customer_point_ledger
-                 (customer_id, rule_id, rule_version_id, activity_key, activity_title, points, source_type, note, reference_type, reference_id, idempotency_key, awarded_by, created_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-                [
-                    (int) $entry['customer_id'], $entry['rule_id'] ? (int) $entry['rule_id'] : null, $entry['rule_version_id'], $entry['activity_key'],
-                    mb_substr('برگشت امتیاز: ' . $entry['activity_title'], 0, 150, 'UTF-8'), -(int) $entry['points'], 'reversal',
-                    mb_substr(trim((string) $reason) ?: 'اصلاح فعالیت مرجع', 0, 2000, 'UTF-8'), (string) $referenceType,
-                    (int) $referenceId, 'reversal:' . (int) $entry['id'], $actorId ? (int) $actorId : null,
-                ]
-            );
-            self::reconcileCustomer((int) $entry['customer_id']);
+            $byCustomer[(int) $entry['customer_id']][] = $entry;
+        }
+        ksort($byCustomer);
+        foreach ($byCustomer as $customerId => $entries) {
+            self::withCustomerLock($customerId, static function () use ($customerId, $entries, $reason, $actorId): void {
+                foreach ($entries as $entry) {
+                    $current = self::fetch('SELECT customer_id FROM customer_point_ledger WHERE id = ? FOR UPDATE', [$entry['id']]);
+                    if ((int) ($current['customer_id'] ?? 0) !== $customerId) {
+                        throw new RuntimeException('Loyalty entry ownership changed during reversal. Retry the correction.');
+                    }
+                    self::execute(
+                        'INSERT IGNORE INTO customer_point_ledger
+                         (customer_id, rule_id, rule_version_id, activity_key, activity_title, points, source_type, note,
+                          reference_type, reference_id, idempotency_key, awarded_by, created_at)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+                        [
+                            $customerId, $entry['rule_id'], $entry['rule_version_id'], $entry['activity_key'],
+                            mb_substr('برگشت امتیاز: ' . $entry['activity_title'], 0, 150, 'UTF-8'), -(int) $entry['points'], 'reversal',
+                            mb_substr(trim((string) $reason) ?: 'اصلاح فعالیت مرجع', 0, 2000, 'UTF-8'), $entry['reference_type'],
+                            (int) $entry['reference_id'], 'reversal:' . (int) $entry['id'], $actorId ? (int) $actorId : null,
+                        ]
+                    );
+                }
+                self::reconcileLockedCustomer($customerId);
+            });
         }
     }
 
@@ -374,11 +393,46 @@ class CustomerLoyalty extends Model
         if ($customerId <= 0) {
             return 0;
         }
-        $points = self::totalPoints($customerId);
+        return self::withCustomerLock($customerId, static fn () => self::reconcileLockedCustomer($customerId));
+    }
+
+    private static function withCustomerLock(int $customerId, callable $work)
+    {
+        $ownsTransaction = !self::db()->inTransaction();
+        if ($ownsTransaction) {
+            self::begin();
+        }
+        try {
+            self::fetch('SELECT id FROM users WHERE id = ? FOR UPDATE', [$customerId]);
+            $result = $work();
+            if ($ownsTransaction) {
+                self::commit();
+            }
+            return $result;
+        } catch (Throwable $e) {
+            if ($ownsTransaction) {
+                self::rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    private static function reconcileLockedCustomer(int $customerId): int
+    {
+        $balance = self::fetch(
+            'SELECT COALESCE(SUM(points), 0) AS total FROM customer_point_ledger WHERE customer_id = ? FOR UPDATE',
+            [$customerId]
+        );
+        $points = max(0, (int) $balance['total']);
+        $tiers = self::fetchAll(
+            'SELECT * FROM customer_loyalty_tiers WHERE is_active = 1 ORDER BY min_points, sort_order, id LOCK IN SHARE MODE'
+        );
+        [$current] = self::tierPosition($points, $tiers);
+        self::recordTierChange($customerId, $current, $points);
         $awarded = 0;
-        foreach (self::tiers(true) as $tier) {
+        foreach ($tiers as $tier) {
             if ($points < (int) $tier['min_points']) {
-                continue;
+                break;
             }
             $inserted = self::execute(
                 'INSERT IGNORE INTO customer_loyalty_tier_awards
@@ -402,6 +456,38 @@ class CustomerLoyalty extends Model
             }
         }
         return $awarded;
+    }
+
+    private static function recordTierChange(int $customerId, ?array $current, int $points): void
+    {
+        $previous = self::fetch(
+            'SELECT to_tier_id, to_tier_title FROM customer_loyalty_tier_history
+             WHERE customer_id = ? ORDER BY id DESC LIMIT 1 FOR UPDATE',
+            [$customerId]
+        );
+        $previousId = isset($previous['to_tier_id']) ? (int) $previous['to_tier_id'] : null;
+        $currentId = isset($current['id']) ? (int) $current['id'] : null;
+        if ($previousId === $currentId) {
+            return;
+        }
+        self::execute(
+            'INSERT INTO customer_loyalty_tier_history
+                (customer_id, from_tier_id, from_tier_title, to_tier_id, to_tier_title, points_at_change, event_type, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, NOW())',
+            [$customerId, $previousId, $previous['to_tier_title'] ?? null, $currentId, $current['title'] ?? null, $points, 'change']
+        );
+    }
+
+    private static function tierPosition(int $points, array $tiers): array
+    {
+        $current = null;
+        foreach ($tiers as $tier) {
+            if ($points < (int) $tier['min_points']) {
+                return [$current, $tier];
+            }
+            $current = $tier;
+        }
+        return [$current, null];
     }
 
     public static function totalPoints($customerId)
@@ -431,15 +517,7 @@ class CustomerLoyalty extends Model
         $summaries = [];
         foreach ($ids as $id) {
             $points = $byId[$id] ?? 0;
-            $current = null;
-            $next = null;
-            foreach ($tiers as $tier) {
-                if ($points >= (int) $tier['min_points']) {
-                    $current = $tier;
-                } elseif ($next === null) {
-                    $next = $tier;
-                }
-            }
+            [$current, $next] = self::tierPosition($points, $tiers);
             $floor = $current ? (int) $current['min_points'] : 0;
             $progress = $next ? (int) round(max(0, min(1, ($points - $floor) / max(1, (int) $next['min_points'] - $floor))) * 100) : ($current ? 100 : 0);
             $summaries[$id] = [

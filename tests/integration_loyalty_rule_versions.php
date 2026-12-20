@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 $dsn = (string) getenv('PROMA_LOYALTY_TEST_DSN');
-if (!preg_match('/\Amysql:host=127\.0\.0\.1;port=\d+;dbname=proma_qa_loyalty_versions;charset=utf8mb4\z/', $dsn)) {
-    fwrite(STDERR, "A fresh local proma_qa_loyalty_versions database is required.\n");
+if (!preg_match('/\Amysql:host=127\.0\.0\.1;port=\d+;dbname=proma_qa_loyalty_(?:versions|tiers);charset=utf8mb4\z/', $dsn)) {
+    fwrite(STDERR, "A fresh local proma_qa_loyalty_versions or proma_qa_loyalty_tiers database is required.\n");
     exit(2);
 }
 
@@ -13,6 +13,7 @@ require $root . '/app/core/Model.php';
 require $root . '/app/helpers/functions.php';
 require $root . '/app/helpers/ScriptUpdateService.php';
 require $root . '/app/models/CustomerLoyalty.php';
+require $root . '/app/models/Customer360Service.php';
 
 $user = getenv('PROMA_LOYALTY_TEST_USER') ?: 'root';
 $password = (string) getenv('PROMA_LOYALTY_TEST_PASSWORD');
@@ -35,7 +36,7 @@ $assert = static function (bool $ok, string $message): void {
 
 $apply->invoke(null, file_get_contents($root . '/database/migrations/2026_10_08_customer_loyalty_points.sql'));
 Model::execute("CREATE TABLE users (id BIGINT UNSIGNED PRIMARY KEY, role VARCHAR(20) NOT NULL)");
-Model::execute("INSERT INTO users (id, role) VALUES (41, 'customer')");
+Model::execute("INSERT INTO users (id, role) VALUES (41, 'customer'), (42, 'customer')");
 $ruleId = (int) Model::fetch("SELECT id FROM customer_point_rules WHERE activity_key = 'payment_completed'")['id'];
 Model::execute(
     "INSERT INTO customer_point_ledger
@@ -51,6 +52,22 @@ $entry = static fn (string $key) => Model::fetch('SELECT * FROM customer_point_l
 $version = $versions()[0];
 $assert(count($versions()) === 1 && (int) $version['points'] === 5 && $version['recorded_by'] === null, 'The upgrade must seed the existing rule once.');
 $assert(CustomerLoyalty::totalPoints(41) === 5 && $entry('system:payment_completed:payment:50')['rule_version_id'] === null, 'Upgrade must preserve the legacy balance and leave its historical version unknown.');
+Model::execute(
+    "INSERT INTO customer_point_ledger
+        (customer_id, activity_key, activity_title, points, source_type, idempotency_key, created_at)
+     VALUES (42, 'legacy', 'Synthetic legacy balance', 150, 'manual', 'legacy:42', NOW())"
+);
+$tierMigration = file_get_contents($root . '/database/migrations/2026_12_20_loyalty_tier_history.sql');
+$apply->invoke(null, $tierMigration);
+$apply->invoke(null, $tierMigration);
+$tierHistory = static fn (int $customerId) => Model::fetchAll(
+    'SELECT * FROM customer_loyalty_tier_history WHERE customer_id = ? ORDER BY id',
+    [$customerId]
+);
+$baseline = $tierHistory(42);
+$bronzeId = (int) Model::fetch("SELECT id FROM customer_loyalty_tiers WHERE slug = 'bronze'")['id'];
+$assert(count($baseline) === 1 && $baseline[0]['event_type'] === 'baseline' && (int) $baseline[0]['to_tier_id'] === $bronzeId, 'Migration should record one known baseline for an existing customer with a tier.');
+$assert($tierHistory(41) === [] && CustomerLoyalty::totalPoints(42) === 150, 'Migration must keep balances and avoid inventing earlier transitions.');
 
 $assert(CustomerLoyalty::awardSystemActivity(41, 'payment_completed', 'payment', 51), 'The current rule should award points.');
 CustomerLoyalty::updateRule($ruleId, 12, true, 77);
@@ -97,3 +114,42 @@ $manual = Model::fetch(
 );
 $assert((int) $manual['points'] === 3 && (int) $manual['recorded_by'] === 77 && (int) $manual['rule_id'] === $manualId, 'A manual award must reference the version created by the rule author.');
 echo "INTEGRATION_LOYALTY_RULE_VERSIONS_OK\n";
+
+CustomerLoyalty::updateRule($ruleId, 100, true, 77);
+$assert(CustomerLoyalty::awardSystemActivity(41, 'payment_completed', 'payment', 54), 'Award should reach the first tier.');
+CustomerLoyalty::reconcileCustomer(41);
+$assert(!CustomerLoyalty::awardSystemActivity(41, 'payment_completed', 'payment', 54), 'Repeating an event must not add another transition.');
+$assert(count($tierHistory(41)) === 1, 'Reconciliation and event retries must leave one first-tier transition.');
+CustomerLoyalty::reversePayment(54, 79, 'Synthetic tier regression');
+CustomerLoyalty::reversePayment(54, 79, 'Repeated correction');
+$assert(CustomerLoyalty::awardSystemActivity(41, 'payment_completed', 'payment', 55), 'A later award should restore the tier.');
+$transitions = $tierHistory(41);
+$assert(
+    count($transitions) === 3
+    && $transitions[0]['from_tier_id'] === null && (int) $transitions[0]['to_tier_id'] === $bronzeId
+    && (int) $transitions[1]['from_tier_id'] === $bronzeId && $transitions[1]['to_tier_id'] === null
+    && $transitions[2]['from_tier_id'] === null && (int) $transitions[2]['to_tier_id'] === $bronzeId,
+    'Promotion, demotion, and restoration must retain their own transitions.'
+);
+$assert(count(CustomerLoyalty::medalsForUsers([41])[41]) === 1, 'Returning to a tier must preserve one original medal.');
+$assert((int) CustomerLoyalty::summariesForUsers([41])[41]['tier']['id'] === $bronzeId, 'The summary and history must select the same tier.');
+
+$assert(!CustomerLoyalty::toggleTier($bronzeId), 'The tier should turn off.');
+$assert(count($tierHistory(41)) === 4 && $tierHistory(41)[3]['to_tier_id'] === null, 'Disabling a tier must record the changed customer level.');
+$assert(CustomerLoyalty::toggleTier($bronzeId), 'The tier should turn on again.');
+$assert(count($tierHistory(41)) === 5 && count(CustomerLoyalty::medalsForUsers([41])[41]) === 1, 'Re-enabling a tier must preserve history without awarding the medal twice.');
+$timeline = Customer360Service::timeline(41);
+$assert(count($timeline) === 5 && $timeline[0]['route'] === 'customers/tab/41/loyalty', 'The existing customer timeline must show only this customer’s transitions.');
+
+$lock->beginTransaction();
+$lock->query('SELECT id FROM users WHERE id = 41 FOR UPDATE')->closeCursor();
+try {
+    CustomerLoyalty::awardSystemActivity(41, 'payment_completed', 'payment', 56);
+    throw new RuntimeException('An award did not respect the customer lock.');
+} catch (PDOException $e) {
+    $assert((int) ($e->errorInfo[1] ?? 0) === 1205, 'The second writer must wait for the customer lock.');
+    $assert(!$pdo->inTransaction() && $entry('system:payment_completed:payment:56') === null, 'A failed concurrent award must leave no partial ledger entry.');
+} finally {
+    $lock->rollBack();
+}
+echo "INTEGRATION_LOYALTY_TIER_HISTORY_OK\n";
