@@ -951,6 +951,7 @@ class User extends Model
         );
         self::execute('DELETE FROM customer_loyalty_tier_awards WHERE customer_id = ?', [(int) $mergeId]);
         CustomerLoyalty::reconcileCustomer((int) $keepId);
+        CustomerLoyalty::reconcileCustomer((int) $mergeId, false);
     }
 
     protected static function safeExecute($sql, array $params = [])

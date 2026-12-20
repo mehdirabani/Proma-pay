@@ -89,7 +89,7 @@ class SystemResetService
             'contracts', 'installments', 'payments', 'payment_corrections', 'payment_receipts',
             'legal_cases', 'legal_case_logs', 'identity_documents', 'operator_calls',
             'contract_change_logs', 'contract_guarantees', 'contract_guarantor_people', 'contract_items',
-            'generated_contract_documents', 'customer_point_ledger', 'customer_merge_logs',
+            'generated_contract_documents', 'customer_point_ledger', 'customer_loyalty_tier_history', 'customer_merge_logs',
             'financial_ledger_events', 'financial_ledger_lines', 'collection_tasks', 'payment_groups',
             'payment_allocations', 'contract_requests', 'profile_update_requests',
         ];

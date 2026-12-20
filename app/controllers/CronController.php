@@ -110,6 +110,7 @@ class CronController extends Controller
     private function runCustomerAutomationBatch(int $limit): array
     {
         $result = ['installments' => InstallmentMilestoneAutomation::run($limit), 'salary' => null];
+        $result['loyalty_grace_checked'] = CustomerLoyalty::reconcileExpiredGrace($limit);
         if (class_exists('PluginManager') && PluginManager::isActive('proma-accounting')
             && class_exists('Proma\\Plugins\\Accounting\\Services\\SalaryPayrollService')) {
             $result['salary'] = \Proma\Plugins\Accounting\Services\SalaryPayrollService::processDue($limit);

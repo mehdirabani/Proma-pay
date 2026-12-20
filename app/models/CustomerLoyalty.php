@@ -42,35 +42,88 @@ class CustomerLoyalty extends Model
         if (self::fetch('SELECT id FROM customer_point_rules WHERE activity_key = ? LIMIT 1', [$slug])) {
             throw new InvalidArgumentException('این شناسهٔ فعالیت قبلاً ثبت شده است.');
         }
-        self::execute(
-            'INSERT INTO customer_point_rules (activity_key, title, description, source_type, points, is_active, sort_order, created_by, created_at)
-             VALUES (?, ?, ?, ?, ?, 1, 100, ?, NOW())',
-            [$slug, mb_substr($title, 0, 150, 'UTF-8'), mb_substr(trim((string) ($data['description'] ?? '')), 0, 255, 'UTF-8') ?: null, 'manual', $points, $actorId ? (int) $actorId : null]
-        );
-        return (int) self::lastInsertId();
+        self::begin();
+        try {
+            self::execute(
+                'INSERT INTO customer_point_rules (activity_key, title, description, source_type, points, is_active, sort_order, created_by, created_at)
+                 VALUES (?, ?, ?, ?, ?, 1, 100, ?, NOW())',
+                [$slug, mb_substr($title, 0, 150, 'UTF-8'), mb_substr(trim((string) ($data['description'] ?? '')), 0, 255, 'UTF-8') ?: null, 'manual', $points, $actorId ? (int) $actorId : null]
+            );
+            $id = (int) self::lastInsertId();
+            self::recordRuleVersion($id, $actorId);
+            self::commit();
+            return $id;
+        } catch (Throwable $e) {
+            self::rollBack();
+            throw $e;
+        }
     }
 
-    public static function updateRule($id, $points, $isActive)
+    public static function updateRule($id, $points, $isActive, $actorId = null)
     {
-        $rule = self::fetch('SELECT id FROM customer_point_rules WHERE id = ? LIMIT 1', [(int) $id]);
-        if (!$rule) {
-            throw new InvalidArgumentException('فعالیت امتیازی پیدا نشد.');
+        self::changeRule((int) $id, max(1, min(10000, (int) to_english_digits($points))), (bool) $isActive, $actorId);
+    }
+
+    public static function toggleRule($id, $actorId = null)
+    {
+        return self::changeRule((int) $id, null, null, $actorId);
+    }
+
+    private static function changeRule(int $id, ?int $points, ?bool $active, $actorId): bool
+    {
+        self::begin();
+        try {
+            $rule = self::fetch('SELECT points, is_active FROM customer_point_rules WHERE id = ? FOR UPDATE', [$id]);
+            if (!$rule) {
+                throw new InvalidArgumentException('فعالیت امتیازی پیدا نشد.');
+            }
+            $previousPoints = (int) $rule['points'];
+            $previousActive = (bool) $rule['is_active'];
+            $points = $points ?? $previousPoints;
+            $active = $active ?? !$previousActive;
+            if ($active && $points < 1) {
+                throw new InvalidArgumentException('پیش از فعال‌سازی، امتیاز پاداش را تعیین کنید.');
+            }
+            if ($points !== $previousPoints || $active !== $previousActive) {
+                self::execute(
+                    'UPDATE customer_point_rules SET points = ?, is_active = ?, updated_at = NOW() WHERE id = ?',
+                    [$points, (int) $active, $id]
+                );
+                self::recordRuleVersion($id, $actorId);
+            }
+            self::commit();
+            return $active;
+        } catch (Throwable $e) {
+            self::rollBack();
+            throw $e;
         }
+    }
+
+    private static function recordRuleVersion(int $id, $actorId): void
+    {
         self::execute(
-            'UPDATE customer_point_rules SET points = ?, is_active = ?, updated_at = NOW() WHERE id = ?',
-            [max(1, min(10000, (int) to_english_digits($points))), $isActive ? 1 : 0, (int) $id]
+            'INSERT INTO customer_point_rule_versions
+                (rule_id, activity_key, activity_title, description, source_type, points, is_active, recorded_by, recorded_at)
+             SELECT id, activity_key, title, description, source_type, points, is_active, ?, NOW()
+             FROM customer_point_rules WHERE id = ?',
+            [$actorId ? (int) $actorId : null, $id]
         );
     }
 
-    public static function toggleRule($id)
+    private static function activeRule($identifier, string $sourceType): ?array
     {
-        $rule = self::fetch('SELECT is_active FROM customer_point_rules WHERE id = ? LIMIT 1', [(int) $id]);
-        if (!$rule) {
-            throw new InvalidArgumentException('فعالیت امتیازی پیدا نشد.');
+        $column = $sourceType === 'manual' ? 'r.id' : 'r.activity_key';
+        $rule = self::fetch(
+            "SELECT r.id, r.activity_key, r.title, r.description, r.points,
+                    (SELECT MAX(v.id) FROM customer_point_rule_versions v WHERE v.rule_id = r.id) AS version_id
+             FROM customer_point_rules r
+             WHERE {$column} = ? AND r.source_type = ? AND r.is_active = 1",
+            [$identifier, $sourceType]
+        );
+        if ($rule && $rule['version_id'] === null) {
+            throw new RuntimeException('Active loyalty rule has no recorded version.');
         }
-        $next = empty($rule['is_active']) ? 1 : 0;
-        self::execute('UPDATE customer_point_rules SET is_active = ?, updated_at = NOW() WHERE id = ?', [$next, (int) $id]);
-        return (bool) $next;
+        return $rule;
     }
 
     public static function saveTier(array $data, $actorId)
@@ -95,6 +148,19 @@ class CustomerLoyalty extends Model
         $color = sanitize_hex_color($data['color'] ?? '', '#d97706');
         $icon = preg_replace('/[^a-z0-9_-]/i', '', (string) ($data['icon_key'] ?? 'award')) ?: 'award';
         $tierActive = $id > 0 ? isset($data['is_active']) : true;
+        $benefits = trim((string) ($data['benefits'] ?? ''));
+        if (mb_strlen($benefits, 'UTF-8') > 500) {
+            throw new InvalidArgumentException('شرح مزایای سطح باید حداکثر ۵۰۰ نویسه باشد.');
+        }
+        $graceDays = null;
+        if (array_key_exists('grace_days', $data)) {
+            $graceDays = filter_var(to_english_digits(trim((string) $data['grace_days'])), FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 0, 'max_range' => 365],
+            ]);
+            if ($graceDays === false) {
+                throw new InvalidArgumentException('مهلت حفظ سطح باید عدد صحیحی بین صفر تا ۳۶۵ روز باشد.');
+            }
+        }
         $values = [
             mb_substr($title, 0, 100, 'UTF-8'), mb_substr($medalTitle, 0, 150, 'UTF-8'),
             mb_substr(trim((string) ($data['description'] ?? '')), 0, 255, 'UTF-8') ?: null,
@@ -105,18 +171,17 @@ class CustomerLoyalty extends Model
                 throw new InvalidArgumentException('سطح وفاداری پیدا نشد.');
             }
             self::execute(
-                'UPDATE customer_loyalty_tiers SET title = ?, medal_title = ?, description = ?, min_points = ?, icon_key = ?, color = ?, sort_order = ?, is_active = ?, updated_at = NOW() WHERE id = ?',
-                array_merge($values, [$id])
+                'UPDATE customer_loyalty_tiers SET title = ?, medal_title = ?, description = ?, min_points = ?, icon_key = ?, color = ?, sort_order = ?, is_active = ?,
+                 benefits = CASE WHEN ? THEN ? ELSE benefits END, grace_days = COALESCE(?, grace_days), updated_at = NOW() WHERE id = ?',
+                array_merge($values, [array_key_exists('benefits', $data) ? 1 : 0, $benefits !== '' ? $benefits : null, $graceDays, $id])
             );
-            if (!empty($values[7])) {
-                self::reconcileCustomersWithPoints();
-            }
+            self::reconcileCustomersWithPoints();
             return $id;
         }
         self::execute(
-            'INSERT INTO customer_loyalty_tiers (slug, title, medal_title, description, min_points, icon_key, color, sort_order, is_active, created_by, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-            array_merge([$slug], $values, [$actorId ? (int) $actorId : null])
+            'INSERT INTO customer_loyalty_tiers (slug, title, medal_title, description, min_points, icon_key, color, sort_order, is_active, benefits, grace_days, created_by, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+            array_merge([$slug], $values, [$benefits !== '' ? $benefits : null, $graceDays ?? 0, $actorId ? (int) $actorId : null])
         );
         $newId = (int) self::lastInsertId();
         if (!empty($values[7])) {
@@ -127,10 +192,17 @@ class CustomerLoyalty extends Model
 
     protected static function reconcileCustomersWithPoints()
     {
-        $customers = self::fetchAll('SELECT DISTINCT customer_id FROM customer_point_ledger ORDER BY customer_id');
-        foreach ($customers as $customer) {
-            self::reconcileCustomer((int) $customer['customer_id']);
-        }
+        $after = 0;
+        do {
+            $customers = self::fetchAll(
+                'SELECT DISTINCT customer_id FROM customer_point_ledger WHERE customer_id > ? ORDER BY customer_id LIMIT 100',
+                [$after]
+            );
+            foreach ($customers as $customer) {
+                $after = (int) $customer['customer_id'];
+                self::reconcileCustomer($after);
+            }
+        } while (count($customers) === 100);
     }
 
     public static function toggleTier($id)
@@ -141,9 +213,7 @@ class CustomerLoyalty extends Model
         }
         $next = empty($tier['is_active']) ? 1 : 0;
         self::execute('UPDATE customer_loyalty_tiers SET is_active = ?, updated_at = NOW() WHERE id = ?', [$next, (int) $id]);
-        if ($next) {
-            self::reconcileCustomersWithPoints();
-        }
+        self::reconcileCustomersWithPoints();
         return (bool) $next;
     }
 
@@ -153,7 +223,7 @@ class CustomerLoyalty extends Model
         if ($note === '') {
             throw new InvalidArgumentException('شرح فعالیت برای ثبت امتیاز الزامی است.');
         }
-        $rule = self::fetch("SELECT * FROM customer_point_rules WHERE id = ? AND source_type = 'manual' AND is_active = 1 LIMIT 1", [(int) $ruleId]);
+        $rule = self::activeRule((int) $ruleId, 'manual');
         if (!$rule) {
             throw new InvalidArgumentException('فعالیت دستی انتخاب‌شده فعال نیست.');
         }
@@ -163,7 +233,7 @@ class CustomerLoyalty extends Model
         }
         $key = 'manual:' . bin2hex(random_bytes(24));
         return self::insertEntry(
-            (int) $customerId, (int) $rule['id'], $rule['activity_key'], $rule['title'], (int) $rule['points'],
+            (int) $customerId, (int) $rule['id'], $rule['version_id'], $rule['activity_key'], $rule['title'], (int) $rule['points'],
             'manual', $note, null, null, $key, $actorId
         );
     }
@@ -175,35 +245,37 @@ class CustomerLoyalty extends Model
         if ($customerId <= 0 || $referenceId <= 0) {
             return false;
         }
-        $rule = self::fetch("SELECT * FROM customer_point_rules WHERE activity_key = ? AND source_type = 'system' AND is_active = 1 LIMIT 1", [(string) $activityKey]);
+        $rule = self::activeRule((string) $activityKey, 'system');
         if (!$rule) {
             return false;
         }
         return self::insertEntry(
-            $customerId, (int) $rule['id'], $rule['activity_key'], $rule['title'], (int) $rule['points'], 'system',
+            $customerId, (int) $rule['id'], $rule['version_id'], $rule['activity_key'], $rule['title'], (int) $rule['points'], 'system',
             trim((string) $note) ?: $rule['description'], (string) $referenceType, $referenceId,
             'system:' . $rule['activity_key'] . ':' . $referenceType . ':' . $referenceId, null
         );
     }
 
-    protected static function insertEntry($customerId, $ruleId, $activityKey, $activityTitle, $points, $sourceType, $note, $referenceType, $referenceId, $idempotencyKey, $actorId)
+    protected static function insertEntry($customerId, $ruleId, $ruleVersionId, $activityKey, $activityTitle, $points, $sourceType, $note, $referenceType, $referenceId, $idempotencyKey, $actorId)
     {
-        $inserted = self::execute(
-            'INSERT IGNORE INTO customer_point_ledger
-             (customer_id, rule_id, activity_key, activity_title, points, source_type, note, reference_type, reference_id, idempotency_key, awarded_by, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-            [
-                (int) $customerId, $ruleId ? (int) $ruleId : null, (string) $activityKey, mb_substr((string) $activityTitle, 0, 150, 'UTF-8'),
-                (int) $points, (string) $sourceType, $note !== '' ? mb_substr((string) $note, 0, 2000, 'UTF-8') : null,
-                $referenceType ?: null, $referenceId ? (int) $referenceId : null, mb_substr((string) $idempotencyKey, 0, 191, 'UTF-8'),
-                $actorId ? (int) $actorId : null,
-            ]
-        );
-        if ($inserted > 0) {
-            self::reconcileCustomer((int) $customerId);
-            return true;
-        }
-        return false;
+        $entry = [
+            (int) $customerId, $ruleId ? (int) $ruleId : null, $ruleVersionId, (string) $activityKey, mb_substr((string) $activityTitle, 0, 150, 'UTF-8'),
+            (int) $points, (string) $sourceType, $note !== '' ? mb_substr((string) $note, 0, 2000, 'UTF-8') : null,
+            $referenceType ?: null, $referenceId ? (int) $referenceId : null, mb_substr((string) $idempotencyKey, 0, 191, 'UTF-8'),
+            $actorId ? (int) $actorId : null,
+        ];
+        return self::withCustomerLock((int) $customerId, static function () use ($customerId, $entry): bool {
+            $inserted = self::execute(
+                'INSERT IGNORE INTO customer_point_ledger
+             (customer_id, rule_id, rule_version_id, activity_key, activity_title, points, source_type, note, reference_type, reference_id, idempotency_key, awarded_by, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+                $entry
+            );
+            if ($inserted > 0) {
+                self::reconcileLockedCustomer((int) $customerId);
+            }
+            return $inserted > 0;
+        });
     }
 
     public static function processSystemEvent($event, array $payload)
@@ -244,7 +316,7 @@ class CustomerLoyalty extends Model
                     i.status AS installment_status, i.due_date, i.last_payment_date, i.effective_settlement_at
              FROM payments p
              JOIN contracts c ON c.id = p.contract_id
-             LEFT JOIN installments i ON i.id = p.installment_id
+             LEFT JOIN installments i ON i.id = p.installment_id AND i.contract_id = c.id
              WHERE p.id = ? LIMIT 1",
             [$paymentId]
         ) : null;
@@ -271,6 +343,10 @@ class CustomerLoyalty extends Model
                 } elseif ($settledDate !== '' && $dueDate !== '' && $settledDate <= $dueDate) {
                     self::awardSystemActivity($customerId, 'payment_on_time', 'payment', $paymentId, 'تکمیل قسط تا تاریخ سررسید');
                 }
+                $effectiveDate = substr((string) ($payment['effective_settlement_at'] ?? ''), 0, 10);
+                if ($payment['contract_status'] !== 'cancelled' && $effectiveDate !== '' && $dueDate !== '' && $effectiveDate <= $dueDate) {
+                    self::awardOnTimeInstallment($customerId, $installmentId, $paymentId);
+                }
             }
         }
         if (($payment['contract_status'] ?? '') === 'completed') {
@@ -281,6 +357,44 @@ class CustomerLoyalty extends Model
     public static function reversePayment($paymentId, $actorId, $reason = '')
     {
         self::reverseReference('payment', (int) $paymentId, $actorId, $reason);
+        $installment = self::fetch(
+            "SELECT i.id, i.status, DATE(i.effective_settlement_at) AS settled_date, i.due_date
+             FROM payments p JOIN installments i ON i.id = p.installment_id AND i.contract_id = p.contract_id
+             WHERE p.id = ?",
+            [(int) $paymentId]
+        );
+        if ($installment && ($installment['status'] !== 'paid' || !$installment['settled_date'] || $installment['settled_date'] > $installment['due_date'])) {
+            $sources = self::fetchAll(
+                "SELECT l.reference_id FROM customer_point_ledger l JOIN payments p ON p.id = l.reference_id
+                 WHERE p.installment_id = ? AND l.activity_key = 'installment_on_time_reward'
+                   AND l.reference_type = 'payment' AND l.source_type = 'system' AND l.points > 0",
+                [(int) $installment['id']]
+            );
+            foreach ($sources as $source) {
+                self::reverseReference('payment', (int) $source['reference_id'], $actorId, $reason, 'installment_on_time_reward');
+            }
+        }
+    }
+
+    private static function awardOnTimeInstallment(int $customerId, int $installmentId, int $paymentId): void
+    {
+        if (!self::activeRule('installment_on_time_reward', 'system')) {
+            return;
+        }
+        self::withCustomerLock($customerId, static function () use ($customerId, $installmentId, $paymentId): void {
+            $outstanding = self::fetch(
+                "SELECT l.id FROM customer_point_ledger l
+                 JOIN payments p ON p.id = l.reference_id AND p.installment_id = ?
+                 LEFT JOIN customer_point_ledger r ON r.idempotency_key = CONCAT('reversal:', l.id)
+                 WHERE l.customer_id = ? AND l.reference_type = 'payment' AND l.source_type = 'system'
+                   AND l.activity_key = 'installment_on_time_reward' AND l.points > 0 AND r.id IS NULL
+                 LIMIT 1 FOR UPDATE",
+                [$installmentId, $customerId]
+            );
+            if (!$outstanding) {
+                self::awardSystemActivity($customerId, 'installment_on_time_reward', 'payment', $paymentId, 'تسویهٔ کامل معتبر قسط تا سررسید');
+            }
+        });
     }
 
     public static function reverseContractCompletion($contractId, $customerId, $actorId, $reason = '')
@@ -302,33 +416,100 @@ class CustomerLoyalty extends Model
             $sql .= ' AND activity_key = ?';
             $params[] = (string) $activityKey;
         }
+        $byCustomer = [];
         foreach (self::fetchAll($sql, $params) as $entry) {
-            self::execute(
-                'INSERT IGNORE INTO customer_point_ledger
-                 (customer_id, rule_id, activity_key, activity_title, points, source_type, note, reference_type, reference_id, idempotency_key, awarded_by, created_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-                [
-                    (int) $entry['customer_id'], $entry['rule_id'] ? (int) $entry['rule_id'] : null, $entry['activity_key'],
-                    mb_substr('برگشت امتیاز: ' . $entry['activity_title'], 0, 150, 'UTF-8'), -(int) $entry['points'], 'reversal',
-                    mb_substr(trim((string) $reason) ?: 'اصلاح فعالیت مرجع', 0, 2000, 'UTF-8'), (string) $referenceType,
-                    (int) $referenceId, 'reversal:' . (int) $entry['id'], $actorId ? (int) $actorId : null,
-                ]
-            );
-            self::reconcileCustomer((int) $entry['customer_id']);
+            $byCustomer[(int) $entry['customer_id']][] = $entry;
+        }
+        ksort($byCustomer);
+        foreach ($byCustomer as $customerId => $entries) {
+            self::withCustomerLock($customerId, static function () use ($customerId, $entries, $reason, $actorId): void {
+                foreach ($entries as $entry) {
+                    $current = self::fetch('SELECT customer_id FROM customer_point_ledger WHERE id = ? FOR UPDATE', [$entry['id']]);
+                    if ((int) ($current['customer_id'] ?? 0) !== $customerId) {
+                        throw new RuntimeException('Loyalty entry ownership changed during reversal. Retry the correction.');
+                    }
+                    self::execute(
+                        'INSERT IGNORE INTO customer_point_ledger
+                         (customer_id, rule_id, rule_version_id, activity_key, activity_title, points, source_type, note,
+                          reference_type, reference_id, idempotency_key, awarded_by, created_at)
+                         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+                        [
+                            $customerId, $entry['rule_id'], $entry['rule_version_id'], $entry['activity_key'],
+                            mb_substr('برگشت امتیاز: ' . $entry['activity_title'], 0, 150, 'UTF-8'), -(int) $entry['points'], 'reversal',
+                            mb_substr(trim((string) $reason) ?: 'اصلاح فعالیت مرجع', 0, 2000, 'UTF-8'), $entry['reference_type'],
+                            (int) $entry['reference_id'], 'reversal:' . (int) $entry['id'], $actorId ? (int) $actorId : null,
+                        ]
+                    );
+                }
+                self::reconcileLockedCustomer($customerId);
+            });
         }
     }
 
-    public static function reconcileCustomer($customerId)
+    public static function reconcileCustomer($customerId, bool $allowGrace = true)
     {
         $customerId = (int) $customerId;
         if ($customerId <= 0) {
             return 0;
         }
-        $points = self::totalPoints($customerId);
+        return self::withCustomerLock($customerId, static fn () => self::reconcileLockedCustomer($customerId, $allowGrace));
+    }
+
+    public static function reconcileExpiredGrace(int $limit): int
+    {
+        $rows = self::fetchAll(
+            'SELECT customer_id FROM customer_loyalty_tier_grace WHERE expires_at <= NOW()
+             ORDER BY expires_at, customer_id LIMIT ' . max(1, min(100, $limit))
+        );
+        foreach ($rows as $row) {
+            self::reconcileCustomer((int) $row['customer_id']);
+        }
+        return count($rows);
+    }
+
+    private static function withCustomerLock(int $customerId, callable $work)
+    {
+        $ownsTransaction = !self::db()->inTransaction();
+        if ($ownsTransaction) {
+            self::begin();
+        }
+        try {
+            self::fetch('SELECT id FROM users WHERE id = ? FOR UPDATE', [$customerId]);
+            $result = $work();
+            if ($ownsTransaction) {
+                self::commit();
+            }
+            return $result;
+        } catch (Throwable $e) {
+            if ($ownsTransaction) {
+                self::rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    private static function reconcileLockedCustomer(int $customerId, bool $allowGrace = true): int
+    {
+        $balance = self::fetch(
+            'SELECT COALESCE(SUM(points), 0) AS total FROM customer_point_ledger WHERE customer_id = ? FOR UPDATE',
+            [$customerId]
+        );
+        $points = max(0, (int) $balance['total']);
+        $tiers = self::fetchAll(
+            'SELECT * FROM customer_loyalty_tiers WHERE is_active = 1 ORDER BY min_points, sort_order, id LOCK IN SHARE MODE'
+        );
+        [$current] = self::tierPosition($points, $tiers);
+        $previous = self::fetch(
+            'SELECT to_tier_id, to_tier_title FROM customer_loyalty_tier_history
+             WHERE customer_id = ? ORDER BY id DESC LIMIT 1 FOR UPDATE',
+            [$customerId]
+        );
+        $effectiveTier = self::tierWithGrace($customerId, $current, $previous, $tiers, $points, $allowGrace);
+        self::recordTierChange($customerId, $effectiveTier, $previous, $points);
         $awarded = 0;
-        foreach (self::tiers(true) as $tier) {
+        foreach ($tiers as $tier) {
             if ($points < (int) $tier['min_points']) {
-                continue;
+                break;
             }
             $inserted = self::execute(
                 'INSERT IGNORE INTO customer_loyalty_tier_awards
@@ -354,6 +535,66 @@ class CustomerLoyalty extends Model
         return $awarded;
     }
 
+    private static function tierWithGrace(int $customerId, ?array $current, ?array $previous, array $tiers, int $points, bool $allowGrace): ?array
+    {
+        $grace = self::fetch(
+            'SELECT tier_id, expires_at > NOW() AS still_valid
+             FROM customer_loyalty_tier_grace WHERE customer_id = ? FOR UPDATE',
+            [$customerId]
+        );
+        $previousId = (int) ($previous['to_tier_id'] ?? 0);
+        if ($allowGrace && $previousId > 0) {
+            foreach ($tiers as $tier) {
+                if ((int) $tier['id'] !== $previousId || $points >= (int) $tier['min_points']) {
+                    continue;
+                }
+                if ($grace && (int) $grace['tier_id'] === $previousId && (bool) $grace['still_valid']) {
+                    return $tier;
+                }
+                if (!$grace && (int) $tier['grace_days'] > 0) {
+                    self::execute(
+                        'INSERT INTO customer_loyalty_tier_grace (customer_id, tier_id, expires_at)
+                         VALUES (?, ?, TIMESTAMPADD(DAY, ?, NOW()))',
+                        [$customerId, $previousId, (int) $tier['grace_days']]
+                    );
+                    return $tier;
+                }
+                break;
+            }
+        }
+        if ($grace) {
+            self::execute('DELETE FROM customer_loyalty_tier_grace WHERE customer_id = ?', [$customerId]);
+        }
+        return $current;
+    }
+
+    private static function recordTierChange(int $customerId, ?array $current, ?array $previous, int $points): void
+    {
+        $previousId = isset($previous['to_tier_id']) ? (int) $previous['to_tier_id'] : null;
+        $currentId = isset($current['id']) ? (int) $current['id'] : null;
+        if ($previousId === $currentId) {
+            return;
+        }
+        self::execute(
+            'INSERT INTO customer_loyalty_tier_history
+                (customer_id, from_tier_id, from_tier_title, to_tier_id, to_tier_title, points_at_change, event_type, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, NOW())',
+            [$customerId, $previousId, $previous['to_tier_title'] ?? null, $currentId, $current['title'] ?? null, $points, 'change']
+        );
+    }
+
+    private static function tierPosition(int $points, array $tiers): array
+    {
+        $current = null;
+        foreach ($tiers as $tier) {
+            if ($points < (int) $tier['min_points']) {
+                return [$current, $tier];
+            }
+            $current = $tier;
+        }
+        return [$current, null];
+    }
+
     public static function totalPoints($customerId)
     {
         $row = self::fetch('SELECT COALESCE(SUM(points), 0) AS total FROM customer_point_ledger WHERE customer_id = ?', [(int) $customerId]);
@@ -377,18 +618,23 @@ class CustomerLoyalty extends Model
             $byId[(int) $row['customer_id']] = max(0, (int) $row['total_points']);
         }
         $tiers = self::tiers(true);
+        $tiersById = array_column($tiers, null, 'id');
+        $activeGrace = self::fetchAll(
+            "SELECT customer_id, tier_id, expires_at FROM customer_loyalty_tier_grace
+             WHERE customer_id IN ({$placeholders}) AND expires_at > NOW()",
+            $ids
+        );
+        $graceByCustomer = array_column($activeGrace, null, 'customer_id');
         $medals = self::medalsForUsers($ids);
         $summaries = [];
         foreach ($ids as $id) {
             $points = $byId[$id] ?? 0;
-            $current = null;
-            $next = null;
-            foreach ($tiers as $tier) {
-                if ($points >= (int) $tier['min_points']) {
-                    $current = $tier;
-                } elseif ($next === null) {
-                    $next = $tier;
-                }
+            [$current, $next] = self::tierPosition($points, $tiers);
+            $grace = $graceByCustomer[$id] ?? null;
+            $heldTier = $tiersById[$grace['tier_id'] ?? 0] ?? null;
+            $held = $heldTier && $points < (int) $heldTier['min_points'];
+            if ($held) {
+                [$current, $next] = self::tierPosition((int) $heldTier['min_points'], $tiers);
             }
             $floor = $current ? (int) $current['min_points'] : 0;
             $progress = $next ? (int) round(max(0, min(1, ($points - $floor) / max(1, (int) $next['min_points'] - $floor))) * 100) : ($current ? 100 : 0);
@@ -398,6 +644,7 @@ class CustomerLoyalty extends Model
                 'next_tier' => $next,
                 'progress' => $progress,
                 'medals' => $medals[$id] ?? [],
+                'grace_expires_at' => $held ? $grace['expires_at'] : null,
             ];
         }
         return $summaries;

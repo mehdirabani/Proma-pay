@@ -54,6 +54,15 @@ final class Customer360Service
         $items = [];
         $sources = [
             [
+                "SELECT 'loyalty' AS kind, id AS source_id, created_at,
+                        CASE WHEN event_type = 'baseline' THEN 'سطح وفاداری در زمان ارتقا' ELSE 'تغییر سطح وفاداری' END AS title,
+                        CASE WHEN event_type = 'baseline' THEN to_tier_title
+                             ELSE CONCAT('از ', COALESCE(from_tier_title, 'تازه‌وارد'), ' به ', COALESCE(to_tier_title, 'تازه‌وارد')) END AS description,
+                        CONCAT('customers/tab/', customer_id, '/loyalty') AS route
+                 FROM customer_loyalty_tier_history WHERE customer_id = ? ORDER BY id DESC LIMIT 30",
+                [$customerId],
+            ],
+            [
                 "SELECT 'contract' AS kind, c.id AS source_id, c.created_at, CONCAT('قرارداد ', c.contract_number) AS title, CONCAT('وضعیت: ', c.status) AS description, CONCAT('contracts/show/', c.id) AS route
                  FROM contracts c WHERE c.customer_id = ? ORDER BY c.id DESC LIMIT 30",
                 [$customerId],
