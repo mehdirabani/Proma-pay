@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 $dsn = (string) getenv('PROMA_LOYALTY_TEST_DSN');
-if (!preg_match('/\Amysql:host=127\.0\.0\.1;port=\d+;dbname=proma_qa_loyalty_(?:versions|tiers|medals);charset=utf8mb4\z/', $dsn)) {
-    fwrite(STDERR, "A fresh local proma_qa_loyalty_versions, proma_qa_loyalty_tiers, or proma_qa_loyalty_medals database is required.\n");
+if (!preg_match('/\Amysql:host=127\.0\.0\.1;port=\d+;dbname=proma_qa_loyalty_(?:versions|tiers|medals|policy);charset=utf8mb4\z/', $dsn)) {
+    fwrite(STDERR, "A fresh local loyalty QA database is required.\n");
     exit(2);
 }
 
@@ -38,6 +38,20 @@ $assert = static function (bool $ok, string $message): void {
 $apply->invoke(null, file_get_contents($root . '/database/migrations/2026_10_08_customer_loyalty_points.sql'));
 Model::execute("CREATE TABLE users (id BIGINT UNSIGNED PRIMARY KEY, role VARCHAR(20) NOT NULL)");
 Model::execute("INSERT INTO users (id, role) VALUES (41, 'customer'), (42, 'customer')");
+Model::execute("CREATE TABLE contracts (
+    id BIGINT UNSIGNED PRIMARY KEY, customer_id BIGINT UNSIGNED NOT NULL,
+    status VARCHAR(16) NOT NULL, updated_at DATETIME NULL
+)");
+Model::execute("CREATE TABLE installments (
+    id BIGINT UNSIGNED PRIMARY KEY, contract_id BIGINT UNSIGNED NOT NULL, status VARCHAR(16) NOT NULL,
+    due_date DATE NOT NULL, effective_settlement_at DATETIME NULL, last_payment_date DATE NULL,
+    remaining_amount INT NULL, base_amount INT NOT NULL DEFAULT 100, paid_amount INT NOT NULL DEFAULT 0
+)");
+Model::execute("CREATE TABLE payments (
+    id BIGINT UNSIGNED PRIMARY KEY, installment_id BIGINT UNSIGNED NOT NULL, contract_id BIGINT UNSIGNED NOT NULL,
+    status VARCHAR(16) NOT NULL, is_corrected TINYINT NOT NULL DEFAULT 0, payment_type VARCHAR(16) NOT NULL DEFAULT 'installment',
+    payment_date DATE NULL, paid_at DATETIME NULL, created_at DATETIME NOT NULL
+)");
 $ruleId = (int) Model::fetch("SELECT id FROM customer_point_rules WHERE activity_key = 'payment_completed'")['id'];
 Model::execute(
     "INSERT INTO customer_point_ledger
@@ -64,6 +78,9 @@ $apply->invoke(null, $tierMigration);
 $benefitMigration = file_get_contents($root . '/database/migrations/2026_12_20_loyalty_tier_benefit_copy.sql');
 $apply->invoke(null, $benefitMigration);
 $apply->invoke(null, $benefitMigration);
+$policyMigration = file_get_contents($root . '/database/migrations/2026_12_20_loyalty_tier_grace_and_payment_reward.sql');
+$apply->invoke(null, $policyMigration);
+$apply->invoke(null, $policyMigration);
 $tierHistory = static fn (int $customerId) => Model::fetchAll(
     'SELECT * FROM customer_loyalty_tier_history WHERE customer_id = ? ORDER BY id',
     [$customerId]
@@ -172,20 +189,20 @@ try {
 }
 echo "INTEGRATION_LOYALTY_TIER_HISTORY_OK\n";
 
-Model::execute("CREATE TABLE contracts (
-    id BIGINT UNSIGNED PRIMARY KEY, customer_id BIGINT UNSIGNED NOT NULL,
-    status VARCHAR(16) NOT NULL, updated_at DATETIME NULL
-)");
-Model::execute("CREATE TABLE installments (
-    id BIGINT UNSIGNED PRIMARY KEY, contract_id BIGINT UNSIGNED NOT NULL, status VARCHAR(16) NOT NULL,
-    due_date DATE NOT NULL, effective_settlement_at DATETIME NULL, last_payment_date DATE NULL,
-    remaining_amount INT NULL, base_amount INT NOT NULL DEFAULT 100, paid_amount INT NOT NULL DEFAULT 0
-)");
-Model::execute("CREATE TABLE payments (
-    id BIGINT UNSIGNED PRIMARY KEY, installment_id BIGINT UNSIGNED NOT NULL, contract_id BIGINT UNSIGNED NOT NULL,
-    status VARCHAR(16) NOT NULL, is_corrected TINYINT NOT NULL DEFAULT 0, payment_type VARCHAR(16) NOT NULL DEFAULT 'installment',
-    payment_date DATE NULL, paid_at DATETIME NULL, created_at DATETIME NOT NULL
-)");
+CustomerLoyalty::saveTier(array_replace($bronze, ['grace_days' => 3]), 77);
+CustomerLoyalty::reversePayment(55, 79, 'Synthetic grace period');
+$retained = CustomerLoyalty::summariesForUsers([41])[41];
+$assert((int) $retained['tier']['id'] === $bronzeId && $retained['grace_expires_at'] && count($tierHistory(41)) === 5, 'The previous tier must remain in effect during grace.');
+CustomerLoyalty::reconcileCustomer(41);
+$assert(CustomerLoyalty::summariesForUsers([41])[41]['grace_expires_at'] === $retained['grace_expires_at'], 'Retrying evaluation must not renew grace.');
+CustomerLoyalty::awardSystemActivity(41, 'payment_completed', 'payment', 56);
+$assert(CustomerLoyalty::summariesForUsers([41])[41]['grace_expires_at'] === null && count($tierHistory(41)) === 5, 'Recovering the threshold should cancel grace without recording a demotion.');
+CustomerLoyalty::reversePayment(56, 79, 'Synthetic expiry');
+Model::execute('UPDATE customer_loyalty_tier_grace SET expires_at = TIMESTAMPADD(SECOND, -1, NOW()) WHERE customer_id = 41');
+$assert(CustomerLoyalty::reconcileExpiredGrace(10) === 1 && CustomerLoyalty::reconcileExpiredGrace(10) === 0, 'Expiry worker must process a deadline once.');
+$assert(CustomerLoyalty::summariesForUsers([41])[41]['tier'] === null && count($tierHistory(41)) === 6, 'Expiry must commit one demotion.');
+echo "INTEGRATION_LOYALTY_TIER_GRACE_OK\n";
+
 Model::execute("INSERT INTO contracts (id, customer_id, status) VALUES (10, 41, 'active'), (11, 41, 'cancelled'), (12, 42, 'active')");
 Model::execute(
     "INSERT INTO installments (id, contract_id, status, due_date, effective_settlement_at, last_payment_date)
@@ -215,3 +232,26 @@ $assert($metrics['on_time_count'] === 2 && $metrics['early_payment_count'] === 1
 $otherMetrics = MedalEvaluationService::metricsFor(42);
 $assert($otherMetrics['on_time_count'] === 1 && $otherMetrics['early_payment_count'] === 1, 'Medal criteria must remain scoped to the customer.');
 echo "INTEGRATION_LOYALTY_MEDAL_SETTLEMENT_OK\n";
+
+$rewardRule = Model::fetch("SELECT id, points, is_active FROM customer_point_rules WHERE activity_key = 'installment_on_time_reward'");
+$assert((int) $rewardRule['points'] === 0 && (int) $rewardRule['is_active'] === 0, 'The new reward must remain disabled and have no preset value.');
+CustomerLoyalty::processSystemEvent('payment.completed', ['payment_id' => 9]);
+$assert($entry('system:installment_on_time_reward:payment:9') === null, 'The default rule must not award points.');
+CustomerLoyalty::updateRule((int) $rewardRule['id'], 7, true, 77);
+foreach ([1, 2, 3, 5, 5, 6, 8, 10] as $paymentId) {
+    CustomerLoyalty::processSystemEvent('payment.completed', ['payment_id' => $paymentId]);
+}
+$award = $entry('system:installment_on_time_reward:payment:5');
+$assert((int) ($award['points'] ?? 0) === 7, 'A complete on-time installment should award the configured points.');
+Model::execute(
+    "INSERT INTO payments (id, installment_id, contract_id, status, payment_date, created_at)
+     VALUES (11, 3, 10, 'paid', '2026-10-13', '2026-10-13')"
+);
+CustomerLoyalty::processSystemEvent('payment.completed', ['payment_id' => 11]);
+$rewardCount = Model::fetch("SELECT COUNT(*) AS total FROM customer_point_ledger WHERE activity_key = 'installment_on_time_reward' AND source_type = 'system'");
+$assert((int) $rewardCount['total'] === 1, 'Partials, late payments, corrections, cancellations and legal costs must not award the bonus.');
+Model::execute("UPDATE installments SET status = 'pending', effective_settlement_at = NULL WHERE id = 3");
+CustomerLoyalty::reversePayment(4, 79, 'Synthetic correction invalidated settlement');
+$reversal = $entry('reversal:' . $award['id']);
+$assert((int) ($reversal['points'] ?? 0) === -7 && $reversal['rule_version_id'] === $award['rule_version_id'], 'A correction invalidating full settlement must reverse the bonus, even when it is attached to a different contributing payment.');
+echo "INTEGRATION_LOYALTY_ON_TIME_REWARD_OK\n";

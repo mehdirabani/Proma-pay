@@ -203,6 +203,9 @@ foreach ($installments as $installment) {
         <?php if (!empty($loyaltyProfile['tier']['benefits'])): ?>
           <p class="mt-3"><strong>مزایای سطح فعلی</strong><br><?= nl2br(e($loyaltyProfile['tier']['benefits'])) ?></p>
         <?php endif; ?>
+        <?php if (!empty($loyaltyProfile['grace_expires_at'])): ?>
+          <p>مهلت حفظ سطح فعلی تا <?= e(jdatetime($loyaltyProfile['grace_expires_at'])) ?></p>
+        <?php endif; ?>
         <div class="proma-role-list">
           <?php foreach (array_slice($loyaltyProfile['medals'] ?? [], 0, 6) as $medal): ?>
             <div class="proma-role-list-item" title="<?= e($medal['description'] ?? '') ?>"><span><strong><?= e($medal['medal_title'] ?? $medal['title']) ?></strong><small><?= e($medal['description'] ?? '') ?></small></span><span class="badge badge-light-warning"><?= to_persian_digits($medal['points'] ?? 0) ?> امتیاز</span></div>

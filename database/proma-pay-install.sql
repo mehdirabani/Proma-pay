@@ -1540,6 +1540,7 @@ CREATE TABLE IF NOT EXISTS customer_loyalty_tiers (
     medal_title VARCHAR(150) NOT NULL,
     description VARCHAR(255) NULL,
     benefits VARCHAR(500) NULL,
+    grace_days SMALLINT UNSIGNED NOT NULL DEFAULT 0,
     min_points INT UNSIGNED NOT NULL,
     icon_key VARCHAR(50) NOT NULL DEFAULT 'award',
     color VARCHAR(20) NOT NULL DEFAULT '#d97706',
@@ -1583,6 +1584,15 @@ CREATE TABLE IF NOT EXISTS customer_loyalty_tier_history (
     CONSTRAINT fk_loyalty_tier_history_to FOREIGN KEY (to_tier_id) REFERENCES customer_loyalty_tiers (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS customer_loyalty_tier_grace (
+    customer_id BIGINT UNSIGNED PRIMARY KEY,
+    tier_id BIGINT UNSIGNED NOT NULL,
+    expires_at DATETIME NOT NULL,
+    KEY idx_loyalty_tier_grace_expiry (expires_at, customer_id),
+    CONSTRAINT fk_loyalty_tier_grace_customer FOREIGN KEY (customer_id) REFERENCES users (id),
+    CONSTRAINT fk_loyalty_tier_grace_tier FOREIGN KEY (tier_id) REFERENCES customer_loyalty_tiers (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 INSERT IGNORE INTO customer_point_rules
     (activity_key, title, description, source_type, points, is_active, sort_order, created_at)
 VALUES
@@ -1591,7 +1601,8 @@ VALUES
     ('payment_on_time', 'تکمیل قسط به‌موقع', 'وقتی قسط به‌طور کامل تا تاریخ سررسید پرداخت شود.', 'system', 10, 1, 30, NOW()),
     ('payment_early', 'تکمیل زودهنگام قسط', 'وقتی قسط به‌طور کامل پیش از سررسید پرداخت شود.', 'system', 15, 1, 40, NOW()),
     ('contract_completed', 'تسویه کامل قرارداد', 'برای تکمیل موفق قرارداد، یک‌بار امتیاز داده می‌شود.', 'system', 50, 1, 50, NOW()),
-    ('identity_verified', 'تأیید هویت', 'پس از تأیید هر دو مدرک هویتی مشتری.', 'system', 30, 1, 60, NOW());
+    ('identity_verified', 'تأیید هویت', 'پس از تأیید هر دو مدرک هویتی مشتری.', 'system', 30, 1, 60, NOW()),
+    ('installment_on_time_reward', 'پاداش خوش‌حسابی قسط', 'برای تسویهٔ کامل و معتبر قسط تا پایان روز سررسید.', 'system', 0, 0, 35, NOW());
 
 INSERT INTO customer_point_rule_versions
     (rule_id, activity_key, activity_title, description, source_type, points, is_active, recorded_by, recorded_at)
