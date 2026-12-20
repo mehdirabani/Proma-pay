@@ -338,7 +338,7 @@ foreach (($contracts ?? []) as $summaryContract) {
               <span class="field-title">نوع سود</span>
               <div class="switch-options" data-exclusive>
                 <label><input type="checkbox" name="interest_type" value="simple"><span>ساده ماهانه</span></label>
-                <label><input type="checkbox" name="interest_type" value="compound" checked><span>مرکب ماهانه</span></label>
+                <label><input type="checkbox" name="interest_type" value="compound" checked><span>مرکب روی مانده</span></label>
               </div>
             </div>
           </div>

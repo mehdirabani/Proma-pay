@@ -982,7 +982,7 @@ class ContractsController extends Controller
             'installment_amount' => money_toman($preview['installment_amount']),
             'total_payable' => money_toman($preview['total_payable']),
         ];
-        $preview['calculation_version'] = 'contract-finance-v1';
+        $preview['calculation_version'] = FinanceHelper::CONTRACT_CALCULATION_VERSION;
         $this->json(['ok' => true, 'preview' => $preview]);
     }
 
