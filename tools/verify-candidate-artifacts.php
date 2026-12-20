@@ -85,7 +85,7 @@ for ($index = 0; $index < $core->numFiles; $index++) {
     $name = str_replace('\\', '/', (string) $core->getNameIndex($index));
     $assert(!preg_match('#(?:^|/)\.env(?:\.[^/]*)?$#i', $name), 'Core archive includes an environment file: ' . $name);
     $assert(strpos(strtolower($name), 'laravel/') !== 0, 'Core archive includes a retired Laravel path: ' . $name);
-    foreach (['bild/', 'dist/', 'docs/', 'electron/', 'scripts/', 'tests/', 'tools/', 'skill/', 'skills/', '.project-graph/', 'output/', 'backups/', '2- themes/'] as $excludedPrefix) {
+    foreach (['bild/', 'dist/', 'docs/', 'electron/', 'scripts/', 'tests/', 'tools/', '.skills/', 'skill/', 'skills/', '.project-graph/', 'output/', 'backups/', '2- themes/'] as $excludedPrefix) {
         // The official V4.0.2 baseline includes this one legacy release note.
         // The differential updater preserves it; all other docs remain excluded.
         $legacyBaselineReleaseNote = strtolower($name) === 'docs/releases/release_notes-v4.0.2.md';

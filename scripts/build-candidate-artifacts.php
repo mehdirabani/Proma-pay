@@ -125,7 +125,7 @@ $coreExcluded = static function (string $relativePath) use ($normalize): bool {
         return false;
     }
     foreach ([
-        '.git/', '.github/', '.agents/', '.appsec-forge/', '.codex/', '.playwright-cli/', '.project-graph/', 'skill/', 'skills/', 'laravel/',
+        '.git/', '.github/', '.agents/', '.appsec-forge/', '.codex/', '.playwright-cli/', '.project-graph/', '.skills/', 'skill/', 'skills/', 'laravel/',
         'backups/', '2- themes/', 'bild/', 'dist/', 'storage/', 'uploads/', '.tmp/', 'tmp/', 'output/', 'plugins/', 'plugin-packages/', 'node_modules/',
         'docs/', 'electron/', 'html/', 'scripts/', 'tests/', 'tools/',
     ] as $prefix) {
@@ -255,7 +255,7 @@ $isOmittedPackagingPath = static function (string $path) use ($normalize, $omitt
     if (ReleaseCompatibility::isOmittedDocumentation($path)) {
         return true;
     }
-    if (strpos($path, 'backups/') === 0 || strpos($path, '.appsec-forge/') === 0) {
+    if (strpos($path, 'backups/') === 0 || strpos($path, '.appsec-forge/') === 0 || strpos($path, '.skills/') === 0) {
         return true;
     }
     foreach ($omittedNonRuntimeAssetRoots as $assetRoot) {
