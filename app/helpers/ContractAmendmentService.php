@@ -184,7 +184,7 @@ final class ContractAmendmentService
         return ['available' => true, 'as_of' => $asOfDate, 'historical_balance_reconstructed' => false, 'snapshot' => $snapshot];
     }
 
-    public static function request($contractId, array $input, $actorId): array
+    public static function request($contractId, array $input, $actorId, bool $customAddition = false): array
     {
         self::requireSchema();
         $contractId = (int) $contractId;
@@ -223,7 +223,7 @@ final class ContractAmendmentService
             if ($previewFingerprint === '' || !hash_equals(self::fingerprint($before), $previewFingerprint)) {
                 throw new InvalidArgumentException('پیش‌نمایش لازم است و نسخه مالی درخواستی باید همان نسخه نمایش‌داده‌شده باشد.');
             }
-            $schedule = self::normaliseProposedSchedule($contractId, $effectiveOn, $input['schedule'], $before['schedule']);
+            $schedule = self::normaliseProposedSchedule($effectiveOn, $input['schedule'], $before['schedule'], $customAddition);
             $future = self::candidateSchedule($before['schedule'], $effectiveOn);
             self::validateProtectedSchedule($future, $schedule);
             $impact = self::impact($terms, $schedule, $future);
@@ -347,6 +347,10 @@ final class ContractAmendmentService
 
     public static function baseStillCurrent(array $amendment): bool
     {
+        $contract = Model::fetch('SELECT status FROM contracts WHERE id = ?', [(int) $amendment['contract_id']]);
+        if (!$contract || in_array($contract['status'], ['cancelled', 'completed', 'closed'], true)) {
+            return false;
+        }
         if (Model::db()->inTransaction()) {
             Model::fetchAll('SELECT id FROM installments WHERE contract_id = ? ORDER BY id FOR UPDATE', [(int) $amendment['contract_id']]);
         }
@@ -369,7 +373,7 @@ final class ContractAmendmentService
         Contract::validateFinancialData($terms);
         if (!array_key_exists('schedule', $input) || !is_array($input['schedule'])) throw new InvalidArgumentException('برنامه اقساط پیشنهادی را کامل کنید.');
         $before = self::snapshot($contractId);
-        $schedule = self::normaliseProposedSchedule($contractId, $effectiveOn, $input['schedule'], $before['schedule']);
+        $schedule = self::normaliseProposedSchedule($effectiveOn, $input['schedule'], $before['schedule']);
         $current = self::candidateSchedule($before['schedule'], $effectiveOn);
         $impact = self::impact($terms, $schedule, $current);
         $changes = self::changedTerms($before['terms'], $terms);
@@ -416,11 +420,6 @@ final class ContractAmendmentService
         self::requireSchema();
         $snapshot = self::snapshot($contractId);
         $effective = date('Y-m-d');
-        $terms = $snapshot['terms'];
-        $terms['months'] = 1 + count(self::candidateSchedule($snapshot['schedule'], '0000-01-01'));
-        if ($terms['months'] > 480) {
-            throw new InvalidArgumentException('تعداد کل اقساط نمی‌تواند از ۴۸۰ بیشتر شود.');
-        }
         $schedule = self::candidateSchedule($snapshot['schedule'], $effective);
         $schedule[] = [
             'installment_id' => 0,
@@ -431,11 +430,11 @@ final class ContractAmendmentService
         return self::request($contractId, [
             'reason' => $input['reason'] ?? '',
             'effective_on' => $effective,
-            'terms' => $terms,
+            'terms' => $snapshot['terms'],
             'schedule' => $schedule,
             'preview_fingerprint' => self::fingerprint($snapshot),
             'idempotency_key' => $input['idempotency_key'] ?? '',
-        ], $actorId);
+        ], $actorId, true);
     }
 
     public static function requestInstallmentChange(int $installmentId, array $requested, int $actorId, string $reason, bool $void = false): array
@@ -565,7 +564,7 @@ final class ContractAmendmentService
         ];
     }
 
-    private static function normaliseProposedSchedule(int $contractId, string $effectiveOn, array $input, array $fullSchedule): array
+    private static function normaliseProposedSchedule(string $effectiveOn, array $input, array $fullSchedule, bool $customAddition = false): array
     {
         $allowed = [];
         $allExisting = [];
@@ -573,7 +572,7 @@ final class ContractAmendmentService
             if ((int) ($row['is_custom'] ?? 0) === 0 && ($row['status'] ?? '') !== 'cancelled') $allExisting[(int) $row['id']] = $row;
         }
         foreach (self::candidateSchedule($fullSchedule, $effectiveOn) as $row) $allowed[(int) $row['id']] = $row;
-        if (count($input) > 480) throw new InvalidArgumentException('برنامه پیشنهادی بیش از حد مجاز ردیف دارد.');
+        if (count($input) > 480 && !$customAddition) throw new InvalidArgumentException('برنامه پیشنهادی بیش از حد مجاز ردیف دارد.');
         $seen = [];
         $seenDates = [];
         $result = [];
@@ -598,11 +597,12 @@ final class ContractAmendmentService
             } elseif ($dueDate < $effectiveOn) {
                 throw new InvalidArgumentException('قسط جدید باید در تاریخ اثرگذاری یا پس از آن سررسید شود.');
             }
-            if (isset($seenDates[$dueDate])) throw new InvalidArgumentException('در برنامه پیشنهادی، تاریخ سررسید تکراری وجود دارد.');
+            if (!$customAddition && isset($seenDates[$dueDate])) throw new InvalidArgumentException('در برنامه پیشنهادی، تاریخ سررسید تکراری وجود دارد.');
             $seenDates[$dueDate] = true;
             $row = ['installment_id' => $installmentId, 'due_date' => $dueDate, 'base_amount' => $amount];
             if ($installmentId === 0) {
                 $row['early_reward_enabled'] = in_array($line['early_reward_enabled'] ?? null, [1, '1'], true) ? 1 : 0;
+                if ($customAddition) $row['is_custom'] = 1;
             }
             $result[] = $row;
         }
@@ -645,6 +645,7 @@ final class ContractAmendmentService
                 $lines[] = ['installment_id' => $id, 'old_due_date' => $old['due_date'] ?? null, 'new_due_date' => $line['due_date'], 'old_amount' => $old ? normalize_money($old['base_amount'] ?? 0) : null, 'new_amount' => (int) $line['base_amount'], 'classification' => $old ? 'changed_future_obligation' : 'new_future_obligation'];
                 if ($id === 0) {
                     $lines[array_key_last($lines)]['early_reward_enabled'] = $line['early_reward_enabled'] ?? null;
+                    $lines[array_key_last($lines)]['is_custom'] = (int) ($line['is_custom'] ?? 0);
                 }
             }
         }

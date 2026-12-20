@@ -132,7 +132,7 @@ foreach (($contracts ?? []) as $summaryContract) {
                 <?php if (!$readOnly): ?><a class="proma-icon-button success" href="<?= e(url('contracts/printDocument/' . $cardContract['id'])) ?>" target="_blank" rel="noopener" title="چاپ قرارداد" aria-label="چاپ قرارداد"><?= proma_icon('printer') ?></a><?php endif; ?>
                 <a class="proma-icon-button success" href="<?= e(url('contracts/booklet/' . $cardContract['id'])) ?>" target="_blank" title="چاپ دفترچه اقساط" aria-label="چاپ دفترچه اقساط"><?= proma_icon('book') ?></a>
                   <?php if (!$readOnly): ?>
-                  <?php if (($cardContract['status'] ?? '') !== 'cancelled'): ?><button class="proma-icon-button danger" type="button" data-open-modal="cancel-contract-<?= (int) $cardContract['id'] ?>" title="لغو قرارداد" aria-label="لغو قرارداد"><?= proma_icon('slash') ?></button><?php endif; ?>
+                  <?php if (!in_array($cardContract['status'] ?? '', ['cancelled', 'completed', 'closed'], true)): ?><button class="proma-icon-button danger" type="button" data-open-modal="cancel-contract-<?= (int) $cardContract['id'] ?>" title="لغو قرارداد" aria-label="لغو قرارداد"><?= proma_icon('slash') ?></button><?php endif; ?>
                 <?php endif; ?>
               </div>
             </div>
@@ -182,7 +182,7 @@ foreach (($contracts ?? []) as $summaryContract) {
             <?php if (!$readOnly): ?><a class="btn small success" href="<?= e(url('contracts/printDocument/' . $contract['id'])) ?>" target="_blank" rel="noopener"><i data-feather="printer"></i> چاپ قرارداد</a><?php endif; ?>
             <?php if (!$readOnly): ?><a class="btn small info" href="<?= e(url('contracts/show/' . (int) $contract['id'] . '#contract-amendments')) ?>">درخواست اصلاح اقساط</a><?php endif; ?>
             <a class="btn small success" href="<?= e(url('contracts/booklet/' . $contract['id'])) ?>" target="_blank">چاپ دفترچه</a>
-            <?php if (!$readOnly && ($contract['status'] ?? '') !== 'cancelled'): ?><button class="btn small danger" type="button" data-open-modal="cancel-contract-<?= (int) $contract['id'] ?>"><i data-feather="slash"></i> لغو</button><?php endif; ?>
+            <?php if (!$readOnly && !in_array($contract['status'] ?? '', ['cancelled', 'completed', 'closed'], true)): ?><button class="btn small danger" type="button" data-open-modal="cancel-contract-<?= (int) $contract['id'] ?>"><i data-feather="slash"></i> لغو</button><?php endif; ?>
             <?php if (!$readOnly): ?><button class="btn small danger icon-only" type="button" data-open-modal="delete-contract-<?= (int) $contract['id'] ?>" title="حذف دائمی قرارداد" aria-label="حذف دائمی قرارداد"><i data-feather="trash-2"></i></button><?php endif; ?>
           </td>
         </tr>

@@ -43,6 +43,7 @@ $renderedDocumentHeader = trim((string) ($document['rendered_header'] ?? '')) ?:
       <div class="actions">
         <a class="btn" href="#contract-installments" data-contract-tab-link="installments"><i data-feather="credit-card"></i> اقساط و پرداخت</a>
         <a class="btn secondary" href="#contract-settlement" data-contract-tab-link="settlement">تسویه قرارداد</a>
+        <?php if ($canManageActiveContract): ?><button class="btn danger" type="button" data-open-modal="cancel-contract-show-<?= (int) $contract['id'] ?>"><i data-feather="slash"></i> لغو قرارداد</button><?php endif; ?>
         <details class="proma-contract-action-menu">
           <summary class="btn secondary"><i data-feather="more-horizontal"></i> بیشتر</summary>
           <div class="actions">
@@ -52,7 +53,6 @@ $renderedDocumentHeader = trim((string) ($document['rendered_header'] ?? '')) ?:
         <?php if ($canManageDocument): ?>
           <?php if ($canManageActiveContract): ?>
             <a class="btn secondary icon-only" href="<?= e(url('contracts', ['open' => 'edit-contract-' . (int) $contract['id']])) ?>" title="ویرایش" aria-label="ویرایش"><i data-feather="edit-2"></i></a>
-            <button class="btn danger" type="button" data-open-modal="cancel-contract-show-<?= (int) $contract['id'] ?>"><i data-feather="slash"></i> لغو قرارداد</button>
           <?php endif; ?>
            <button class="btn danger" type="button" data-open-modal="delete-contract-show-<?= (int) $contract['id'] ?>"><i data-feather="trash-2"></i> حذف دائمی</button>
           <?php if ($canManageActiveContract): ?><form method="post" action="<?= e(url('contracts/generateDocument/' . $contract['id'])) ?>">
@@ -620,7 +620,7 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
         <input type="hidden" name="idempotency_key" value="<?= e(bin2hex(random_bytes(24))) ?>">
         <div class="modal-body form-grid">
           <p>مبلغ این قسط پس از تأیید مدیر دوم و اعمال اصلاحیه به برنامه قرارداد اضافه می‌شود.</p>
-          <label>سررسید<input type="date" name="due_date" min="<?= e(date('Y-m-d')) ?>" required></label>
+          <label>سررسید شمسی<input name="due_date" data-jalali-input inputmode="numeric" placeholder="<?= e(jdate(date('Y-m-d'))) ?>" required></label>
           <label>مبلغ به تومان<input name="base_amount" data-money inputmode="numeric" required></label>
           <label><input type="checkbox" name="early_reward_enabled" value="1"> این قسط می‌تواند مشمول پاداش تسویهٔ زودهنگام شود</label>
           <label>علت افزودن<textarea name="reason" minlength="5" maxlength="4000" required></textarea></label>

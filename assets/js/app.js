@@ -56,7 +56,7 @@
   if (authError && typeof authError.focus === 'function') authError.focus();
 
   const toEnglishDigits = function (value) {
-    return String(value || '').replace(/[۰-۹٠-٩]/g, function (digit) {
+    return String(value ?? '').replace(/[۰-۹٠-٩]/g, function (digit) {
       return '۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'.indexOf(digit) % 10;
     });
   };
@@ -66,13 +66,36 @@
   };
 
   const formatMoney = function (value) {
-    return Math.ceil(Number(value) || 0).toLocaleString('en-US') + ' تومان';
+    return toPersianDigits(Math.ceil(Number(value) || 0).toLocaleString('en-US')) + ' تومان';
   };
 
   const toPersianDigits = function (value) {
-    return String(value || '').replace(/\d/g, function (digit) {
+    return toEnglishDigits(value).replace(/\d/g, function (digit) {
       return '۰۱۲۳۴۵۶۷۸۹'[Number(digit)];
     });
+  };
+
+  const initPersianDisplayDigits = function () {
+    if (document.documentElement.lang !== 'fa') return;
+    const excluded = 'script, style, template, code, pre, svg, textarea, option:not([value]), [contenteditable], [data-preserve-digits]';
+    const localize = function (node) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        if (!node.parentElement || node.parentElement.closest(excluded)) return;
+        const localized = toPersianDigits(node.data);
+        if (localized !== node.data) node.data = localized;
+        return;
+      }
+      if (node.nodeType !== Node.ELEMENT_NODE || node.closest(excluded)) return;
+      const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) localize(walker.currentNode);
+    };
+    localize(document.body);
+    new MutationObserver(function (mutations) {
+      mutations.forEach(function (mutation) {
+        if (mutation.type === 'characterData') localize(mutation.target);
+        else mutation.addedNodes.forEach(localize);
+      });
+    }).observe(document.body, { childList: true, characterData: true, subtree: true });
   };
 
   const gregorianToJalali = function (gy, gm, gd) {
@@ -3727,7 +3750,7 @@
     };
     const money = function (value) {
       const number = Number(value || 0);
-      return number.toLocaleString('en-US') + ' تومان';
+      return formatMoney(number);
     };
     const requestJson = function (url) {
       return fetchWithDeadline(url, {
@@ -4043,6 +4066,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initPromaRichEditors();
     initLazyContractConfirmations();
     initTour();
+    initPersianDisplayDigits();
     initServiceWorker();
   });
 

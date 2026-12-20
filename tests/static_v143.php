@@ -85,4 +85,10 @@ $assert(!preg_match('/\bDELETE\s+FROM\s+auth_login_attempts\b/i', $migration), '
 $assert(strpos($migration, 'idx_profile_request_status_created') !== false, 'V1.4.3 migration lacks profile-review index repair.');
 $assert(!preg_match('/\b(?:DROP\s+TABLE|TRUNCATE\s+TABLE)\b/i', $migration), 'V1.4.3 migration contains a destructive table operation.');
 
+require_once $root . '/app/helpers/functions.php';
+$amendmentUrl = parse_url(url('contracts/show/42#contract-amendments', ['page' => 2]));
+parse_str($amendmentUrl['query'] ?? '', $amendmentQuery);
+$assert($amendmentQuery === ['route' => 'contracts/show/42', 'page' => '2']
+    && ($amendmentUrl['fragment'] ?? '') === 'contract-amendments', 'Contract navigation embeds the tab fragment in the server route.');
+
 echo "STATIC_V143_OK\n";

@@ -386,9 +386,10 @@ class ContractsController extends Controller
         $this->onlyPost();
         $this->authorizeContractAccess(Contract::find((int) $contractId));
         try {
-            ContractAmendmentService::requestAdditionalInstallment((int) $contractId, $_POST, (int) Auth::id());
-            set_flash('success', 'درخواست افزودن قسط برای تأیید مدیر دوم ثبت شد.');
+            $addition = ContractAmendmentService::requestAdditionalInstallment((int) $contractId, $_POST, (int) Auth::id());
+            set_flash('success', 'درخواست افزودن قسط در اصلاحیهٔ شماره ' . to_persian_digits($addition['amendment_number']) . ' ثبت شد. وضعیت و مرحلهٔ بعد در بخش اصلاحیه‌ها آمده است.');
         } catch (Throwable $e) {
+            if (!$e instanceof InvalidArgumentException) ErrorHandler::log('contract_custom_installment_request', $e);
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'درخواست افزودن قسط ثبت نشد.');
         }
         redirect('contracts/show/' . (int) $contractId . '#contract-amendments');
@@ -1188,7 +1189,9 @@ class ContractsController extends Controller
                 $message .= ' تعداد ' . to_persian_digits($result['corrected_payments']) . ' پرداخت همین قرارداد نیز با اصلاحیه مالی صفر شد.';
             }
             set_flash('success', $message);
+            redirect('contracts/show/' . (int) $id);
         } catch (Throwable $e) {
+            if (!$e instanceof InvalidArgumentException) ErrorHandler::log('contract_cancellation', $e);
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'لغو قرارداد انجام نشد.');
         }
         redirect('contracts');

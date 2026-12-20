@@ -151,12 +151,14 @@ function e($value)
 function url($route = '', array $params = [])
 {
     $base = app_base_url();
-    $query = array_merge(['route' => trim($route, '/')], $params);
+    [$path, $fragment] = array_pad(explode('#', (string) $route, 2), 2, '');
+    $query = array_merge(['route' => trim($path, '/')], $params);
     if ($query['route'] === '') {
         unset($query['route']);
     }
     $suffix = http_build_query($query);
-    return $base . '/index.php' . ($suffix ? '?' . $suffix : '');
+    return $base . '/index.php' . ($suffix ? '?' . $suffix : '')
+        . ($fragment !== '' ? '#' . rawurlencode($fragment) : '');
 }
 
 function render_pagination(array $pagination, callable $urlBuilder)
@@ -363,6 +365,8 @@ function to_persian_digits($value)
     return strtr((string) $value, [
         '0' => '۰', '1' => '۱', '2' => '۲', '3' => '۳', '4' => '۴',
         '5' => '۵', '6' => '۶', '7' => '۷', '8' => '۸', '9' => '۹',
+        '٠' => '۰', '١' => '۱', '٢' => '۲', '٣' => '۳', '٤' => '۴',
+        '٥' => '۵', '٦' => '۶', '٧' => '۷', '٨' => '۸', '٩' => '۹',
     ]);
 }
 
@@ -378,7 +382,7 @@ function money_toman($value)
 
 function money_grouped($value): string
 {
-    return preg_replace('/\B(?=(\d{3})+(?!\d))/', ',', (string) normalize_money($value));
+    return to_persian_digits(preg_replace('/\B(?=(\d{3})+(?!\d))/', ',', (string) normalize_money($value)));
 }
 
 function penalty_display_html(array $item)

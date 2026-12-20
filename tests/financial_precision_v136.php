@@ -14,8 +14,8 @@ $assert = static function ($condition, string $message): void {
 };
 
 $assert(MoneyMath::amount('۱٬۲۳۴٬۵۶۷.۵') === 1234568, 'Persian money normalization must use exact integer Tomans.');
-$assert(money_toman('۱٬۰۰۰٬۰۰۰') === '1,000,000 تومان', 'Money must use three-digit comma groups.');
-$assert(money_grouped('9007199254740993') === '9,007,199,254,740,993', 'Formatting must preserve amounts above JavaScript integer precision.');
+$assert(money_toman('۱٬۰۰۰٬۰۰۰') === '۱,۰۰۰,۰۰۰ تومان', 'Money must display Persian digits with three-digit groups.');
+$assert(money_grouped('9007199254740993') === '۹,۰۰۷,۱۹۹,۲۵۴,۷۴۰,۹۹۳', 'Formatting must preserve amounts above JavaScript integer precision.');
 $assert(MoneyMath::rateUnits('2.5%') === 25000, 'Percentage rate must keep four decimal places.');
 $assert(MoneyMath::rateLabel(25000) === '2.5', 'Percentage rate label is not canonical.');
 $assert(MoneyMath::rateForDays(1000000, 100000, 30) === 100000, 'Thirty-day late penalty is incorrect.');

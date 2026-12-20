@@ -81,7 +81,7 @@ $amendmentStatusLabels = [
               <p><strong>دلیل:</strong> <?= nl2br(e($amendment['reason'])) ?></p>
               <?php foreach (($impact['lines'] ?? []) as $line): ?>
                 <?php if (isset($line['early_reward_enabled'])): ?>
-                  <p>قسط جدید با سررسید <?= e(jdate($line['new_due_date'])) ?> · <?= $line['early_reward_enabled'] ? 'مشمول پاداش تسویهٔ زودهنگام طبق شرایط' : 'بدون پاداش تسویهٔ زودهنگام' ?></p>
+                  <p><?= empty($line['is_custom']) ? 'قسط جدید' : 'قسط دلخواه' ?> · <?= money_toman($line['new_amount']) ?> · سررسید <?= e(jdate($line['new_due_date'])) ?> · <?= $line['early_reward_enabled'] ? 'مشمول پاداش تسویهٔ زودهنگام طبق شرایط' : 'بدون پاداش تسویهٔ زودهنگام' ?></p>
                 <?php endif; ?>
               <?php endforeach; ?>
               <p><strong>تاریخ اثرگذاری:</strong> <?= e(jdate($amendment['effective_on'])) ?> · <strong>تأییدکننده:</strong> <?= e($amendment['approved_by_name'] ?? 'تأیید نشده') ?> · <strong>اعمال‌کننده:</strong> <?= e($amendment['applied_by_name'] ?? 'اعمال نشده') ?></p>

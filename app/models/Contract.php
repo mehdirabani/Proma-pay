@@ -1134,7 +1134,6 @@ class Contract extends Model
                     $adminId
                 );
             }
-            $summary = self::cancellationSummary($contractId);
             // Cancellation is a lifecycle operation, not a financial erasure.
             // Paid installments and successful payments remain as immutable history;
             // only open installments leave the collection pipeline below. An explicit
@@ -1143,10 +1142,11 @@ class Contract extends Model
 
             $installments = self::fetchAll(
                 "SELECT id FROM installments
-                 WHERE contract_id = ? AND status != 'cancelled'
+                 WHERE contract_id = ? AND status NOT IN ('paid', 'cancelled')
                  FOR UPDATE",
                 [$contractId]
             );
+            $summary = self::cancellationSummary($contractId);
             $oldStatus = $contract['status'];
             $cancelledInstallmentIds = array_map('intval', array_column($installments, 'id'));
             $cancellationMetadata = json_encode([
@@ -1169,7 +1169,7 @@ class Contract extends Model
                 self::execute(
                     "UPDATE installments
                      SET status = 'cancelled', cancelled_at = NOW(), cancelled_by = ?, cancellation_reason = ?, updated_at = NOW()
-                     WHERE contract_id = ? AND status != 'cancelled'",
+                     WHERE contract_id = ? AND status NOT IN ('paid', 'cancelled')",
                     [(int) $adminId, $reason, $contractId]
                 );
             }
@@ -1371,6 +1371,7 @@ class Contract extends Model
         $currentById = [];
         foreach ($current as $row) $currentById[(int) $row['id']] = $row;
         $proposedById = [];
+        $hasCustomAddition = in_array(1, array_column($schedule, 'is_custom'), true);
         foreach ($schedule as $line) {
             $installmentId = (int) ($line['installment_id'] ?? 0);
             $dueDate = (string) ($line['due_date'] ?? '');
@@ -1412,11 +1413,21 @@ class Contract extends Model
             $baseAmount = normalize_money($line['base_amount']);
             $status = FinanceHelper::status($baseAmount, 0, $dueDate);
             if ($row) {
+                if ($dueDate === (string) $row['due_date'] && $baseAmount === normalize_money($row['base_amount'])) {
+                    continue;
+                }
                 self::execute('UPDATE installments SET due_date = ?, base_amount = ?, remaining_amount = ?, status = ?, updated_at = NOW() WHERE id = ? AND contract_id = ? AND COALESCE(is_custom, 0) = 0', [$dueDate, $baseAmount, $baseAmount, $status, (int) $row['id'], $contractId]);
             } else {
                 $nextNumber++;
-                self::execute('INSERT INTO installments (contract_id, installment_number, due_date, base_amount, paid_amount, remaining_amount, status, is_custom, early_reward_enabled, created_reason, created_at) VALUES (?, ?, ?, ?, 0, ?, ?, 0, ?, ?, NOW())', [$contractId, $nextNumber, $dueDate, $baseAmount, $baseAmount, $status, $line['early_reward_enabled'] ?? null, 'اصلاحیه قرارداد ' . (int) $amendment['amendment_number']]);
+                self::execute(
+                    'INSERT INTO installments (contract_id, installment_number, due_date, base_amount, paid_amount, remaining_amount, status, is_custom, early_reward_enabled, created_reason, created_at) VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, NOW())',
+                    [$contractId, $nextNumber, $dueDate, $baseAmount, $baseAmount, $status, (int) ($line['is_custom'] ?? 0),
+                        $line['early_reward_enabled'] ?? null, 'اصلاحیه قرارداد ' . (int) $amendment['amendment_number']]
+                );
             }
+        }
+        if ($hasCustomAddition) {
+            return;
         }
         $activeRegularCount = (int) (self::fetch("SELECT COUNT(*) AS total FROM installments WHERE contract_id = ? AND COALESCE(is_custom, 0) = 0 AND status != 'cancelled'", [$contractId])['total'] ?? 0);
         if ($activeRegularCount !== (int) ($terms['months'] ?? -1)) {

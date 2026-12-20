@@ -55,16 +55,19 @@ $assert(ContractAmendmentService::approve($voidId, $approverId)['status'] === 'a
 $assert(ContractAmendmentService::apply($voidId, $adminId)['status'] === 'applied', 'Approved installment void did not apply.');
 $assert((Model::fetch('SELECT status FROM installments WHERE id = ?', [(int) $changed[0]['id']])['status'] ?? '') === 'cancelled', 'Installment void did not retain logical cancellation.');
 $assert((int) (Model::fetch('SELECT COUNT(*) AS total FROM installment_voids WHERE installment_id = ?', [(int) $changed[0]['id']])['total'] ?? 0) === 1, 'Installment void lacks immutable record.');
-$additionalInput = ['due_date' => '2027-04-05', 'base_amount' => '1,250,000', 'early_reward_enabled' => '1', 'reason' => 'آزمون افزودن قسط دلخواه', 'idempotency_key' => bin2hex(random_bytes(24))];
+$additionalInput = ['due_date' => jdate($second['due_date']), 'base_amount' => '۱٬۲۵۰٬۰۰۰', 'early_reward_enabled' => '1', 'reason' => 'آزمون افزودن قسط دلخواه', 'idempotency_key' => bin2hex(random_bytes(24))];
+$monthsBeforeAddition = (int) Contract::find($contractId)['months'];
 $addition = ContractAmendmentService::requestAdditionalInstallment($contractId, $additionalInput, $adminId);
-$assert(!Model::fetch('SELECT id FROM installments WHERE contract_id = ? AND due_date = ?', [$contractId, $additionalInput['due_date']]), 'Unapproved addition changed the schedule.');
+$assert(!Model::fetch('SELECT id FROM installments WHERE contract_id = ? AND is_custom = 1', [$contractId]), 'Unapproved addition changed the schedule.');
 $duplicate = ContractAmendmentService::requestAdditionalInstallment($contractId, $additionalInput, $adminId);
 $assert($duplicate['id'] === $addition['id'], 'Retried addition created another amendment.');
 ContractAmendmentService::approve($addition['id'], $approverId);
-ContractAmendmentService::apply($addition['id'], $adminId);
-$newInstallment = Model::fetch('SELECT base_amount, early_reward_enabled FROM installments WHERE contract_id = ? AND due_date = ?', [$contractId, $additionalInput['due_date']]);
+$assert(ContractAmendmentService::apply($addition['id'], $adminId)['status'] === 'applied', 'Approved custom addition did not apply.');
+$assert(!empty(ContractAmendmentService::apply($addition['id'], $adminId)['duplicate']), 'Retried apply did not return the existing financial version.');
+$newInstallment = Model::fetch('SELECT * FROM installments WHERE contract_id = ? AND due_date = ? AND is_custom = 1', [$contractId, $second['due_date']]);
 $assert(normalize_money($newInstallment['base_amount'] ?? 0) === 1250000, 'Approved addition did not retain the entered amount.');
 $assert((int) ($newInstallment['early_reward_enabled'] ?? 0) === 1, 'Approved addition lost the selected reward policy.');
+$assert((int) Contract::find($contractId)['months'] === $monthsBeforeAddition, 'Adding a custom installment changed the regular repayment term.');
 $legalCaseId = 0;
 Model::execute(
     "INSERT INTO legal_cases (customer_id, contract_id, status, stage, notes, expense_amount, legal_referred_at, created_at, updated_at)
@@ -78,7 +81,17 @@ $cost = Model::fetch('SELECT * FROM legal_case_costs WHERE source_legal_log_id =
 $assert(($cost['approval_status'] ?? '') === 'pending_approval', 'New legal cost must require approval.');
 $beforeApproval = ContractLegalCostSummaryService::forContract($contractId);
 $assert(normalize_money($beforeApproval['outstanding_chargeable_legal_costs'] ?? 0) === 0, 'Pending legal cost entered customer debt.');
-LegalCaseCostService::approve((int) $cost['id'], $adminId);
+$assert(Auth::login('qa-approve-' . $suffix, 'Approve#157Pass'), 'QA approver could not sign in.');
+LegalCaseCostService::approve((int) $cost['id'], $approverId);
 $afterApproval = ContractLegalCostSummaryService::forContract($contractId);
 $assert(normalize_money($afterApproval['outstanding_chargeable_legal_costs'] ?? 0) === 50000, 'Approved legal cost was not included in contract debt.');
+Payment::record((int) $second['id'], $contractId, $adminId, normalize_money($second['base_amount']), 'manual', 'paid');
+$beforeCancellation = Contract::cancellationSummary($contractId);
+Contract::cancel($contractId, 'آزمون لغو قرارداد با پرداخت قبلی', $adminId);
+$afterCancellation = Contract::cancellationSummary($contractId);
+$assert(Contract::find($contractId)['status'] === 'cancelled' && $afterCancellation['active_installments'] === 0, 'Cancellation did not remove the contract and open installments from collections.');
+$assert($beforeCancellation['confirmed_payment_count'] === 1 && $afterCancellation['confirmed_payment_amount'] === $beforeCancellation['confirmed_payment_amount'], 'Cancellation changed a successful payment.');
+$assert(Model::fetch('SELECT status FROM installments WHERE id = ?', [$second['id']])['status'] === 'paid', 'Cancellation erased an installment’s paid status.');
+$assert(Model::fetch('SELECT status FROM installments WHERE id = ?', [$newInstallment['id']])['status'] === 'cancelled', 'Cancellation left the custom installment open.');
+$assert(!empty(Contract::cancel($contractId, 'آزمون اجرای دوباره لغو', $adminId)['already_cancelled']), 'Retrying cancellation repeated the operation.');
 echo "INTEGRATION_CONTRACT_INSTALLMENT_MANAGEMENT_V157_OK\n";
