@@ -23,6 +23,9 @@ final class RestoreSchemaService
             '2026_11_29_staff_mfa.sql',
             '2026_11_29_legal_referral_requests.sql',
             '2026_12_18_custom_installment_early_reward.sql',
+            '2026_12_20_loyalty_rule_versions.sql',
+            '2026_12_20_loyalty_tier_benefit_copy.sql',
+            '2026_12_20_loyalty_tier_history.sql',
         ];
         foreach ($names as $name) {
             $sql = file_get_contents(dirname(__DIR__, 2) . '/database/migrations/' . $name);
@@ -37,5 +40,9 @@ final class RestoreSchemaService
         SchemaGuard::requireColumns('system_outbox', ['event_type', 'max_attempts', 'next_attempt_at']);
         SchemaGuard::requireColumns('users', ['customer_password_mode']);
         SchemaGuard::requireColumns('installments', ['early_reward_enabled']);
+        SchemaGuard::requireColumns('customer_point_ledger', ['rule_version_id']);
+        SchemaGuard::requireColumns('customer_point_rule_versions', ['rule_id', 'points']);
+        SchemaGuard::requireColumns('customer_loyalty_tiers', ['benefits']);
+        SchemaGuard::requireColumns('customer_loyalty_tier_history', ['customer_id', 'to_tier_id', 'event_type']);
     }
 }
