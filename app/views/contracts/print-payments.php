@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>گزارش پرداخت قرارداد <?= e($contract['contract_number']) ?></title>
+  <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/contract-print.css')) ?>">
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/payment-report.css')) ?>">
   <script defer src="<?= e(asset_url('assets/js/booklet-print.js')) ?>"></script>
 </head>
-<body class="payment-report-print">
-  <main>
+<body class="payment-report-print" style="<?= e(ContractPrintProfile::styleVariables(ContractPrintProfile::load(Settings::allKeyed()))) ?>">
+  <main class="contract-print-page contract-print-body">
     <button class="payment-report-print-action" type="button" data-print-booklet>چاپ یا ذخیره به‌صورت پی‌دی‌اف</button>
     <header>
       <p>گزارش مالی پیوست پرونده</p>

@@ -11,6 +11,18 @@ $replacements['{{installments_guarantees_table}}'] = '<p>جدول مبلغ و س
 $replacements['{{guarantors_section}}'] = '<p>نام و نام خانوادگی ضامن: ' . $line . ' · کد ملی: ' . $line . ' · تلفن: ' . $line . '</p>';
 $replacements['{{signature_section}}'] = '<p class="blank-signatures">امضای مجموعه ................................  امضای مشتری ................................  امضای ضامن ................................</p>';
 $body = ContractTemplateRenderer::render($template['body_source'], $template['body_format'], $replacements);
+$contract = ['contract_number' => '........................', 'start_date' => date('Y-m-d'), 'customer_name' => '........................'];
+$printProfile = ContractPrintProfile::load($settings);
+$logoPath = trim((string) ($settings['contract_logo_path'] ?? $settings['logo_path'] ?? ''));
+$logoIconPath = trim((string) ($settings['logo_icon_path'] ?? ''));
+$printLogoPath = $logoPath ?: $logoIconPath;
+$logoText = trim((string) ($settings['company_name'] ?? $settings['logo_text'] ?? $settings['system_name'] ?? 'پرما پی'));
+$documentTitle = 'فرم اضطراری قرارداد اجاره به شرط تملیک / امانت‌داری';
+$documentHeader = 'فرم چاپی اضطراری؛ شماره، نام و نام خانوادگی، شماره تماس، مدل گوشی، مدل کالا، ضمانت و ضامن به‌صورت دستی تکمیل شود.';
+$contractNumber = $contract['contract_number'];
+$contractDate = jdate($contract['start_date']);
+$customerName = $contract['customer_name'];
+$documentNumberLabel = 'شماره قرارداد';
 ?>
 <!doctype html>
 <html lang="fa" dir="rtl">
@@ -18,6 +30,7 @@ $body = ContractTemplateRenderer::render($template['body_source'], $template['bo
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>قالب خام قرارداد</title>
+  <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/contract-print.css')) ?>">
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/payment-report.css')) ?>">
   <script defer src="<?= e(asset_url('assets/js/booklet-print.js')) ?>"></script>
   <style>
@@ -30,8 +43,9 @@ $body = ContractTemplateRenderer::render($template['body_source'], $template['bo
     @media print{.blank-contract .blank-tools{display:none}.blank-schedule{break-before:page}}
   </style>
 </head>
-<body class="payment-report-print blank-contract">
-  <main>
+<body class="blank-contract" style="<?= e(ContractPrintProfile::styleVariables($printProfile)) ?>">
+  <main class="contract-print-page contract-print-body">
+    <?php require __DIR__ . '/letterhead.php'; ?>
     <div class="blank-tools">
       <button class="payment-report-print-action" type="button" data-print-booklet>چاپ یا ذخیره پی‌دی‌اف</button>
       <form method="get" action="<?= e(url('contracts/printBlank')) ?>">
@@ -40,13 +54,9 @@ $body = ContractTemplateRenderer::render($template['body_source'], $template['bo
         <button type="submit">تنظیم</button>
       </form>
     </div>
-    <header>
-      <h1>فرم خام قرارداد</h1>
-      <p>شماره قرارداد .............................  تاریخ .............................  تعداد اقساط ............</p>
-    </header>
     <div class="blank-fields">
-      <p>نام مشتری ........................................  کد ملی .............................  تلفن .............................</p>
-      <p>نشانی مشتری ..........................................................................................................</p>
+      <p>نام و نام خانوادگی امانت‌دار ........................................  شماره تماس ........................................</p>
+      <p>مدل گوشی ........................................  مدل کالا ........................................  شماره سریال ........................................</p>
     </div>
     <section><?= $body ?></section>
     <section class="blank-schedule">
