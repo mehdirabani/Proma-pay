@@ -1511,7 +1511,7 @@
       this.request = null;
       this.sequence = 0;
       this.inFlightKey = '';
-      this.lastSuccessfulKey = '';
+      this.pendingKey = '';
       this.cache = new Map();
     }
 
@@ -1563,25 +1563,27 @@
     }
 
     schedulePreview() {
-      this.syncLocal();
       const payload = this.payload();
       if (!payload || !this.isActive() || !this.options.endpoint) {
         this.cancel();
+        this.syncLocal();
         return;
       }
       const key = JSON.stringify(payload);
-      if (key === this.lastSuccessfulKey || key === this.inFlightKey) return;
+      if (key === this.pendingKey || key === this.inFlightKey) return;
+      this.cancel();
+      this.syncLocal();
       const cached = this.cache.get(key);
       if (cached && cached.expiresAt > Date.now()) {
-        this.lastSuccessfulKey = key;
         this.options.render(cached.formatted);
         return;
       }
-      window.clearTimeout(this.timer);
-      this.timer = window.setTimeout(() => this.requestPreview(key, payload), 650);
+      this.pendingKey = key;
+      this.timer = window.setTimeout(() => this.requestPreview(key, payload), 250);
     }
 
     requestPreview(key, payload) {
+      this.pendingKey = '';
       if (!this.isActive() || key !== JSON.stringify(this.payload() || {})) return;
       this.cancelRequest();
       const sequence = ++this.sequence;
@@ -1592,13 +1594,19 @@
       fetchWithDeadline(url.toString(), this.request ? { signal: this.request.signal, headers: { Accept: 'application/json' } } : { headers: { Accept: 'application/json' } }, 10000)
         .then((response) => response.json())
         .then((json) => {
-          if (sequence !== this.sequence || !this.isActive() || !json || !json.ok || !json.preview || !json.preview.formatted) return;
-          this.lastSuccessfulKey = key;
+          if (sequence !== this.sequence || !this.isActive() || key !== JSON.stringify(this.payload())) return;
+          if (!json || !json.ok || !json.preview || !json.preview.formatted) {
+            this.options.setError(json && json.message ? json.message : 'پیش‌نمایش اقساط در دسترس نیست.');
+            return;
+          }
+          if (this.cache.size >= 32) this.cache.delete(this.cache.keys().next().value);
           this.cache.set(key, { formatted: json.preview.formatted, expiresAt: Date.now() + 60000 });
           this.options.render(json.preview.formatted);
         })
         .catch((error) => {
-          if (!error || error.name !== 'AbortError') this.lastSuccessfulKey = '';
+          if (sequence === this.sequence && this.isActive() && (!error || error.name !== 'AbortError')) {
+            this.options.setError('پیش‌نمایش اقساط در دسترس نیست.');
+          }
         })
         .finally(() => {
           if (sequence === this.sequence) this.inFlightKey = '';
@@ -1614,6 +1622,7 @@
     cancel() {
       window.clearTimeout(this.timer);
       this.timer = null;
+      this.pendingKey = '';
       ++this.sequence;
       this.cancelRequest();
     }

@@ -18,7 +18,7 @@ foreach ([
     'class ContractPreviewController',
     'contractPreviewInitialized',
     "proma:modal-closed",
-    'window.setTimeout(() => this.requestPreview(key, payload), 650)',
+    'window.setTimeout(() => this.requestPreview(key, payload), 250)',
     'this.cancelRequest();',
     'sequence !== this.sequence',
     'this.form.getClientRects().length > 0',

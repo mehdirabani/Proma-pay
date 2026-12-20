@@ -15,15 +15,26 @@ class FinanceHelper
             return 0;
         }
         $rate = MoneyMath::rateUnits($monthlyRate);
-        if ($interestType === 'compound') {
+        if ($interestType === 'compound' && $rate > 0) {
             $total = $principal;
             for ($month = 0; $month < $months; $month++) {
                 $total = MoneyMath::applyMonthlyRate($total, $rate);
+                if ($total === PHP_INT_MAX) {
+                    throw new InvalidArgumentException('مبلغ کل اقساط از محدودهٔ قابل محاسبه بیشتر است.');
+                }
             }
         } else {
-            $total = $principal + MoneyMath::rateForDays($principal, $rate, $months * 30);
+            $interest = MoneyMath::ceilMulDiv($principal, $rate * $months, MoneyMath::PERCENT_DENOMINATOR);
+            if ($interest > PHP_INT_MAX - $principal) {
+                throw new InvalidArgumentException('مبلغ کل اقساط از محدودهٔ قابل محاسبه بیشتر است.');
+            }
+            $total = $principal + $interest;
         }
-        return self::roundInstallmentAmount(MoneyMath::ceilDiv($total, $months));
+        $installment = self::roundInstallmentAmount(MoneyMath::ceilDiv($total, $months));
+        if ($installment > 9999999999999999 || $installment > intdiv(PHP_INT_MAX, $months)) {
+            throw new InvalidArgumentException('مبلغ اقساط از محدودهٔ قابل ثبت بیشتر است.');
+        }
+        return $installment;
     }
 
     public static function roundInstallmentAmount($amount)

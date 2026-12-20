@@ -950,13 +950,17 @@ class ContractsController extends Controller
         if ($principal <= 0 || $downPayment > $principal || $months < 1 || $months > 480 || !preg_match('/^\d+(?:\.\d{1,4})?$/', $rate) || (float) $rate > 100) {
             $this->json(['ok' => false, 'message' => 'پارامترهای پیش‌نمایش قرارداد معتبر نیستند.'], 422);
         }
-        $preview = FinanceHelper::contractPreview(
-            $principal,
-            $downPayment,
-            $months,
-            $rate,
-            $interestType
-        );
+        try {
+            $preview = FinanceHelper::contractPreview(
+                $principal,
+                $downPayment,
+                $months,
+                $rate,
+                $interestType
+            );
+        } catch (InvalidArgumentException $e) {
+            $this->json(['ok' => false, 'message' => $e->getMessage()], 422);
+        }
         $preview['formatted'] = [
             'principal_amount' => money_toman($preview['principal_amount']),
             'down_payment_amount' => money_toman($preview['down_payment_amount']),

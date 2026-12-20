@@ -20,6 +20,21 @@ $assert(MoneyMath::rateForDays(1000000, 100000, 30) === 100000, 'Thirty-day late
 $assert(MoneyMath::applyMonthlyRate(1000000, 25000) === 1025000, 'Compound monthly rate is incorrect.');
 $assert(FinanceHelper::installmentAmount(1000000, 2, '5', 'simple') === 600000, 'Simple installment rounding is incorrect.');
 $assert(FinanceHelper::installmentAmount(1000000, 2, '5', 'compound') === 600000, 'Compound installment rounding is incorrect.');
+foreach ([12, 13, 122, 123, 480] as $term) {
+    // Choose a principal divisible by the term so the expected value is exact.
+    $principal = $term * 10000000;
+    $preview = FinanceHelper::contractPreview($principal + 1000000, 1000000, $term, '1', 'simple');
+    $expected = 10000000 + $term * 100000;
+    $assert($preview['installment_amount'] === $expected, "Incorrect payment at {$term} months.");
+    $assert($preview['total_payable'] === $expected * $term, "Incorrect total at {$term} months.");
+}
+$assert(FinanceHelper::installmentAmount(13000000, 13, '5', 'compound') === 1900000, 'Compound installment at 13 months is incorrect.');
+try {
+    FinanceHelper::installmentAmount(100000000, 480, '100', 'compound');
+    throw new RuntimeException('An unrepresentable schedule was accepted.');
+} catch (InvalidArgumentException $expected) {
+    // A calculation outside the supported monetary range must fail explicitly.
+}
 
 $settings = [
     'monthly_penalty_rate' => '10',
