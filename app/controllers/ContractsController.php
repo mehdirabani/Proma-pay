@@ -1165,7 +1165,7 @@ class ContractsController extends Controller
             $result = Contract::cancel((int) $id, $_POST['cancellation_reason'] ?? '', Auth::id(), !empty($_POST['correct_contract_payments']));
             $message = !empty($result['already_cancelled'])
                 ? 'این قرارداد قبلاً لغو شده است و نیازی به اجرای دوباره ندارد.'
-                : 'قرارداد و اقساط فعال آن با موفقیت لغو شدند. سوابق مالی و تاریخی حفظ شده است.';
+                : 'قرارداد لغو شد؛ اقساط باز از چرخه وصول خارج شدند و سوابق مالی و تاریخی حفظ شد.';
             if (!empty($result['corrected_payments'])) {
                 $message .= ' تعداد ' . to_persian_digits($result['corrected_payments']) . ' پرداخت همین قرارداد نیز با اصلاحیه مالی صفر شد.';
             }

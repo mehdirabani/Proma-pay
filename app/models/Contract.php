@@ -1135,11 +1135,11 @@ class Contract extends Model
                 );
             }
             $summary = self::cancellationSummary($contractId);
-            if ((int) $summary['confirmed_payment_count'] > 0 || normalize_money($summary['confirmed_payment_amount'] ?? 0) > 0 || (int) $summary['paid_installments'] > 0) {
-                throw new InvalidArgumentException(
-                    'این قرارداد دارای پرداخت مؤثر است. مبلغ پرداختی ' . money_toman($summary['confirmed_payment_amount']) . ' است؛ برای ادامه باید گزینه اصلاحیه مالی همین قرارداد را فعال کنید.'
-                );
-            }
+            // Cancellation is a lifecycle operation, not a financial erasure.
+            // Paid installments and successful payments remain as immutable history;
+            // only open installments leave the collection pipeline below. An explicit
+            // correction request is still supported for operators who have separately
+            // approved that accounting action.
 
             $installments = self::fetchAll(
                 "SELECT id FROM installments

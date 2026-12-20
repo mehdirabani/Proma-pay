@@ -334,6 +334,28 @@ class CustomersController extends Controller
         $this->render('customers/tabs/' . $tab, $data, null);
     }
 
+    public function printPayments($id)
+    {
+        $this->requireRole('admin');
+        $customer = User::find((int) $id);
+        if (!$customer || ($customer['role'] ?? '') !== 'customer') {
+            ErrorHandler::abort(404);
+        }
+        $payments = [];
+        for ($page = 0; $page < 25; $page++) {
+            $batch = Payment::logs(['customer_id' => (int) $id, 'limit' => 200, 'offset' => $page * 200]);
+            $payments = array_merge($payments, $batch);
+            if (count($batch) < 200) break;
+        }
+        $settings = Settings::allKeyed();
+        $this->render('customers/print-payments', [
+            'customer' => $customer,
+            'payments' => $payments,
+            'settings' => $settings,
+            'printProfile' => ContractPrintProfile::load($settings),
+        ], null);
+    }
+
     public function identityDocument($id)
     {
         $this->requireRole('admin');
