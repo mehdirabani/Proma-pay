@@ -3,8 +3,8 @@
 declare(strict_types=1);
 
 $dsn = (string) getenv('PROMA_LOYALTY_TEST_DSN');
-if (!preg_match('/\Amysql:host=127\.0\.0\.1;port=\d+;dbname=proma_qa_loyalty_(?:versions|tiers);charset=utf8mb4\z/', $dsn)) {
-    fwrite(STDERR, "A fresh local proma_qa_loyalty_versions or proma_qa_loyalty_tiers database is required.\n");
+if (!preg_match('/\Amysql:host=127\.0\.0\.1;port=\d+;dbname=proma_qa_loyalty_(?:versions|tiers|medals);charset=utf8mb4\z/', $dsn)) {
+    fwrite(STDERR, "A fresh local proma_qa_loyalty_versions, proma_qa_loyalty_tiers, or proma_qa_loyalty_medals database is required.\n");
     exit(2);
 }
 
@@ -14,6 +14,7 @@ require $root . '/app/helpers/functions.php';
 require $root . '/app/helpers/ScriptUpdateService.php';
 require $root . '/app/models/CustomerLoyalty.php';
 require $root . '/app/models/Customer360Service.php';
+require $root . '/app/helpers/MedalEvaluationService.php';
 
 $user = getenv('PROMA_LOYALTY_TEST_USER') ?: 'root';
 $password = (string) getenv('PROMA_LOYALTY_TEST_PASSWORD');
@@ -60,6 +61,9 @@ Model::execute(
 $tierMigration = file_get_contents($root . '/database/migrations/2026_12_20_loyalty_tier_history.sql');
 $apply->invoke(null, $tierMigration);
 $apply->invoke(null, $tierMigration);
+$benefitMigration = file_get_contents($root . '/database/migrations/2026_12_20_loyalty_tier_benefit_copy.sql');
+$apply->invoke(null, $benefitMigration);
+$apply->invoke(null, $benefitMigration);
 $tierHistory = static fn (int $customerId) => Model::fetchAll(
     'SELECT * FROM customer_loyalty_tier_history WHERE customer_id = ? ORDER BY id',
     [$customerId]
@@ -141,6 +145,20 @@ $assert(count($tierHistory(41)) === 5 && count(CustomerLoyalty::medalsForUsers([
 $timeline = Customer360Service::timeline(41);
 $assert(count($timeline) === 5 && $timeline[0]['route'] === 'customers/tab/41/loyalty', 'The existing customer timeline must show only this customer’s transitions.');
 
+$benefit = 'راهنمای استفاده از خدمات باشگاه';
+$bronze = Model::fetch('SELECT * FROM customer_loyalty_tiers WHERE id = ?', [$bronzeId]);
+$bronze['is_active'] = 1;
+CustomerLoyalty::saveTier(array_replace($bronze, ['benefits' => $benefit]), 77);
+unset($bronze['benefits']);
+CustomerLoyalty::saveTier($bronze, 77);
+$assert(CustomerLoyalty::summariesForUsers([41])[41]['tier']['benefits'] === $benefit, 'Saving an existing tier without a benefits input must preserve its description.');
+$assert(CustomerLoyalty::totalPoints(41) === 120 && count($tierHistory(41)) === 5, 'Updating descriptive benefits must leave points and tier history unchanged.');
+$extraTier = CustomerLoyalty::saveTier([
+    'slug' => 'qa_top', 'title' => 'Synthetic top tier', 'medal_title' => 'Synthetic medal',
+    'min_points' => 9999, 'benefits' => 'Synthetic benefits',
+], 77);
+$assert(Model::fetch('SELECT benefits FROM customer_loyalty_tiers WHERE id = ?', [$extraTier])['benefits'] === 'Synthetic benefits', 'A new tier must retain its benefits description.');
+
 $lock->beginTransaction();
 $lock->query('SELECT id FROM users WHERE id = 41 FOR UPDATE')->closeCursor();
 try {
@@ -153,3 +171,47 @@ try {
     $lock->rollBack();
 }
 echo "INTEGRATION_LOYALTY_TIER_HISTORY_OK\n";
+
+Model::execute("CREATE TABLE contracts (
+    id BIGINT UNSIGNED PRIMARY KEY, customer_id BIGINT UNSIGNED NOT NULL,
+    status VARCHAR(16) NOT NULL, updated_at DATETIME NULL
+)");
+Model::execute("CREATE TABLE installments (
+    id BIGINT UNSIGNED PRIMARY KEY, contract_id BIGINT UNSIGNED NOT NULL, status VARCHAR(16) NOT NULL,
+    due_date DATE NOT NULL, effective_settlement_at DATETIME NULL, last_payment_date DATE NULL,
+    remaining_amount INT NULL, base_amount INT NOT NULL DEFAULT 100, paid_amount INT NOT NULL DEFAULT 0
+)");
+Model::execute("CREATE TABLE payments (
+    id BIGINT UNSIGNED PRIMARY KEY, installment_id BIGINT UNSIGNED NOT NULL, contract_id BIGINT UNSIGNED NOT NULL,
+    status VARCHAR(16) NOT NULL, is_corrected TINYINT NOT NULL DEFAULT 0, payment_type VARCHAR(16) NOT NULL DEFAULT 'installment',
+    payment_date DATE NULL, paid_at DATETIME NULL, created_at DATETIME NOT NULL
+)");
+Model::execute("INSERT INTO contracts (id, customer_id, status) VALUES (10, 41, 'active'), (11, 41, 'cancelled'), (12, 42, 'active')");
+Model::execute(
+    "INSERT INTO installments (id, contract_id, status, due_date, effective_settlement_at, last_payment_date)
+     VALUES (1, 10, 'pending', '2026-10-10', NULL, '2026-10-08'),
+            (2, 10, 'paid', '2026-10-10', '2026-10-11', '2026-10-11'),
+            (3, 10, 'paid', '2026-10-10', '2026-10-10', '2026-10-12'),
+            (4, 10, 'paid', '2026-10-10', NULL, NULL),
+            (5, 11, 'paid', '2026-10-10', '2026-10-08', '2026-10-08'),
+            (6, 12, 'paid', '2026-10-10', '2026-10-08', '2026-10-08'),
+            (7, 10, 'paid', '2026-10-10', '2026-10-08', '2026-10-08')"
+);
+Model::execute(
+    "INSERT INTO payments (id, installment_id, contract_id, status, is_corrected, payment_type, payment_date, created_at)
+     VALUES (1, 1, 10, 'paid', 0, 'installment', '2026-10-08', '2026-10-08'),
+            (2, 2, 10, 'paid', 0, 'installment', '2026-10-08', '2026-10-08'),
+            (3, 2, 10, 'paid', 0, 'installment', '2026-10-11', '2026-10-11'),
+            (4, 3, 10, 'paid', 0, 'installment', '2026-10-10', '2026-10-10'),
+            (5, 3, 10, 'paid', 0, 'installment', '2026-10-12', '2026-10-12'),
+            (6, 4, 10, 'paid', 1, 'installment', '2026-10-11', '2026-10-11'),
+            (7, 4, 10, 'paid', 0, 'installment', '2026-10-09', '2026-10-11'),
+            (8, 5, 11, 'paid', 0, 'installment', '2026-10-08', '2026-10-08'),
+            (9, 6, 12, 'paid', 0, 'installment', '2026-10-08', '2026-10-08'),
+            (10, 7, 10, 'paid', 0, 'legal_cost', '2026-10-08', '2026-10-08')"
+);
+$metrics = MedalEvaluationService::metricsFor(41);
+$assert($metrics['on_time_count'] === 2 && $metrics['early_payment_count'] === 1, 'Medal criteria must count complete settlement, using the effective date before legacy fallbacks.');
+$otherMetrics = MedalEvaluationService::metricsFor(42);
+$assert($otherMetrics['on_time_count'] === 1 && $otherMetrics['early_payment_count'] === 1, 'Medal criteria must remain scoped to the customer.');
+echo "INTEGRATION_LOYALTY_MEDAL_SETTLEMENT_OK\n";

@@ -1539,6 +1539,7 @@ CREATE TABLE IF NOT EXISTS customer_loyalty_tiers (
     title VARCHAR(100) NOT NULL,
     medal_title VARCHAR(150) NOT NULL,
     description VARCHAR(255) NULL,
+    benefits VARCHAR(500) NULL,
     min_points INT UNSIGNED NOT NULL,
     icon_key VARCHAR(50) NOT NULL DEFAULT 'award',
     color VARCHAR(20) NOT NULL DEFAULT '#d97706',

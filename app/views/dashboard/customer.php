@@ -200,6 +200,9 @@ foreach ($installments as $installment) {
           <span><strong><?= to_persian_digits($loyaltyProfile['progress'] ?? 0) ?>٪</strong><small>تا سطح بعد</small></span>
         </div>
         <?php if (!empty($loyaltyProfile['next_tier'])): ?><p class="mt-3">برای رسیدن به سطح <?= e($loyaltyProfile['next_tier']['title']) ?>، <?= to_persian_digits(max(0, (int) $loyaltyProfile['next_tier']['min_points'] - (int) $loyaltyProfile['points'])) ?> امتیاز دیگر لازم است.</p><progress max="100" value="<?= max(0, min(100, (int) ($loyaltyProfile['progress'] ?? 0))) ?>" aria-label="پیشرفت تا سطح بعد"></progress><?php endif; ?>
+        <?php if (!empty($loyaltyProfile['tier']['benefits'])): ?>
+          <p class="mt-3"><strong>مزایای سطح فعلی</strong><br><?= nl2br(e($loyaltyProfile['tier']['benefits'])) ?></p>
+        <?php endif; ?>
         <div class="proma-role-list">
           <?php foreach (array_slice($loyaltyProfile['medals'] ?? [], 0, 6) as $medal): ?>
             <div class="proma-role-list-item" title="<?= e($medal['description'] ?? '') ?>"><span><strong><?= e($medal['medal_title'] ?? $medal['title']) ?></strong><small><?= e($medal['description'] ?? '') ?></small></span><span class="badge badge-light-warning"><?= to_persian_digits($medal['points'] ?? 0) ?> امتیاز</span></div>

@@ -145,6 +145,10 @@ class CustomerLoyalty extends Model
         $color = sanitize_hex_color($data['color'] ?? '', '#d97706');
         $icon = preg_replace('/[^a-z0-9_-]/i', '', (string) ($data['icon_key'] ?? 'award')) ?: 'award';
         $tierActive = $id > 0 ? isset($data['is_active']) : true;
+        $benefits = trim((string) ($data['benefits'] ?? ''));
+        if (mb_strlen($benefits, 'UTF-8') > 500) {
+            throw new InvalidArgumentException('شرح مزایای سطح باید حداکثر ۵۰۰ نویسه باشد.');
+        }
         $values = [
             mb_substr($title, 0, 100, 'UTF-8'), mb_substr($medalTitle, 0, 150, 'UTF-8'),
             mb_substr(trim((string) ($data['description'] ?? '')), 0, 255, 'UTF-8') ?: null,
@@ -155,16 +159,17 @@ class CustomerLoyalty extends Model
                 throw new InvalidArgumentException('سطح وفاداری پیدا نشد.');
             }
             self::execute(
-                'UPDATE customer_loyalty_tiers SET title = ?, medal_title = ?, description = ?, min_points = ?, icon_key = ?, color = ?, sort_order = ?, is_active = ?, updated_at = NOW() WHERE id = ?',
-                array_merge($values, [$id])
+                'UPDATE customer_loyalty_tiers SET title = ?, medal_title = ?, description = ?, min_points = ?, icon_key = ?, color = ?, sort_order = ?, is_active = ?,
+                 benefits = CASE WHEN ? THEN ? ELSE benefits END, updated_at = NOW() WHERE id = ?',
+                array_merge($values, [array_key_exists('benefits', $data) ? 1 : 0, $benefits !== '' ? $benefits : null, $id])
             );
             self::reconcileCustomersWithPoints();
             return $id;
         }
         self::execute(
-            'INSERT INTO customer_loyalty_tiers (slug, title, medal_title, description, min_points, icon_key, color, sort_order, is_active, created_by, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
-            array_merge([$slug], $values, [$actorId ? (int) $actorId : null])
+            'INSERT INTO customer_loyalty_tiers (slug, title, medal_title, description, min_points, icon_key, color, sort_order, is_active, benefits, created_by, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+            array_merge([$slug], $values, [$benefits !== '' ? $benefits : null, $actorId ? (int) $actorId : null])
         );
         $newId = (int) self::lastInsertId();
         if (!empty($values[7])) {
