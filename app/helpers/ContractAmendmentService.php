@@ -426,6 +426,7 @@ final class ContractAmendmentService
             'installment_id' => 0,
             'due_date' => parse_jalali_date($input['due_date'] ?? ''),
             'base_amount' => $input['base_amount'] ?? '',
+            'early_reward_enabled' => $input['early_reward_enabled'] ?? null,
         ];
         return self::request($contractId, [
             'reason' => $input['reason'] ?? '',
@@ -599,7 +600,11 @@ final class ContractAmendmentService
             }
             if (isset($seenDates[$dueDate])) throw new InvalidArgumentException('در برنامه پیشنهادی، تاریخ سررسید تکراری وجود دارد.');
             $seenDates[$dueDate] = true;
-            $result[] = ['installment_id' => $installmentId, 'due_date' => $dueDate, 'base_amount' => $amount];
+            $row = ['installment_id' => $installmentId, 'due_date' => $dueDate, 'base_amount' => $amount];
+            if ($installmentId === 0) {
+                $row['early_reward_enabled'] = in_array($line['early_reward_enabled'] ?? null, [1, '1'], true) ? 1 : 0;
+            }
+            $result[] = $row;
         }
         usort($result, static function ($a, $b) { return [$a['due_date'], $a['installment_id']] <=> [$b['due_date'], $b['installment_id']]; });
         self::validateProtectedSchedule(array_values($allowed), $result);
@@ -638,6 +643,9 @@ final class ContractAmendmentService
             $old = $id > 0 ? ($currentById[$id] ?? null) : null;
             if (!$old || (string) $old['due_date'] !== $line['due_date'] || normalize_money($old['base_amount'] ?? 0) !== (int) $line['base_amount']) {
                 $lines[] = ['installment_id' => $id, 'old_due_date' => $old['due_date'] ?? null, 'new_due_date' => $line['due_date'], 'old_amount' => $old ? normalize_money($old['base_amount'] ?? 0) : null, 'new_amount' => (int) $line['base_amount'], 'classification' => $old ? 'changed_future_obligation' : 'new_future_obligation'];
+                if ($id === 0) {
+                    $lines[array_key_last($lines)]['early_reward_enabled'] = $line['early_reward_enabled'] ?? null;
+                }
             }
         }
         foreach ($current as $row) {

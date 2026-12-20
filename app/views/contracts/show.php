@@ -622,6 +622,7 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
           <p>مبلغ این قسط پس از تأیید مدیر دوم و اعمال اصلاحیه به برنامه قرارداد اضافه می‌شود.</p>
           <label>سررسید<input type="date" name="due_date" min="<?= e(date('Y-m-d')) ?>" required></label>
           <label>مبلغ به تومان<input name="base_amount" data-money inputmode="numeric" required></label>
+          <label><input type="checkbox" name="early_reward_enabled" value="1"> این قسط می‌تواند مشمول پاداش تسویهٔ زودهنگام شود</label>
           <label>علت افزودن<textarea name="reason" minlength="5" maxlength="4000" required></textarea></label>
         </div>
         <div class="modal-footer"><button class="btn" type="submit">ثبت درخواست افزودن</button><button class="btn secondary" type="button" data-close-modal>انصراف</button></div>

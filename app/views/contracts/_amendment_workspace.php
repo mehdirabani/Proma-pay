@@ -62,7 +62,7 @@ $amendmentStatusLabels = [
                       <td><?php if (!$rowLocked): ?><button class="btn small danger" type="button" data-remove-amendment-row>حذف از برنامه آینده</button><?php else: ?>—<?php endif; ?></td>
                     </tr>
                   <?php endforeach; ?>
-                  <?php if (!$scheduleEditor): ?><tr data-amendment-row data-protected="0"><td>قسط جدید<input type="hidden" name="schedule[0][installment_id]" value="0"></td><td><input type="date" name="schedule[0][due_date]" required></td><td><input type="number" name="schedule[0][base_amount]" min="1" step="1" required></td><td>قابل اصلاح در صورت تأیید</td><td><button class="btn small danger" type="button" data-remove-amendment-row>حذف</button></td></tr><?php endif; ?>
+                  <?php if (!$scheduleEditor): ?><tr data-amendment-row data-protected="0"><td>قسط جدید<input type="hidden" name="schedule[0][installment_id]" value="0"></td><td><input type="date" name="schedule[0][due_date]" required></td><td><input type="number" name="schedule[0][base_amount]" min="1" step="1" required></td><td><label><input type="checkbox" name="schedule[0][early_reward_enabled]" value="1"> پاداش تسویهٔ زودهنگام</label></td><td><button class="btn small danger" type="button" data-remove-amendment-row>حذف</button></td></tr><?php endif; ?>
                 </tbody></table></div>
                 <div class="actions mt-3"><button class="btn secondary" type="button" data-add-amendment-row>افزودن قسط با مبلغ و سررسید دلخواه</button><button class="btn secondary" type="button" data-preview-amendment>پیش‌نمایش مالیِ فقط‌خواندنی</button><button class="btn" type="submit" data-submit-amendment disabled>ثبت درخواست برای تأیید</button></div>
                 <div class="notice mt-3" data-amendment-preview-output aria-live="polite">پیش‌نمایش را اجرا کنید تا اختلاف مبلغ آینده و شناسه نسخه پایه ثبت شود.</div>
@@ -79,6 +79,11 @@ $amendmentStatusLabels = [
             <summary>اصلاحیه <?= to_persian_digits($amendment['amendment_number']) ?> · <?= e($amendmentStatusLabels[$amendment['status']] ?? $amendment['status']) ?> · ثبت‌کننده: <?= e($amendment['requested_by_name'] ?? ('#' . $amendment['requested_by'])) ?></summary>
             <div class="card-body">
               <p><strong>دلیل:</strong> <?= nl2br(e($amendment['reason'])) ?></p>
+              <?php foreach (($impact['lines'] ?? []) as $line): ?>
+                <?php if (isset($line['early_reward_enabled'])): ?>
+                  <p>قسط جدید با سررسید <?= e(jdate($line['new_due_date'])) ?> · <?= $line['early_reward_enabled'] ? 'مشمول پاداش تسویهٔ زودهنگام طبق شرایط' : 'بدون پاداش تسویهٔ زودهنگام' ?></p>
+                <?php endif; ?>
+              <?php endforeach; ?>
               <p><strong>تاریخ اثرگذاری:</strong> <?= e(jdate($amendment['effective_on'])) ?> · <strong>تأییدکننده:</strong> <?= e($amendment['approved_by_name'] ?? 'تأیید نشده') ?> · <strong>اعمال‌کننده:</strong> <?= e($amendment['applied_by_name'] ?? 'اعمال نشده') ?></p>
               <?php if (!empty($amendment['document_version_id'])): ?><div class="notice info mt-3">پیش‌نویس داخلی الحاقیه به نسخه مالی متصل است: سند V<?= to_persian_digits($amendment['document_version_number'] ?? $amendment['document_version_id']) ?>. این سند منتشر یا نهایی نشده و رضایت طرف قرارداد در سامانه ثبت نشده است. <?php if ($canManageAmendments): ?><a class="btn small secondary" href="<?= e(url('contracts/printDocumentVersion/' . (int) $amendment['document_version_id'])) ?>" target="_blank" rel="noopener">مشاهده پیش‌نویس</a><?php endif; ?></div><?php endif; ?>
               <div class="proma-preview-grid"><span><small>تعهد آینده قبل</small><strong><?= $amendmentMoney($impact['current_future_total'] ?? 0) ?></strong></span><span><small>تعهد آینده پیشنهادی</small><strong><?= $amendmentMoney($impact['proposed_future_total'] ?? 0) ?></strong></span><span><small>اختلاف</small><strong><?= $amendmentMoney($impact['future_total_delta'] ?? 0) ?></strong></span><span><small>نسخه پایه</small><strong><?= to_persian_digits($amendment['base_version_id']) ?></strong></span></div>

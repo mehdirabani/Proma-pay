@@ -95,7 +95,6 @@ if (Auth::role() === 'admin') {
             ['legal/lawyerPayments', 'تسویه حساب وکلا'],
         ]],
         ['review', 'بررسی موارد ارسالی', 'stroke-task', 'fill-task'],
-        ['profile-reviews', 'تأیید اصلاح مشخصات', 'stroke-task', 'fill-task'],
         ['notifications', 'اعلان‌ها', 'stroke-task', 'fill-task'],
         ['chat', 'گفت‌وگو', 'stroke-chat', 'fill-chat'],
         ['calendar', 'تقویم رویدادها', 'stroke-task', 'fill-task'],
@@ -419,10 +418,11 @@ $sidebarIcon = static function (array $item, string $sprite, bool $filled = fals
               <ul class="proma-navigation-list">
                 <?php
                   $activeRoute = '';
+                  $navigationRoute = $route === 'profile-reviews' ? 'review' : $route;
                   foreach ($nav as $entry) {
                       foreach (array_merge([$entry], $entry[4] ?? []) as $link) {
                           $prefix = $link[0];
-                          if (str_starts_with($route, $prefix) && strlen($prefix) > strlen($activeRoute)) {
+                          if (str_starts_with($navigationRoute, $prefix) && strlen($prefix) > strlen($activeRoute)) {
                               $activeRoute = $prefix;
                           }
                       }

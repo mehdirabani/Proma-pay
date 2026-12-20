@@ -60,6 +60,10 @@ $assert($futureLegalState['eligible_reward'] === 0 && $futureLegalState['final_p
 $futureReviewInstallment = array_merge($futureLegalInstallment, ['legal_started_at' => null]);
 $futureReviewState = InstallmentFinancialStateService::state($futureReviewInstallment, [], $futureRewardSettings, '2026-07-26');
 $assert($futureReviewState['eligible_reward'] > 0, 'Internal review without a formal referral must retain the configured early-settlement reward.');
+$noReward = InstallmentFinancialStateService::state(array_merge($futureReviewInstallment, ['early_reward_enabled' => '0']), [], $futureRewardSettings, '2026-07-26');
+$assert($noReward['eligible_reward'] === 0 && $noReward['final_payable'] === 1500000, 'Opted-out installments must retain their full payable principal.');
+$withReward = InstallmentFinancialStateService::state(array_merge($futureReviewInstallment, ['early_reward_enabled' => '1']), [], $futureRewardSettings, '2026-07-26');
+$assert($withReward['eligible_reward'] === $futureReviewState['eligible_reward'], 'Opted-in installments must retain the configured reward rate.');
 
 $stalePartial = $rows[2];
 $stalePartial['status'] = 'paid';

@@ -37,6 +37,8 @@ class SettingsController extends Controller
         foreach (Settings::defaults() as $key => $default) {
             if (array_key_exists($key, $_POST)) {
                 $rawValue = trim((string) $_POST[$key]);
+                if (in_array($key, ['openrouter_api_key', 'avalai_api_key', 'heroai_api_key'], true) && $rawValue === '') continue;
+                if ($key === 'ai_provider') $rawValue = OpenRouterClient::normalizeProvider($rawValue);
                 if (in_array($key, $digitFields, true)) {
                     $rawValue = to_english_digits($rawValue);
                 }
@@ -569,9 +571,10 @@ class SettingsController extends Controller
     {
         $this->requireRole('admin');
         $this->onlyPost();
-        $apiKey = trim((string) ($_POST['openrouter_api_key'] ?? ''));
-        $model = trim((string) ($_POST['openrouter_model'] ?? ''));
-        $client = new OpenRouterClient($apiKey, $model);
+        $provider = OpenRouterClient::normalizeProvider((string) ($_POST['ai_provider'] ?? 'openrouter'));
+        $apiKey = trim((string) ($_POST[$provider . '_api_key'] ?? '')) ?: Settings::get($provider . '_api_key', '');
+        $model = trim((string) ($_POST[$provider . '_model'] ?? ''));
+        $client = new OpenRouterClient($apiKey, $model, $provider);
         $result = $client->testConnection();
         $this->json([
             'ok' => (bool) ($result['ok'] ?? false),

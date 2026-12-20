@@ -54,21 +54,23 @@
     <?php if (!empty($webPushEnabled) && !empty($webPushPublicKey)): ?>
       <div class="proma-web-push-control" data-web-push-widget
         data-enabled="1"
-        data-subscribed="<?= !empty($webPushSubscribed) ? '1' : '0' ?>"
+        data-subscribed="0"
         data-public-key="<?= e($webPushPublicKey) ?>"
         data-worker-url="<?= e(asset_url('service-worker.js')) ?>"
         data-subscribe-url="<?= e(url('notifications/subscribe')) ?>"
         data-unsubscribe-url="<?= e(url('notifications/unsubscribe')) ?>"
         data-csrf="<?= e(Csrf::token()) ?>">
         <p class="proma-web-push-status" data-web-push-status role="status" aria-live="polite">
-          <?= !empty($webPushSubscribed) ? 'این دستگاه برای دریافت اعلان فعال است.' : 'برای فعال‌سازی اعلان روی این دستگاه، دکمه را بزنید و اجازهٔ مرورگر را تأیید کنید.' ?>
+          برای فعال‌سازی اعلان روی این دستگاه، دکمه را بزنید و اجازهٔ مرورگر را تأیید کنید.
         </p>
         <div class="actions">
-          <button class="btn" type="button" data-web-push-enable<?= !empty($webPushSubscribed) ? ' hidden' : '' ?>>فعال‌سازی روی این دستگاه</button>
-          <button class="btn secondary" type="button" data-web-push-disable<?= empty($webPushSubscribed) ? ' hidden' : '' ?>>غیرفعال‌کردن این دستگاه</button>
+          <button class="btn" type="button" data-web-push-enable>فعال‌سازی روی این دستگاه</button>
+          <button class="btn secondary" type="button" data-web-push-disable hidden>غیرفعال‌کردن این دستگاه</button>
         </div>
         <small class="proma-form-help">در iPhone و iPad، برای دریافت اعلان باید سامانه را به صفحهٔ اصلی اضافه کنید؛ مرورگر نیز باید اعلان‌ها را پشتیبانی کند.</small>
       </div>
+    <?php elseif (!empty($webPushEnabled)): ?>
+      <div class="notice warning">کلید اعلان این نصب آماده نیست. مدیر باید تنظیمات اعلان مرورگر را دوباره ذخیره کند.</div>
     <?php else: ?>
       <div class="notice info">اعلان مرورگر هنوز از سوی مدیر سامانه فعال نشده است. اعلان‌های داخل سامانه در دسترس می‌مانند.</div>
     <?php endif; ?>

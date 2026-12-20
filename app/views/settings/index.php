@@ -419,8 +419,14 @@ if (!isset($tabs[$activeTab])) {
   <section class="card proma-settings-panel <?= $activeTab === 'ai' ? 'active' : '' ?>" data-settings-panel="ai">
     <div class="card-header"><h2>هوش مصنوعی</h2></div>
     <div class="card-body form-grid">
-      <label>کلید اوپن‌روتر<input name="openrouter_api_key" type="password" autocomplete="off" value="<?= e($settings['openrouter_api_key']) ?>" dir="ltr"></label>
-      <label>مدل اوپن‌روتر<input name="openrouter_model" value="<?= e($settings['openrouter_model']) ?>" dir="ltr"></label>
+      <?php $aiProviders = ['openrouter' => 'اوپن‌روتر', 'avalai' => 'اول‌ ای‌آی', 'heroai' => 'هیرو ای‌آی']; ?>
+      <label>سرویس فعال<select name="ai_provider"><?php foreach ($aiProviders as $provider => $label): ?>
+        <option value="<?= e($provider) ?>"<?= selected($settings['ai_provider'] ?? 'openrouter', $provider) ?>><?= e($label) ?></option>
+      <?php endforeach; ?></select></label>
+      <?php foreach ($aiProviders as $provider => $label): ?>
+        <label>کلید <?= e($label) ?><input name="<?= e($provider) ?>_api_key" type="password" autocomplete="new-password" placeholder="<?= empty($settings[$provider . '_api_key']) ? 'کلید را وارد کنید' : 'کلید ذخیره شده است' ?>" dir="ltr"></label>
+        <label>مدل <?= e($label) ?><input name="<?= e($provider) ?>_model" value="<?= e($settings[$provider . '_model'] ?? '') ?>" dir="ltr"></label>
+      <?php endforeach; ?>
       <div class="full ai-test-actions">
         <button class="btn secondary" type="button" data-ai-test-url="<?= e(url('settings/testAi')) ?>">تست اتصال</button>
         <span class="ai-test-result" data-ai-test-result>برای تست، کلید و مدل را وارد کنید و دکمه تست اتصال را بزنید.</span>

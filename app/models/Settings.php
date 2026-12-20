@@ -132,6 +132,11 @@ class Settings extends Model
             'ippanel_from_number' => '',
             'ippanel_password_reset_pattern_code' => '',
             'ippanel_password_reset_pattern_key' => 'code',
+            'ai_provider' => 'openrouter',
+            'avalai_api_key' => '',
+            'avalai_model' => '',
+            'heroai_api_key' => '',
+            'heroai_model' => '',
             'openrouter_api_key' => '',
             'openrouter_model' => 'openai/gpt-4.1-mini',
             'calendar_notifications_enabled' => '1',
@@ -215,7 +220,7 @@ class Settings extends Model
 
     public static function secretKeys()
     {
-        return ['openrouter_api_key', 'zibal_merchant', 'calendar_cron_token', 'ippanel_api_key', 'smtp_password'];
+        return ['openrouter_api_key', 'avalai_api_key', 'heroai_api_key', 'zibal_merchant', 'calendar_cron_token', 'ippanel_api_key', 'smtp_password'];
     }
 
     protected static function seedCalendarDefaults()
