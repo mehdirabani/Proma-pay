@@ -93,6 +93,29 @@ for ($index = 1; $index <= 4; $index++) {
 }
 expectStatus(429, fn () => ServiceRequest::submit($customer, bin2hex(random_bytes(16)), 'درخواست بیش از سقف', 'شرح'));
 expect(ServiceRequest::submit($customer, $key, 'آزمون پشتیبانی', 'شرح ساختگی') === $reference, 'Rate limiting must permit an existing retry.');
+$archiveEvent = $event();
+expectStatus(404, fn () => ServiceRequest::transition($reference, $other, false, 'archived', $archiveEvent, null));
+expectStatus(409, fn () => ServiceRequest::transition($reference, $customer, false, 'archived', $initial, ''));
+ServiceRequest::transition($reference, $customer, false, 'archived', $archiveEvent, null);
+expectStatus(404, fn () => ServiceRequest::detail($reference, $customer));
+expect(ServiceRequest::listing($customer, 0, 'archived', $reference)['rows'] === [], 'Customer archive must stay private.');
+expect(ServiceRequest::listing(null, 0, '', $reference)['rows'] === [], 'Archived request must leave the active queue.');
+expect(count(ServiceRequest::listing(null, 0, 'archived', $reference)['rows']) === 1, 'Admin must be able to find the archived request.');
+$archived = ServiceRequest::detail($reference, null);
+expect(array_column($archived['events'], 'status') === [
+    'submitted', 'under_review', 'awaiting_customer', 'submitted', 'under_review', 'completed', 'archived',
+], 'Archiving must preserve the prior events and append one event.');
+expectStatus(409, fn () => ServiceRequest::transition($reference, $admin, true, 'archived', $archiveEvent, null));
+expectStatus(409, fn () => ServiceRequest::submit($customer, $key, 'آزمون پشتیبانی', 'شرح ساختگی'));
+
+$active = ServiceRequest::submit($other, bin2hex(random_bytes(16)), 'تیکت در حال رسیدگی', 'شرح ساختگی');
+$activeEvent = (string) ServiceRequest::detail($active, null)['request']['latest_event'];
+ServiceRequest::transition($active, $admin, true, 'under_review', $activeEvent, '');
+$activeEvent = (string) ServiceRequest::detail($active, null)['request']['latest_event'];
+expectStatus(409, fn () => ServiceRequest::transition($active, $other, false, 'archived', $activeEvent, null));
+ServiceRequest::transition($active, $admin, true, 'archived', $activeEvent, null);
+expect(ServiceRequest::detail($active, null)['request']['status'] === 'archived', 'Admin must be able to archive a request under review.');
+
 $raceCustomer = fixture('customer');
 $raceKey = bin2hex(random_bytes(16));
 $workerCommand = [PHP_BINARY];

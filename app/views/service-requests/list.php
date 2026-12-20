@@ -16,6 +16,7 @@ $backLabel = $admin ? 'بازگشت به داشبورد' : 'بازگشت به م
       <select id="request-status" class="form-select" name="status">
         <option value="">همهٔ وضعیت‌ها</option>
         <?php foreach (ServiceRequest::LABELS as $key => $label): ?>
+          <?php if (!$admin && $key === 'archived') continue; ?>
           <option value="<?= e($key) ?>" <?= ($filters['status'] ?? '') === $key ? 'selected' : '' ?>><?= e($label) ?></option>
         <?php endforeach; ?>
       </select>

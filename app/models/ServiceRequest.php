@@ -11,16 +11,22 @@ final class ServiceRequest extends Model
         'awaiting_customer' => 'نیازمند پاسخ مشتری',
         'completed' => 'انجام‌شده',
         'cancelled' => 'لغوشده',
+        'archived' => 'بایگانی‌شده',
     ];
 
     private const CUSTOMER_TRANSITIONS = [
-        'submitted' => ['cancelled'],
+        'submitted' => ['cancelled', 'archived'],
         'awaiting_customer' => ['submitted', 'cancelled'],
+        'completed' => ['archived'],
+        'cancelled' => ['archived'],
     ];
 
     private const ADMIN_TRANSITIONS = [
-        'submitted' => ['under_review'],
-        'under_review' => ['awaiting_customer', 'completed'],
+        'submitted' => ['under_review', 'archived'],
+        'under_review' => ['awaiting_customer', 'completed', 'archived'],
+        'awaiting_customer' => ['archived'],
+        'completed' => ['archived'],
+        'cancelled' => ['archived'],
     ];
 
     public static function available(): bool
@@ -36,6 +42,9 @@ final class ServiceRequest extends Model
     public static function listing(?int $customer, int $before, string $status = '', string $reference = ''): array
     {
         $conditions = [];
+        if ($customer !== null || $status === '') {
+            $conditions[] = "status <> 'archived'";
+        }
         $params = [];
         if ($customer !== null) {
             $conditions[] = 'customer_id = ?';
@@ -95,13 +104,16 @@ final class ServiceRequest extends Model
                 throw new HttpException(403);
             }
             $existing = self::fetch(
-                'SELECT r.reference, r.subject, e.message FROM service_requests r
+                'SELECT r.reference, r.subject, r.status, e.message FROM service_requests r
                  JOIN service_request_events e ON e.id = (
                     SELECT MIN(id) FROM service_request_events WHERE request_id = r.id
                  ) WHERE r.customer_id = ? AND r.submission_key = ?',
                 [$customer, $key]
             );
             if ($existing) {
+                if ($existing['status'] === 'archived') {
+                    throw new HttpException(409, 'این درخواست بایگانی شده است. برای ثبت درخواست تازه، فرم را دوباره باز کنید.');
+                }
                 if ($existing['subject'] !== $subject || $existing['message'] !== $message) {
                     throw new HttpException(409, 'این فرم قبلاً برای درخواست دیگری استفاده شده است.');
                 }
@@ -131,7 +143,7 @@ final class ServiceRequest extends Model
             || !ctype_digit($expectedEvent) || (int) $expectedEvent < 1) {
             throw new HttpException(422, 'وضعیت درخواست معتبر نیست.');
         }
-        $message = self::validateText($message, 3000, in_array($target, ['cancelled', 'under_review'], true));
+        $message = $target === 'archived' ? '' : self::validateText($message, 3000, in_array($target, ['cancelled', 'under_review'], true));
 
         self::atomic(static function () use ($reference, $actor, $admin, $target, $expectedEvent, $message) {
             $request = self::find($reference, $admin ? null : $actor, true);
@@ -155,7 +167,7 @@ final class ServiceRequest extends Model
         if (!preg_match('/\A[0-9a-f]{24}\z/', $reference)) {
             return null;
         }
-        $scope = $customer === null ? '' : ' AND customer_id = ?';
+        $scope = $customer === null ? '' : " AND customer_id = ? AND status <> 'archived'";
         $params = $customer === null ? [$reference] : [$reference, $customer];
         $suffix = $lock ? ' FOR UPDATE' : '';
         return self::fetch(

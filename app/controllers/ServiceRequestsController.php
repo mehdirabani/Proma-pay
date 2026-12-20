@@ -71,14 +71,19 @@ final class ServiceRequestsController extends Controller
         $admin = $this->requireParticipantRole();
         $this->onlyPost();
         $this->requireAvailable();
+        $target = $_POST['status'] ?? null;
         ServiceRequest::transition(
             $reference,
             (int) Auth::id(),
             $admin,
-            $_POST['status'] ?? null,
+            $target,
             $_POST['event'] ?? null,
             $_POST['message'] ?? null
         );
+        if ($target === 'archived') {
+            set_flash('success', 'درخواست از فهرست حذف و بایگانی شد.');
+            redirect($admin ? 'service-requests/queue' : 'service-requests/mine');
+        }
         set_flash('success', 'تغییر درخواست ثبت شد.');
         redirect('service-requests/show/' . $reference);
     }

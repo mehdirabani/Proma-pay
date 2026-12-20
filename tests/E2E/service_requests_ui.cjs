@@ -88,5 +88,13 @@ async page => {
   assert(await page.locator('.service-results__item').count() === 1, 'Expected one request for the tracking filter');
   await page.goto(routeUrl('service-requests/mine', { reference: '000000000000000000000000' }).href);
   await page.getByText('درخواستی مطابق این فیلترها پیدا نشد.').waitFor();
+  await page.goto(routeUrl(detail).href);
+  await page.getByText('حذف از فهرست', { exact: true }).click();
+  await page.getByRole('button', { name: 'تأیید حذف از فهرست' }).click();
+  await page.getByRole('status').filter({ hasText: 'درخواست از فهرست حذف و بایگانی شد.' }).waitFor();
+  await page.goto(routeUrl('service-requests/mine', { reference }).href);
+  await page.getByText('درخواستی مطابق این فیلترها پیدا نشد.').waitFor();
+  const archived = await page.goto(routeUrl(detail).href);
+  assert(archived.status() === 404, 'Archived request should no longer be accessible to its customer.');
   return { result: 'SERVICE_REQUESTS_UI_OK', widths, checkedRoutes: 4, contrast };
 }
