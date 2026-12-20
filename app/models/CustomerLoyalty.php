@@ -42,35 +42,85 @@ class CustomerLoyalty extends Model
         if (self::fetch('SELECT id FROM customer_point_rules WHERE activity_key = ? LIMIT 1', [$slug])) {
             throw new InvalidArgumentException('این شناسهٔ فعالیت قبلاً ثبت شده است.');
         }
-        self::execute(
-            'INSERT INTO customer_point_rules (activity_key, title, description, source_type, points, is_active, sort_order, created_by, created_at)
-             VALUES (?, ?, ?, ?, ?, 1, 100, ?, NOW())',
-            [$slug, mb_substr($title, 0, 150, 'UTF-8'), mb_substr(trim((string) ($data['description'] ?? '')), 0, 255, 'UTF-8') ?: null, 'manual', $points, $actorId ? (int) $actorId : null]
-        );
-        return (int) self::lastInsertId();
+        self::begin();
+        try {
+            self::execute(
+                'INSERT INTO customer_point_rules (activity_key, title, description, source_type, points, is_active, sort_order, created_by, created_at)
+                 VALUES (?, ?, ?, ?, ?, 1, 100, ?, NOW())',
+                [$slug, mb_substr($title, 0, 150, 'UTF-8'), mb_substr(trim((string) ($data['description'] ?? '')), 0, 255, 'UTF-8') ?: null, 'manual', $points, $actorId ? (int) $actorId : null]
+            );
+            $id = (int) self::lastInsertId();
+            self::recordRuleVersion($id, $actorId);
+            self::commit();
+            return $id;
+        } catch (Throwable $e) {
+            self::rollBack();
+            throw $e;
+        }
     }
 
-    public static function updateRule($id, $points, $isActive)
+    public static function updateRule($id, $points, $isActive, $actorId = null)
     {
-        $rule = self::fetch('SELECT id FROM customer_point_rules WHERE id = ? LIMIT 1', [(int) $id]);
-        if (!$rule) {
-            throw new InvalidArgumentException('فعالیت امتیازی پیدا نشد.');
+        self::changeRule((int) $id, max(1, min(10000, (int) to_english_digits($points))), (bool) $isActive, $actorId);
+    }
+
+    public static function toggleRule($id, $actorId = null)
+    {
+        return self::changeRule((int) $id, null, null, $actorId);
+    }
+
+    private static function changeRule(int $id, ?int $points, ?bool $active, $actorId): bool
+    {
+        self::begin();
+        try {
+            $rule = self::fetch('SELECT points, is_active FROM customer_point_rules WHERE id = ? FOR UPDATE', [$id]);
+            if (!$rule) {
+                throw new InvalidArgumentException('فعالیت امتیازی پیدا نشد.');
+            }
+            $previousPoints = (int) $rule['points'];
+            $previousActive = (bool) $rule['is_active'];
+            $points = $points ?? $previousPoints;
+            $active = $active ?? !$previousActive;
+            if ($points !== $previousPoints || $active !== $previousActive) {
+                self::execute(
+                    'UPDATE customer_point_rules SET points = ?, is_active = ?, updated_at = NOW() WHERE id = ?',
+                    [$points, (int) $active, $id]
+                );
+                self::recordRuleVersion($id, $actorId);
+            }
+            self::commit();
+            return $active;
+        } catch (Throwable $e) {
+            self::rollBack();
+            throw $e;
         }
+    }
+
+    private static function recordRuleVersion(int $id, $actorId): void
+    {
         self::execute(
-            'UPDATE customer_point_rules SET points = ?, is_active = ?, updated_at = NOW() WHERE id = ?',
-            [max(1, min(10000, (int) to_english_digits($points))), $isActive ? 1 : 0, (int) $id]
+            'INSERT INTO customer_point_rule_versions
+                (rule_id, activity_key, activity_title, description, source_type, points, is_active, recorded_by, recorded_at)
+             SELECT id, activity_key, title, description, source_type, points, is_active, ?, NOW()
+             FROM customer_point_rules WHERE id = ?',
+            [$actorId ? (int) $actorId : null, $id]
         );
     }
 
-    public static function toggleRule($id)
+    private static function activeRule($identifier, string $sourceType): ?array
     {
-        $rule = self::fetch('SELECT is_active FROM customer_point_rules WHERE id = ? LIMIT 1', [(int) $id]);
-        if (!$rule) {
-            throw new InvalidArgumentException('فعالیت امتیازی پیدا نشد.');
+        $column = $sourceType === 'manual' ? 'r.id' : 'r.activity_key';
+        $rule = self::fetch(
+            "SELECT r.id, r.activity_key, r.title, r.description, r.points,
+                    (SELECT MAX(v.id) FROM customer_point_rule_versions v WHERE v.rule_id = r.id) AS version_id
+             FROM customer_point_rules r
+             WHERE {$column} = ? AND r.source_type = ? AND r.is_active = 1",
+            [$identifier, $sourceType]
+        );
+        if ($rule && $rule['version_id'] === null) {
+            throw new RuntimeException('Active loyalty rule has no recorded version.');
         }
-        $next = empty($rule['is_active']) ? 1 : 0;
-        self::execute('UPDATE customer_point_rules SET is_active = ?, updated_at = NOW() WHERE id = ?', [$next, (int) $id]);
-        return (bool) $next;
+        return $rule;
     }
 
     public static function saveTier(array $data, $actorId)
@@ -153,7 +203,7 @@ class CustomerLoyalty extends Model
         if ($note === '') {
             throw new InvalidArgumentException('شرح فعالیت برای ثبت امتیاز الزامی است.');
         }
-        $rule = self::fetch("SELECT * FROM customer_point_rules WHERE id = ? AND source_type = 'manual' AND is_active = 1 LIMIT 1", [(int) $ruleId]);
+        $rule = self::activeRule((int) $ruleId, 'manual');
         if (!$rule) {
             throw new InvalidArgumentException('فعالیت دستی انتخاب‌شده فعال نیست.');
         }
@@ -163,7 +213,7 @@ class CustomerLoyalty extends Model
         }
         $key = 'manual:' . bin2hex(random_bytes(24));
         return self::insertEntry(
-            (int) $customerId, (int) $rule['id'], $rule['activity_key'], $rule['title'], (int) $rule['points'],
+            (int) $customerId, (int) $rule['id'], $rule['version_id'], $rule['activity_key'], $rule['title'], (int) $rule['points'],
             'manual', $note, null, null, $key, $actorId
         );
     }
@@ -175,25 +225,25 @@ class CustomerLoyalty extends Model
         if ($customerId <= 0 || $referenceId <= 0) {
             return false;
         }
-        $rule = self::fetch("SELECT * FROM customer_point_rules WHERE activity_key = ? AND source_type = 'system' AND is_active = 1 LIMIT 1", [(string) $activityKey]);
+        $rule = self::activeRule((string) $activityKey, 'system');
         if (!$rule) {
             return false;
         }
         return self::insertEntry(
-            $customerId, (int) $rule['id'], $rule['activity_key'], $rule['title'], (int) $rule['points'], 'system',
+            $customerId, (int) $rule['id'], $rule['version_id'], $rule['activity_key'], $rule['title'], (int) $rule['points'], 'system',
             trim((string) $note) ?: $rule['description'], (string) $referenceType, $referenceId,
             'system:' . $rule['activity_key'] . ':' . $referenceType . ':' . $referenceId, null
         );
     }
 
-    protected static function insertEntry($customerId, $ruleId, $activityKey, $activityTitle, $points, $sourceType, $note, $referenceType, $referenceId, $idempotencyKey, $actorId)
+    protected static function insertEntry($customerId, $ruleId, $ruleVersionId, $activityKey, $activityTitle, $points, $sourceType, $note, $referenceType, $referenceId, $idempotencyKey, $actorId)
     {
         $inserted = self::execute(
             'INSERT IGNORE INTO customer_point_ledger
-             (customer_id, rule_id, activity_key, activity_title, points, source_type, note, reference_type, reference_id, idempotency_key, awarded_by, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+             (customer_id, rule_id, rule_version_id, activity_key, activity_title, points, source_type, note, reference_type, reference_id, idempotency_key, awarded_by, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
             [
-                (int) $customerId, $ruleId ? (int) $ruleId : null, (string) $activityKey, mb_substr((string) $activityTitle, 0, 150, 'UTF-8'),
+                (int) $customerId, $ruleId ? (int) $ruleId : null, $ruleVersionId, (string) $activityKey, mb_substr((string) $activityTitle, 0, 150, 'UTF-8'),
                 (int) $points, (string) $sourceType, $note !== '' ? mb_substr((string) $note, 0, 2000, 'UTF-8') : null,
                 $referenceType ?: null, $referenceId ? (int) $referenceId : null, mb_substr((string) $idempotencyKey, 0, 191, 'UTF-8'),
                 $actorId ? (int) $actorId : null,
@@ -305,10 +355,10 @@ class CustomerLoyalty extends Model
         foreach (self::fetchAll($sql, $params) as $entry) {
             self::execute(
                 'INSERT IGNORE INTO customer_point_ledger
-                 (customer_id, rule_id, activity_key, activity_title, points, source_type, note, reference_type, reference_id, idempotency_key, awarded_by, created_at)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
+                 (customer_id, rule_id, rule_version_id, activity_key, activity_title, points, source_type, note, reference_type, reference_id, idempotency_key, awarded_by, created_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())',
                 [
-                    (int) $entry['customer_id'], $entry['rule_id'] ? (int) $entry['rule_id'] : null, $entry['activity_key'],
+                    (int) $entry['customer_id'], $entry['rule_id'] ? (int) $entry['rule_id'] : null, $entry['rule_version_id'], $entry['activity_key'],
                     mb_substr('برگشت امتیاز: ' . $entry['activity_title'], 0, 150, 'UTF-8'), -(int) $entry['points'], 'reversal',
                     mb_substr(trim((string) $reason) ?: 'اصلاح فعالیت مرجع', 0, 2000, 'UTF-8'), (string) $referenceType,
                     (int) $referenceId, 'reversal:' . (int) $entry['id'], $actorId ? (int) $actorId : null,

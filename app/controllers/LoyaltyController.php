@@ -20,7 +20,7 @@ class LoyaltyController extends Controller
         try {
             $id = (int) ($_POST['id'] ?? 0);
             if ($id > 0) {
-                CustomerLoyalty::updateRule($id, $_POST['points'] ?? 0, to_english_digits($_POST['is_active'] ?? '') === '1');
+                CustomerLoyalty::updateRule($id, $_POST['points'] ?? 0, to_english_digits($_POST['is_active'] ?? '') === '1', Auth::id());
                 set_flash('success', 'امتیاز فعالیت به‌روزرسانی شد.');
             } else {
                 CustomerLoyalty::createManualRule($_POST, Auth::id());
@@ -37,7 +37,7 @@ class LoyaltyController extends Controller
         $this->requireRole('admin');
         $this->onlyPost();
         try {
-            $active = CustomerLoyalty::toggleRule((int) $id);
+            $active = CustomerLoyalty::toggleRule((int) $id, Auth::id());
             set_flash('success', $active ? 'فعالیت امتیازی فعال شد.' : 'فعالیت امتیازی غیرفعال شد؛ سوابق قبلی حفظ شده‌اند.');
         } catch (Throwable $e) {
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'تغییر وضعیت فعالیت انجام نشد.');
