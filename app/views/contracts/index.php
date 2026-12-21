@@ -501,21 +501,21 @@ foreach (($contracts ?? []) as $summaryContract) {
           </section>
 
           <section class="proma-form-section">
-            <div class="proma-section-title"><h4>اطلاعات مالی</h4><span>مبالغ به تومان هستند.</span></div>
+            <div class="proma-section-title"><h4>اطلاعات مالی</h4><a class="btn small secondary" href="<?= e(url('contracts/show/' . (int) $contract['id'] . '#contract-amendments')) ?>">ویرایش شرایط مالی و اقساط</a></div>
             <div class="form-grid three">
-              <label>مبلغ اصل<input name="principal_amount" data-money data-contract-principal value="<?= e(number_format((float) $contract['principal_amount'], 0)) ?>"></label>
-              <label>مبلغ پیش‌پرداخت<input name="down_payment_amount" data-money data-contract-down-payment value="<?= e(number_format((float) ($contract['down_payment_amount'] ?? 0), 0)) ?>"></label>
+              <label>مبلغ اصل<input readonly name="principal_amount" data-money data-contract-principal value="<?= e(number_format((float) $contract['principal_amount'], 0)) ?>"></label>
+              <label>مبلغ پیش‌پرداخت<input readonly name="down_payment_amount" data-money data-contract-down-payment value="<?= e(number_format((float) ($contract['down_payment_amount'] ?? 0), 0)) ?>"></label>
               <div class="proma-live-card">
                 <span>مانده قابل تقسیط</span>
                 <strong data-financed-balance><?= money_toman(max(0, (float) $contract['principal_amount'] - (float) ($contract['down_payment_amount'] ?? 0))) ?></strong>
               </div>
-              <label>نرخ سود ماهانه<input name="monthly_interest_rate" data-contract-rate value="<?= e($contract['monthly_interest_rate']) ?>"></label>
-              <label>تعداد اقساط<input name="months" data-contract-months value="<?= e($contract['months']) ?>"></label>
+              <label>نرخ سود ماهانه<input readonly name="monthly_interest_rate" data-contract-rate value="<?= e($contract['monthly_interest_rate']) ?>"></label>
+              <label>تعداد اقساط<input readonly name="months" data-contract-months value="<?= e($contract['months']) ?>"></label>
               <div>
                 <span class="field-title">نوع سود</span>
                 <div class="switch-options" data-exclusive>
-                  <label><input type="checkbox" name="interest_type" value="simple"<?= checked($contract['interest_type'], 'simple') ?>><span>ساده ماهانه</span></label>
-                  <label><input type="checkbox" name="interest_type" value="compound"<?= checked($contract['interest_type'], 'compound') ?>><span>مرکب ماهانه</span></label>
+                  <label><input disabled type="checkbox" name="interest_type" value="simple"<?= checked($contract['interest_type'], 'simple') ?>><span>ساده ماهانه</span></label>
+                  <label><input disabled type="checkbox" name="interest_type" value="compound"<?= checked($contract['interest_type'], 'compound') ?>><span>مرکب ماهانه</span></label>
                 </div>
               </div>
             </div>
@@ -532,8 +532,8 @@ foreach (($contracts ?? []) as $summaryContract) {
           <section class="proma-form-section">
             <div class="proma-section-title"><h4>زمان‌بندی اقساط</h4></div>
             <div class="form-grid two">
-              <label>تاریخ شروع<input name="start_date" value="<?= e(jdate($contract['start_date'])) ?>"></label>
-              <label>نخستین سررسید<input name="first_due_date" value="<?= e(jdate($contract['first_due_date'])) ?>"></label>
+              <label>تاریخ شروع<input readonly name="start_date" value="<?= e(jdate($contract['start_date'])) ?>"></label>
+              <label>نخستین سررسید<input readonly name="first_due_date" value="<?= e(jdate($contract['first_due_date'])) ?>"></label>
             </div>
           </section>
 

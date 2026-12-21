@@ -38,36 +38,42 @@ $rows = Model::fetchAll('SELECT * FROM installments WHERE contract_id = ? ORDER 
 $assert(count($rows) === 2, 'Expected two generated installments.');
 $first = $rows[0]; $second = $rows[1];
 $result = InstallmentChangeService::change((int) $first['id'], ['version_token' => InstallmentChangeService::versionToken($first), 'due_date' => '2027-02-05', 'base_amount' => normalize_money($first['base_amount']) + 10000, 'difference_mode' => 'manual_schedule', 'reason' => 'تست تغییر امن قسط'], $adminId, $contractId);
-$assert(($result['mode'] ?? '') === 'approval_required', 'Financial installment change was applied without contract-amendment approval.');
-$amendmentId = (int) $result['id'];
-$unchanged = Model::fetch('SELECT base_amount FROM installments WHERE id = ?', [(int) $first['id']]);
-$assert(normalize_money($unchanged['base_amount']) === normalize_money($first['base_amount']), 'Unapproved amendment changed an installment amount.');
-$assert(ContractAmendmentService::approve($amendmentId, $approverId)['status'] === 'approved', 'Independent amendment approval failed.');
-$assert(ContractAmendmentService::apply($amendmentId, $adminId)['status'] === 'applied', 'Approved amendment did not apply.');
+$assert($result['status'] === 'applied', 'Admin installment edit was not applied immediately.');
 $changed = Model::fetchAll('SELECT * FROM installments WHERE contract_id = ? ORDER BY installment_number', [$contractId]);
 $assert(normalize_money($changed[0]['base_amount']) === normalize_money($first['base_amount']) + 10000, 'Approved explicit schedule amount was not applied.');
 $assert(normalize_money($changed[1]['base_amount']) === normalize_money($second['base_amount']), 'Amendment changed an unrelated future installment.');
 $assert((int) (Model::fetch('SELECT COUNT(*) AS total FROM contract_financial_versions WHERE contract_id = ?', [$contractId])['total'] ?? 0) === 2, 'Applied amendment did not create an immutable financial version.');
 $void = InstallmentChangeService::void((int) $changed[0]['id'], ['version_token' => InstallmentChangeService::versionToken($changed[0]), 'confirm_void' => '1', 'typed_confirmation' => 'ابطال قسط شماره ' . to_persian_digits($changed[0]['installment_number']), 'reason' => 'تست ابطال امن قسط'], $adminId, $contractId);
-$assert(($void['mode'] ?? '') === 'approval_required', 'Installment void skipped contract-amendment approval.');
-$voidId = (int) $void['id'];
-$assert(ContractAmendmentService::approve($voidId, $approverId)['status'] === 'approved', 'Independent void approval failed.');
-$assert(ContractAmendmentService::apply($voidId, $adminId)['status'] === 'applied', 'Approved installment void did not apply.');
+$assert($void['status'] === 'applied', 'Admin installment void was not applied immediately.');
 $assert((Model::fetch('SELECT status FROM installments WHERE id = ?', [(int) $changed[0]['id']])['status'] ?? '') === 'cancelled', 'Installment void did not retain logical cancellation.');
 $assert((int) (Model::fetch('SELECT COUNT(*) AS total FROM installment_voids WHERE installment_id = ?', [(int) $changed[0]['id']])['total'] ?? 0) === 1, 'Installment void lacks immutable record.');
 $additionalInput = ['due_date' => jdate($second['due_date']), 'base_amount' => '۱٬۲۵۰٬۰۰۰', 'early_reward_enabled' => '1', 'reason' => 'آزمون افزودن قسط دلخواه', 'idempotency_key' => bin2hex(random_bytes(24))];
 $monthsBeforeAddition = (int) Contract::find($contractId)['months'];
+try {
+    ContractAmendmentService::requestAdditionalInstallment($contractId, $additionalInput, $customerId);
+    throw new RuntimeException('A customer registered a custom installment.');
+} catch (InvalidArgumentException $expected) {
+    $assert(!Model::fetch('SELECT id FROM installments WHERE contract_id = ? AND is_custom = 1', [$contractId]), 'Rejected customer registration changed the schedule.');
+}
 $addition = ContractAmendmentService::requestAdditionalInstallment($contractId, $additionalInput, $adminId);
-$assert(!Model::fetch('SELECT id FROM installments WHERE contract_id = ? AND is_custom = 1', [$contractId]), 'Unapproved addition changed the schedule.');
+$assert($addition['status'] === 'applied', 'An admin custom installment still waits for approval.');
 $duplicate = ContractAmendmentService::requestAdditionalInstallment($contractId, $additionalInput, $adminId);
-$assert($duplicate['id'] === $addition['id'], 'Retried addition created another amendment.');
-ContractAmendmentService::approve($addition['id'], $approverId);
-$assert(ContractAmendmentService::apply($addition['id'], $adminId)['status'] === 'applied', 'Approved custom addition did not apply.');
-$assert(!empty(ContractAmendmentService::apply($addition['id'], $adminId)['duplicate']), 'Retried apply did not return the existing financial version.');
+$assert(!empty($duplicate['duplicate']) && $duplicate['id'] === $addition['id'], 'Retried addition created another amendment.');
+$assert((int) Model::fetch('SELECT COUNT(*) AS n FROM installments WHERE contract_id = ? AND is_custom = 1', [$contractId])['n'] === 1, 'Retried addition created another installment.');
+$record = Model::fetch('SELECT applied_by, approved_by, approved_at, result_version_id FROM contract_amendments WHERE id = ?', [$addition['id']]);
+$version = ContractAmendmentService::reconstructVersion($contractId, (int) $record['result_version_id']);
+$assert((int) $record['applied_by'] === $adminId && $record['approved_by'] === null && $record['approved_at'] === null, 'Direct registration invented an approval.');
+$assert($version['provenance'] === 'admin_custom_installment_party_consent_unrecorded', 'Direct registration recorded the wrong source.');
 $newInstallment = Model::fetch('SELECT * FROM installments WHERE contract_id = ? AND due_date = ? AND is_custom = 1', [$contractId, $second['due_date']]);
 $assert(normalize_money($newInstallment['base_amount'] ?? 0) === 1250000, 'Approved addition did not retain the entered amount.');
 $assert((int) ($newInstallment['early_reward_enabled'] ?? 0) === 1, 'Approved addition lost the selected reward policy.');
 $assert((int) Contract::find($contractId)['months'] === $monthsBeforeAddition, 'Adding a custom installment changed the regular repayment term.');
+$metadata = Contract::find($contractId);
+$metadata['updated_by'] = $adminId;
+Contract::updateContract($contractId, $metadata, [], [['product_model' => 'QA fixture model']], ['guarantee_type' => 'سفته'], [['full_name' => 'ضامن آزمایشی']], true);
+$assert(ContractDocument::items($contractId)[0]['product_model'] === 'QA fixture model'
+    && ContractDocument::guarantees($contractId)[0]['guarantee_type'] === 'سفته'
+    && ContractDocument::guarantorPeople($contractId)[0]['full_name'] === 'ضامن آزمایشی', 'Admin metadata edits were not applied.');
 $legalCaseId = 0;
 Model::execute(
     "INSERT INTO legal_cases (customer_id, contract_id, status, stage, notes, expense_amount, legal_referred_at, created_at, updated_at)

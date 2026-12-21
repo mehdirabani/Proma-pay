@@ -544,7 +544,10 @@ TEXT;
         self::ensureSchema();
         if (!Model::db()->inTransaction()) throw new LogicException('پیش‌نویس الحاقیه باید در تراکنش اصلاحیه ثبت شود.');
         if (!SchemaGuard::tableExists('contract_document_versions') || !SchemaGuard::columnsExist('contract_document_versions', ['version_number', 'rendered_title', 'rendered_header', 'rendered_body', 'source', 'checksum', 'is_published', 'is_finalized', 'generated_by', 'created_at'])) return null;
-        foreach (['contract_id', 'amendment_number', 'financial_version_id', 'requested_by', 'approved_by', 'generated_by'] as $key) {
+        $direct = !empty($data['direct_registration']);
+        $required = ['contract_id', 'amendment_number', 'financial_version_id', 'requested_by', 'generated_by'];
+        if (!$direct) $required[] = 'approved_by';
+        foreach ($required as $key) {
             if ((int) ($data[$key] ?? 0) <= 0) throw new InvalidArgumentException('اطلاعات نسخه سند اصلاحیه کامل نیست.');
         }
         $contractId = (int) $data['contract_id'];
@@ -562,11 +565,12 @@ TEXT;
         ];
         $html = '<div dir="rtl"><h2>پیش‌نویس داخلی الحاقیه شماره ' . (int) $data['amendment_number'] . '</h2>'
             . '<p><strong>قرارداد:</strong> ' . $escape($contract['contract_number'] ?? $contractId) . '</p>'
-            . '<p><strong>وضعیت حقوقی:</strong> تأیید داخلی ثبت شده؛ رضایت یا امضای طرف قرارداد در سامانه ثبت نشده است. این متن پیش‌نویس است و به‌تنهایی سند لازم‌الاجرا محسوب نمی‌شود.</p>'
+            . '<p><strong>وضعیت حقوقی:</strong> ' . ($direct ? 'تغییر مستقیماً توسط مدیر ثبت شده است.' : 'تأیید داخلی اصلاحیه ثبت شده است.')
+            . ' رضایت یا امضای طرف قرارداد در سامانه ثبت نشده است. این متن پیش‌نویس است و به‌تنهایی سند لازم‌الاجرا محسوب نمی‌شود.</p>'
             . '<p><strong>تاریخ اثرگذاری:</strong> ' . $escape($data['effective_on'] ?? '') . '</p>'
             . '<p><strong>علت:</strong> ' . nl2br($escape($data['reason'] ?? ''), false) . '</p>'
-            . '<p><strong>درخواست‌کننده:</strong> ' . $escape($data['requested_by_name'] ?? $data['requested_by'])
-            . ' &nbsp; <strong>تأییدکننده داخلی:</strong> ' . $escape($data['approved_by_name'] ?? $data['approved_by']) . '</p>'
+            . '<p><strong>' . ($direct ? 'مدیر ثبت‌کننده' : 'درخواست‌کننده') . ':</strong> ' . $escape($data['requested_by_name'] ?? $data['requested_by'])
+            . ($direct ? '' : ' &nbsp; <strong>تأییدکننده داخلی:</strong> ' . $escape($data['approved_by_name'] ?? $data['approved_by'])) . '</p>'
             . '<h3>شرایط مالی قبل و بعد</h3><table><thead><tr><th>شرط</th><th>قبل</th><th>بعد</th></tr></thead><tbody>';
         foreach ($terms as $key => $label) {
             $old = $before['terms'][$key] ?? '';

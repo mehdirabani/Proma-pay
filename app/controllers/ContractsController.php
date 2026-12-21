@@ -224,7 +224,8 @@ class ContractsController extends Controller
         }
         try {
             $payload = $this->buildContractUpdatePayload($contract, $_POST);
-            Contract::updateContract((int) $id, $payload, $_POST['guarantors'] ?? [], $_POST['items'] ?? [], $_POST['guarantee'] ?? [], $_POST['guarantor_people'] ?? []);
+            $payload['submitted_detail_fields'] = array_intersect(['guarantors', 'items', 'guarantee', 'guarantor_people'], array_keys($_POST));
+            Contract::updateContract((int) $id, $payload, $_POST['guarantors'] ?? [], $_POST['items'] ?? [], $_POST['guarantee'] ?? [], $_POST['guarantor_people'] ?? [], true);
             set_flash('success', 'قرارداد به‌روزرسانی شد.');
         } catch (Throwable $e) {
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'ویرایش قرارداد انجام نشد. داده‌های ورودی را بررسی کنید.');
@@ -259,8 +260,9 @@ class ContractsController extends Controller
         $contract = Contract::find($contractId);
         $this->authorizeContractAccess($contract);
         $isOperator = Auth::role() === 'operator';
+        $isCustomer = Auth::role() === 'customer';
         $canViewContractDocument = !$isOperator;
-        $canViewAmendmentWorkspace = !$isOperator;
+        $canViewAmendmentWorkspace = !$isOperator && !$isCustomer;
         $contractDocument = $canViewContractDocument
             ? ContractDocument::viewModel($contractId)
             : ['document' => null, 'title' => '', 'header' => '', 'body' => '', 'guarantors' => []];
@@ -270,7 +272,6 @@ class ContractsController extends Controller
             : ['current_version' => null, 'versions' => [], 'amendments' => [], 'schedule_editor' => [], 'migration_required' => true];
 
         $user = Auth::user();
-        $isCustomer = (Auth::role() ?? '') === 'customer';
         $canViewLegalDetails = in_array(Auth::role(), ['admin', 'lawyer'], true);
         $lawyerCaseScope = Auth::role() === 'lawyer' ? (int) Auth::id() : null;
         $legalCases = $canViewLegalDetails ? LegalCase::forContract($contractId, $lawyerCaseScope) : [];
@@ -373,7 +374,7 @@ class ContractsController extends Controller
         $this->authorizeContractAccess($contract);
         try {
             $result = InstallmentChangeService::change((int) ($_POST['installment_id'] ?? 0), $_POST, Auth::id(), (int) $contractId);
-            set_flash('success', 'درخواست تغییر قسط در گردش اصلاحیه قرارداد ثبت شد و تا تأیید مدیر دوم اثری مالی ندارد.');
+            set_flash('success', 'تغییر قسط ثبت و اعمال شد.');
         } catch (Throwable $e) {
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'ویرایش امن قسط انجام نشد.');
         }
@@ -387,7 +388,11 @@ class ContractsController extends Controller
         $this->authorizeContractAccess(Contract::find((int) $contractId));
         try {
             $addition = ContractAmendmentService::requestAdditionalInstallment((int) $contractId, $_POST, (int) Auth::id());
-            set_flash('success', 'درخواست افزودن قسط در اصلاحیهٔ شماره ' . to_persian_digits($addition['amendment_number']) . ' ثبت شد. وضعیت و مرحلهٔ بعد در بخش اصلاحیه‌ها آمده است.');
+            if ($addition['status'] === 'applied') {
+                set_flash('success', 'قسط دلخواه ثبت شد و در فهرست اقساط قرارداد قابل مشاهده است.');
+                redirect('contracts/show/' . (int) $contractId . '#contract-installments');
+            }
+            set_flash('error', 'این درخواست قبلاً ثبت شده است و وضعیت آن در تب اصلاحیه‌ها نمایش داده می‌شود.');
         } catch (Throwable $e) {
             if (!$e instanceof InvalidArgumentException) ErrorHandler::log('contract_custom_installment_request', $e);
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'درخواست افزودن قسط ثبت نشد.');
@@ -402,8 +407,10 @@ class ContractsController extends Controller
         $contract = Contract::find((int) $contractId);
         $this->authorizeContractAccess($contract);
         try {
-            $result = ContractAmendmentService::request((int) $contractId, $_POST, (int) Auth::id());
-            set_flash('success', 'درخواست اصلاحیه شماره ' . to_persian_digits($result['amendment_number']) . ' ثبت شد؛ شرایط قرارداد هنوز تغییر نکرده است.');
+            $result = ContractAmendmentService::registerAdminAmendment((int) $contractId, $_POST, (int) Auth::id());
+            set_flash($result['status'] === 'applied' ? 'success' : 'error', $result['status'] === 'applied'
+                ? 'اصلاحیه ثبت و اعمال شد.'
+                : 'این درخواست قبلاً ثبت شده است. وضعیت آن را در همان اصلاحیه بررسی کنید.');
         } catch (Throwable $e) {
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'ثبت درخواست اصلاحیه انجام نشد.');
         }
@@ -499,7 +506,7 @@ class ContractsController extends Controller
         $this->authorizeContractAccess($contract);
         try {
             $result = InstallmentChangeService::void((int) ($_POST['installment_id'] ?? 0), $_POST, Auth::id(), (int) $contractId);
-            set_flash('success', 'درخواست ابطال قسط به‌صورت اصلاحیه ثبت شد؛ خود قسط تا تأیید و اعمال تغییر می‌کند.');
+            set_flash('success', 'ابطال قسط ثبت و اعمال شد.');
         } catch (Throwable $e) {
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'ابطال امن قسط انجام نشد.');
         }

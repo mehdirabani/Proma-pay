@@ -184,7 +184,17 @@ final class ContractAmendmentService
         return ['available' => true, 'as_of' => $asOfDate, 'historical_balance_reconstructed' => false, 'snapshot' => $snapshot];
     }
 
-    public static function request($contractId, array $input, $actorId, bool $customAddition = false): array
+    public static function request($contractId, array $input, $actorId): array
+    {
+        return self::submitRequest($contractId, $input, $actorId);
+    }
+
+    public static function registerAdminAmendment(int $contractId, array $input, int $actorId): array
+    {
+        return self::submitRequest($contractId, $input, $actorId, false, true);
+    }
+
+    private static function submitRequest($contractId, array $input, $actorId, bool $customAddition = false, bool $direct = false): array
     {
         self::requireSchema();
         $contractId = (int) $contractId;
@@ -195,6 +205,8 @@ final class ContractAmendmentService
         }
         $effectiveOn = self::dateValue($input['effective_on'] ?? date('Y-m-d'), 'تاریخ اثرگذاری معتبر نیست.');
         if ($effectiveOn < date('Y-m-d')) throw new InvalidArgumentException('اصلاحیه آینده‌نگر نمی‌تواند تاریخ اثرگذاری گذشته داشته باشد.');
+        $direct = $direct || $customAddition;
+        if ($direct && $effectiveOn !== date('Y-m-d')) throw new InvalidArgumentException('تاریخ اثرگذاری ثبت مستقیم باید امروز باشد.');
         $termsInput = is_array($input['terms'] ?? null) ? $input['terms'] : $input;
         $terms = self::normaliseTerms($termsInput);
         Contract::validateFinancialData($terms);
@@ -211,6 +223,12 @@ final class ContractAmendmentService
             if (!$contract) throw new InvalidArgumentException('قرارداد پیدا نشد.');
             if (in_array((string) $contract['status'], ['cancelled', 'completed', 'closed'], true)) {
                 throw new InvalidArgumentException('برای قرارداد لغو یا مختومه اصلاحیه مالی ثبت نمی‌شود.');
+            }
+            if ($direct) {
+                Model::fetchAll('SELECT id FROM installments WHERE contract_id = ? ORDER BY id FOR UPDATE', [$contractId]);
+                if (!Model::fetch("SELECT id FROM users WHERE id = ? AND role = 'admin' AND status = 'active' AND archived_at IS NULL", [$actorId])) {
+                    throw new InvalidArgumentException('ثبت مستقیم اصلاحیه فقط برای مدیر فعال مجاز است.');
+                }
             }
             $duplicate = Model::fetch('SELECT id, amendment_number, status FROM contract_amendments WHERE contract_id = ? AND idempotency_key = ? LIMIT 1', [$contractId, $idempotencyKey]);
             if ($duplicate) {
@@ -234,13 +252,40 @@ final class ContractAmendmentService
             $proposed = ['terms' => $terms, 'future_schedule' => $schedule, 'effective_on' => $effectiveOn, 'calculation_version' => self::CALCULATION_VERSION];
             $fingerprint = self::fingerprint($before);
             $requestChanges = ['terms' => $changes, 'schedule_changed' => $impact['schedule_changed'], 'calculation_policy' => 'manual_schedule_no_formula_inference'];
+            $status = 'pending_approval';
+            if ($direct) {
+                $status = 'draft';
+                $requestChanges['registration'] = $customAddition ? 'admin_custom_installment' : 'admin_amendment';
+            }
             Model::execute(
                 'INSERT INTO contract_amendments (contract_id, amendment_number, base_version_id, status, reason, effective_on, base_fingerprint, requested_changes_json, before_snapshot_json, proposed_snapshot_json, impact_snapshot_json, requested_by, requested_at, idempotency_key)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), ?)',
-                [$contractId, $number, (int) $baseVersion['id'], 'pending_approval', $reason, $effectiveOn, $fingerprint,
+                [$contractId, $number, (int) $baseVersion['id'], $status, $reason, $effectiveOn, $fingerprint,
                     self::json($requestChanges), self::json($before), self::json($proposed), self::json($impact), $actorId, $idempotencyKey]
             );
             $amendmentId = (int) Model::lastInsertId();
+            if ($customAddition) {
+                $customLine = array_values(array_filter($schedule, static fn(array $line): bool => !empty($line['is_custom'])))[0];
+                $nextNumber = (int) Model::fetch('SELECT COALESCE(MAX(installment_number), 0) AS n FROM installments WHERE contract_id = ?', [$contractId])['n'] + 1;
+                Model::execute(
+                    'INSERT INTO installments (contract_id, installment_number, due_date, base_amount, paid_amount, remaining_amount, status, is_custom, early_reward_enabled, created_reason, created_at)
+                     VALUES (?, ?, ?, ?, 0, ?, ?, 1, ?, ?, NOW())',
+                    [$contractId, $nextNumber, $customLine['due_date'], $customLine['base_amount'], $customLine['base_amount'],
+                        FinanceHelper::status($customLine['base_amount'], 0, $customLine['due_date']),
+                        $customLine['early_reward_enabled'], 'ثبت قسط دلخواه در اصلاحیه ' . $number]
+                );
+                $amendment = Model::fetch('SELECT * FROM contract_amendments WHERE id = ?', [$amendmentId]);
+                self::finalizeApplication($amendment, $actorId, $before, 'admin_custom_installment');
+                Model::commit();
+                return ['id' => $amendmentId, 'amendment_number' => $number, 'status' => 'applied', 'duplicate' => false];
+            }
+            if ($direct) {
+                $amendment = Model::fetch('SELECT * FROM contract_amendments WHERE id = ?', [$amendmentId]);
+                Contract::applyApprovedAmendmentSchedule($amendmentId, $actorId);
+                self::finalizeApplication($amendment, $actorId, $before, 'admin_amendment');
+                Model::commit();
+                return ['id' => $amendmentId, 'amendment_number' => $number, 'status' => 'applied', 'duplicate' => false];
+            }
             self::event($amendmentId, $contractId, 'submitted', $actorId, 'draft', 'pending_approval', $reason, ['amendment_number' => $number, 'base_version_id' => (int) $baseVersion['id'], 'base_fingerprint' => $fingerprint, 'requested_changes' => $requestChanges]);
             self::audit('contract.amendment_submitted', $amendmentId, $contractId, $actorId, $before, $proposed, $reason);
             Model::commit();
@@ -316,33 +361,49 @@ final class ContractAmendmentService
             }
             $before = self::snapshot((int) $amendment['contract_id']);
             Contract::applyApprovedAmendmentSchedule((int) $amendmentId);
-            $after = self::snapshot((int) $amendment['contract_id']);
-            $nextNumber = (int) Model::fetch('SELECT COALESCE(MAX(version_number), 0) AS n FROM contract_financial_versions WHERE contract_id = ? FOR UPDATE', [(int) $amendment['contract_id']])['n'] + 1;
-            Model::execute('UPDATE contract_financial_versions SET is_current = 0 WHERE contract_id = ? AND is_current = 1', [(int) $amendment['contract_id']]);
-            $versionId = self::insertVersion((int) $amendment['contract_id'], $nextNumber, (int) $amendment['base_version_id'], (int) $amendmentId, 'approved_internal_amendment_party_consent_unrecorded', 1, $after, (int) $actorId, (string) $amendment['effective_on']);
-            $requester = Model::fetch('SELECT full_name FROM users WHERE id = ?', [(int) $amendment['requested_by']]);
-            $approver = Model::fetch('SELECT full_name FROM users WHERE id = ?', [(int) $amendment['approved_by']]);
-            $documentVersionId = ContractDocument::recordAmendmentDraftVersion([
-                'contract_id' => (int) $amendment['contract_id'], 'amendment_number' => (int) $amendment['amendment_number'],
-                'financial_version_id' => $versionId, 'requested_by' => (int) $amendment['requested_by'],
-                'approved_by' => (int) $amendment['approved_by'], 'generated_by' => (int) $actorId,
-                'requested_by_name' => (string) ($requester['full_name'] ?? ''), 'approved_by_name' => (string) ($approver['full_name'] ?? ''),
-                'effective_on' => (string) $amendment['effective_on'], 'reason' => (string) $amendment['reason'],
-                'before' => $before, 'after' => $after,
-            ]);
-            if ($documentVersionId !== null) {
-                Model::execute('UPDATE contract_financial_versions SET document_version_id = ? WHERE id = ?', [$documentVersionId, $versionId]);
-            }
-            Model::execute("UPDATE contract_amendments SET status = 'applied', result_version_id = ?, document_version_id = ?, applied_by = ?, applied_at = NOW() WHERE id = ? AND status = 'approved'", [$versionId, $documentVersionId, (int) $actorId, (int) $amendmentId]);
-            self::event((int) $amendmentId, (int) $amendment['contract_id'], 'version_created', (int) $actorId, null, null, (string) $amendment['reason'], ['version_id' => $versionId, 'document_version_id' => $documentVersionId, 'content_hash' => self::hashSnapshot($after)]);
-            self::event((int) $amendmentId, (int) $amendment['contract_id'], 'applied', (int) $actorId, 'approved', 'applied', (string) $amendment['reason'], ['result_version_id' => $versionId, 'document_version_id' => $documentVersionId, 'content_hash' => self::hashSnapshot($after)]);
-            self::audit('contract.amendment_applied', (int) $amendmentId, (int) $amendment['contract_id'], (int) $actorId, $before, $after, (string) $amendment['reason']);
+            $versionId = self::finalizeApplication($amendment, (int) $actorId, $before);
             Model::commit();
             return ['status' => 'applied', 'version_id' => $versionId, 'duplicate' => false];
         } catch (Throwable $e) {
             Model::rollBack();
             throw $e;
         }
+    }
+
+    private static function finalizeApplication(array $amendment, int $actorId, array $before, string $registration = ''): int
+    {
+        $amendmentId = (int) $amendment['id'];
+        $direct = $registration !== '';
+        $provenance = $direct ? $registration . '_party_consent_unrecorded' : 'approved_internal_amendment_party_consent_unrecorded';
+        $event = match ($registration) {
+            'admin_custom_installment' => 'custom_installment_registered',
+            'admin_amendment' => 'admin_amendment_applied',
+            default => 'amendment_applied',
+        };
+        $previousStatus = $direct ? 'draft' : 'approved';
+        $after = self::snapshot((int) $amendment['contract_id']);
+        $nextNumber = (int) Model::fetch('SELECT COALESCE(MAX(version_number), 0) AS n FROM contract_financial_versions WHERE contract_id = ? FOR UPDATE', [(int) $amendment['contract_id']])['n'] + 1;
+        Model::execute('UPDATE contract_financial_versions SET is_current = 0 WHERE contract_id = ? AND is_current = 1', [(int) $amendment['contract_id']]);
+        $versionId = self::insertVersion((int) $amendment['contract_id'], $nextNumber, (int) $amendment['base_version_id'], $amendmentId, $provenance, 1, $after, $actorId, (string) $amendment['effective_on']);
+        $requester = Model::fetch('SELECT full_name FROM users WHERE id = ?', [(int) $amendment['requested_by']]);
+        $approver = $direct ? null : Model::fetch('SELECT full_name FROM users WHERE id = ?', [(int) $amendment['approved_by']]);
+        $documentVersionId = ContractDocument::recordAmendmentDraftVersion([
+            'contract_id' => (int) $amendment['contract_id'], 'amendment_number' => (int) $amendment['amendment_number'],
+            'financial_version_id' => $versionId, 'requested_by' => (int) $amendment['requested_by'],
+            'approved_by' => (int) $amendment['approved_by'], 'generated_by' => (int) $actorId,
+            'requested_by_name' => (string) ($requester['full_name'] ?? ''), 'approved_by_name' => (string) ($approver['full_name'] ?? ''),
+            'direct_registration' => $registration,
+            'effective_on' => (string) $amendment['effective_on'], 'reason' => (string) $amendment['reason'],
+            'before' => $before, 'after' => $after,
+        ]);
+        if ($documentVersionId !== null) {
+            Model::execute('UPDATE contract_financial_versions SET document_version_id = ? WHERE id = ?', [$documentVersionId, $versionId]);
+        }
+        Model::execute("UPDATE contract_amendments SET status = 'applied', result_version_id = ?, document_version_id = ?, applied_by = ?, applied_at = NOW() WHERE id = ? AND status = ?", [$versionId, $documentVersionId, $actorId, $amendmentId, $previousStatus]);
+        self::event((int) $amendmentId, (int) $amendment['contract_id'], 'version_created', (int) $actorId, null, null, (string) $amendment['reason'], ['version_id' => $versionId, 'document_version_id' => $documentVersionId, 'content_hash' => self::hashSnapshot($after)]);
+        self::event($amendmentId, (int) $amendment['contract_id'], $direct ? $event : 'applied', $actorId, $previousStatus, 'applied', (string) $amendment['reason'], ['result_version_id' => $versionId, 'document_version_id' => $documentVersionId, 'content_hash' => self::hashSnapshot($after)]);
+        self::audit('contract.' . $event, $amendmentId, (int) $amendment['contract_id'], $actorId, $before, $after, (string) $amendment['reason']);
+        return $versionId;
     }
 
     public static function baseStillCurrent(array $amendment): bool
@@ -414,7 +475,7 @@ final class ContractAmendmentService
         }
     }
 
-    /** Invoked after payment/financial dependencies change to ensure pending reviews cannot be applied. */
+    /** Register a new custom installment as an audited administrative action. */
     public static function requestAdditionalInstallment(int $contractId, array $input, int $actorId): array
     {
         self::requireSchema();
@@ -427,7 +488,7 @@ final class ContractAmendmentService
             'base_amount' => $input['base_amount'] ?? '',
             'early_reward_enabled' => $input['early_reward_enabled'] ?? null,
         ];
-        return self::request($contractId, [
+        return self::submitRequest($contractId, [
             'reason' => $input['reason'] ?? '',
             'effective_on' => $effective,
             'terms' => $snapshot['terms'],
@@ -437,7 +498,7 @@ final class ContractAmendmentService
         ], $actorId, true);
     }
 
-    public static function requestInstallmentChange(int $installmentId, array $requested, int $actorId, string $reason, bool $void = false): array
+    public static function requestInstallmentChange(int $installmentId, array $requested, int $actorId, string $reason, bool $void = false, bool $direct = false): array
     {
         $row = Model::fetch('SELECT i.*, c.id AS owning_contract_id FROM installments i JOIN contracts c ON c.id = i.contract_id WHERE i.id = ?', [$installmentId]);
         if (!$row) throw new InvalidArgumentException('قسط پیدا نشد.');
@@ -479,8 +540,7 @@ final class ContractAmendmentService
             'idempotency_key' => 'installment-' . $installmentId . '-' . bin2hex(random_bytes(12)),
         ];
         $input['preview_fingerprint'] = self::fingerprint($snapshot);
-        $result = self::request($contractId, $input, $actorId);
-        return $result + ['mode' => 'approval_required'];
+        return $direct ? self::registerAdminAmendment($contractId, $input, $actorId) : self::request($contractId, $input, $actorId) + ['mode' => 'approval_required'];
     }
 
     public static function snapshot(int $contractId): array

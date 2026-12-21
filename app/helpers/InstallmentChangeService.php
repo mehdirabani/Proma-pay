@@ -2,7 +2,7 @@
 
 /**
  * Routes a single-installment financial change into the contract-level,
- * maker-checker amendment workflow. No request is applied in this service.
+ * versioned administrative amendment workflow.
  */
 final class InstallmentChangeService
 {
@@ -24,8 +24,8 @@ final class InstallmentChangeService
         if (!self::validDate($dueDate) || $dueDate < date('Y-m-d') || $amount <= 0) {
             throw new InvalidArgumentException('برای اصلاحیه آینده‌نگر، مبلغ مثبت و تاریخ سررسید آینده وارد کنید.');
         }
-        $result = ContractAmendmentService::requestInstallmentChange($installmentId, ['due_date' => $dueDate, 'base_amount' => $amount], $actorId, $reason, false);
-        return $result + ['mode' => 'approval_required'];
+        $result = ContractAmendmentService::requestInstallmentChange($installmentId, ['due_date' => $dueDate, 'base_amount' => $amount], $actorId, $reason, false, true);
+        return $result;
     }
 
     public static function void($installmentId, array $input, $actorId, $expectedContractId = null): array
@@ -42,8 +42,8 @@ final class InstallmentChangeService
         if (trim((string) ($input['typed_confirmation'] ?? '')) !== $expected) {
             throw new InvalidArgumentException('عبارت تأیید ابطال دقیق وارد نشده است.');
         }
-        $result = ContractAmendmentService::requestInstallmentChange($installmentId, ['action' => 'void'], $actorId, $reason, true);
-        return $result + ['mode' => 'approval_required'];
+        $result = ContractAmendmentService::requestInstallmentChange($installmentId, ['action' => 'void'], $actorId, $reason, true, true);
+        return $result;
     }
 
     public static function versionToken(array $installment): string

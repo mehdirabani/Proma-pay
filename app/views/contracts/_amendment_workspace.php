@@ -12,7 +12,7 @@ $amendmentStatusLabels = [
 ];
 ?>
 <section class="card" id="contract-amendments" data-contract-tab-panel="amendments" hidden>
-  <div class="card-header"><div><h2>اصلاحیه‌ها و نسخه مالی قرارداد</h2><p>تغییر نرخ، مبلغ، مدت و برنامه اقساط از این مسیر ثبت می‌شود. درخواست، تأیید داخلی و اعمال، مراحل جدا هستند.</p></div></div>
+  <div class="card-header"><div><h2>اصلاحیه‌ها و نسخه مالی قرارداد</h2><p>تغییر نرخ، مبلغ، مدت و برنامه اقساط از این مسیر ثبت می‌شود. تغییر ثبت‌شده توسط مدیر بلافاصله اعمال می‌شود.</p></div></div>
   <div class="card-body">
     <?php if (!empty($workspace['migration_required'])): ?>
       <div class="notice warning">زیرساخت نسخه‌بندی هنوز در پایگاه داده نصب نشده است. Migration افزایشی v7.0.4 را پیش از ثبت اصلاحیه اجرا کنید.</div>
@@ -21,7 +21,13 @@ $amendmentStatusLabels = [
         <?php $currentProvenance = (string) ($currentFinancialVersion['provenance'] ?? ''); ?>
         <div class="proma-preview-grid">
           <span><small>نسخه فعال مالی</small><strong>V<?= to_persian_digits($currentFinancialVersion['version_number'] ?? 1) ?></strong></span>
-          <span><small>مبنای نسخه</small><strong><?= str_starts_with($currentProvenance, 'legacy_baseline') ? 'Baseline قدیمی؛ تاریخچه اولیه ناقص' : (str_starts_with($currentProvenance, 'approved_internal') ? 'اصلاحیه با تأیید داخلی' : 'وضعیت ثبت‌شده در زمان ایجاد') ?></strong></span>
+          <span><small>مبنای نسخه</small><strong><?= match (true) {
+            str_starts_with($currentProvenance, 'legacy_baseline') => 'خط مبنای قدیمی؛ تاریخچه اولیه ناقص',
+            str_starts_with($currentProvenance, 'approved_internal') => 'اصلاحیه با تأیید داخلی',
+            str_starts_with($currentProvenance, 'admin_custom_installment') => 'ثبت مستقیم قسط دلخواه توسط مدیر',
+            str_starts_with($currentProvenance, 'admin_amendment') => 'ویرایش مستقیم توسط مدیر',
+            default => 'وضعیت ثبت‌شده در زمان ایجاد',
+          } ?></strong></span>
           <span><small>اثر از</small><strong><?= e(jdate($currentFinancialVersion['effective_from'] ?? '')) ?></strong></span>
           <span><small>اعتبار Checksum</small><strong><?= !empty($currentFinancialVersion['hash_valid']) ? 'معتبر' : 'نامعتبر؛ بررسی لازم است' ?></strong></span>
         </div>
@@ -31,7 +37,7 @@ $amendmentStatusLabels = [
 
       <?php if ($canManageAmendments): ?>
         <details class="mt-3">
-          <summary class="btn secondary">ثبت درخواست اصلاحیه مالی یا افزودن قسط دلخواه</summary>
+          <summary class="btn secondary">ویرایش شرایط مالی و برنامه اقساط</summary>
           <div class="card mt-3">
             <div class="card-body">
               <div class="notice warning">پیش‌نمایش فقط برنامه آینده را با ارقام صریح واردشده مقایسه می‌کند. موتور مالی نسخهٔ فعلی سیاستی برای محاسبه مجدد مانده آینده ندارد؛ مبلغ قسط جدید خودکار حدس زده نمی‌شود. اقساط دارای سابقه مالی باید بدون تغییر در برنامه بمانند.</div>
@@ -41,7 +47,7 @@ $amendmentStatusLabels = [
                 <input type="hidden" name="idempotency_key" value="<?= e($amendmentIdempotencyKey) ?>">
                 <div class="form-grid two mt-3">
                   <label class="required-field">دلیل اصلاحیه<textarea name="reason" rows="3" required minlength="5" maxlength="4000"></textarea></label>
-                  <label class="required-field">تاریخ اثرگذاری<input type="date" name="effective_on" value="<?= e(date('Y-m-d')) ?>" required></label>
+                  <label class="required-field">تاریخ اثرگذاری<input type="hidden" name="effective_on" value="<?= e(date('Y-m-d')) ?>"><strong><?= e(jdate(date('Y-m-d'))) ?></strong></label>
                   <label>اصل قرارداد<input name="terms[principal_amount]" inputmode="numeric" data-money value="<?= e(money_grouped($contract['principal_amount'] ?? 0)) ?>" required></label>
                   <label>پیش‌پرداخت<input name="terms[down_payment_amount]" inputmode="numeric" data-money value="<?= e(money_grouped($contract['down_payment_amount'] ?? 0)) ?>" required></label>
                   <label>نرخ سود ماهانه<input type="number" name="terms[monthly_interest_rate]" min="0" step="0.0001" value="<?= e((string) ($contract['monthly_interest_rate'] ?? 0)) ?>" required></label>
@@ -58,13 +64,13 @@ $amendmentStatusLabels = [
                       <td><?= $scheduleRow['installment_id'] ? 'قسط #' . to_persian_digits($scheduleRow['installment_number']) : 'قسط جدید' ?><input type="hidden" name="schedule[<?= (int) $rowIndex ?>][installment_id]" value="<?= (int) ($scheduleRow['installment_id'] ?? 0) ?>"></td>
                       <td><input type="date" name="schedule[<?= (int) $rowIndex ?>][due_date]" value="<?= e((string) ($scheduleRow['due_date'] ?? '')) ?>" required <?= $rowLocked ? 'readonly' : '' ?>></td>
                       <td><input type="number" name="schedule[<?= (int) $rowIndex ?>][base_amount]" min="1" step="1" value="<?= e((string) normalize_money($scheduleRow['base_amount'] ?? 0)) ?>" required <?= $rowLocked ? 'readonly' : '' ?>></td>
-                      <td><?= $rowLocked ? 'محافظت‌شده؛ حفظ عین مبلغ و تاریخ' : 'قابل اصلاح در صورت تأیید' ?></td>
+                      <td><?= $rowLocked ? 'محافظت‌شده؛ حفظ عین مبلغ و تاریخ' : 'قابل ویرایش' ?></td>
                       <td><?php if (!$rowLocked): ?><button class="btn small danger" type="button" data-remove-amendment-row>حذف از برنامه آینده</button><?php else: ?>—<?php endif; ?></td>
                     </tr>
                   <?php endforeach; ?>
                   <?php if (!$scheduleEditor): ?><tr data-amendment-row data-protected="0"><td>قسط جدید<input type="hidden" name="schedule[0][installment_id]" value="0"></td><td><input type="date" name="schedule[0][due_date]" required></td><td><input type="number" name="schedule[0][base_amount]" min="1" step="1" required></td><td><label><input type="checkbox" name="schedule[0][early_reward_enabled]" value="1"> پاداش تسویهٔ زودهنگام</label></td><td><button class="btn small danger" type="button" data-remove-amendment-row>حذف</button></td></tr><?php endif; ?>
                 </tbody></table></div>
-                <div class="actions mt-3"><button class="btn secondary" type="button" data-add-amendment-row>افزودن قسط با مبلغ و سررسید دلخواه</button><button class="btn secondary" type="button" data-preview-amendment>پیش‌نمایش مالیِ فقط‌خواندنی</button><button class="btn" type="submit" data-submit-amendment disabled>ثبت درخواست برای تأیید</button></div>
+                <div class="actions mt-3"><button class="btn secondary" type="button" data-add-amendment-row>افزودن قسط با مبلغ و سررسید دلخواه</button><button class="btn secondary" type="button" data-preview-amendment>پیش‌نمایش مالیِ فقط‌خواندنی</button><button class="btn" type="submit" data-submit-amendment disabled>ثبت و اعمال تغییرات</button></div>
                 <div class="notice mt-3" data-amendment-preview-output aria-live="polite">پیش‌نمایش را اجرا کنید تا اختلاف مبلغ آینده و شناسه نسخه پایه ثبت شود.</div>
               </form>
             </div>
@@ -84,7 +90,7 @@ $amendmentStatusLabels = [
                   <p><?= empty($line['is_custom']) ? 'قسط جدید' : 'قسط دلخواه' ?> · <?= money_toman($line['new_amount']) ?> · سررسید <?= e(jdate($line['new_due_date'])) ?> · <?= $line['early_reward_enabled'] ? 'مشمول پاداش تسویهٔ زودهنگام طبق شرایط' : 'بدون پاداش تسویهٔ زودهنگام' ?></p>
                 <?php endif; ?>
               <?php endforeach; ?>
-              <p><strong>تاریخ اثرگذاری:</strong> <?= e(jdate($amendment['effective_on'])) ?> · <strong>تأییدکننده:</strong> <?= e($amendment['approved_by_name'] ?? 'تأیید نشده') ?> · <strong>اعمال‌کننده:</strong> <?= e($amendment['applied_by_name'] ?? 'اعمال نشده') ?></p>
+              <p><strong>تاریخ اثرگذاری:</strong> <?= e(jdate($amendment['effective_on'])) ?> · <?php if (!empty($proposedChanges['registration'])): ?><strong>ثبت مستقیم مدیر</strong><?php else: ?><strong>تأییدکننده:</strong> <?= e($amendment['approved_by_name'] ?? 'تأیید نشده') ?><?php endif; ?> · <strong>اعمال‌کننده:</strong> <?= e($amendment['applied_by_name'] ?? 'اعمال نشده') ?></p>
               <?php if (!empty($amendment['document_version_id'])): ?><div class="notice info mt-3">پیش‌نویس داخلی الحاقیه به نسخه مالی متصل است: سند V<?= to_persian_digits($amendment['document_version_number'] ?? $amendment['document_version_id']) ?>. این سند منتشر یا نهایی نشده و رضایت طرف قرارداد در سامانه ثبت نشده است. <?php if ($canManageAmendments): ?><a class="btn small secondary" href="<?= e(url('contracts/printDocumentVersion/' . (int) $amendment['document_version_id'])) ?>" target="_blank" rel="noopener">مشاهده پیش‌نویس</a><?php endif; ?></div><?php endif; ?>
               <div class="proma-preview-grid"><span><small>تعهد آینده قبل</small><strong><?= $amendmentMoney($impact['current_future_total'] ?? 0) ?></strong></span><span><small>تعهد آینده پیشنهادی</small><strong><?= $amendmentMoney($impact['proposed_future_total'] ?? 0) ?></strong></span><span><small>اختلاف</small><strong><?= $amendmentMoney($impact['future_total_delta'] ?? 0) ?></strong></span><span><small>نسخه پایه</small><strong><?= to_persian_digits($amendment['base_version_id']) ?></strong></span></div>
               <div class="notice warning mt-3">تأیید داخلی، امضا یا رضایت طرف قرارداد را ثبت نمی‌کند. مانده اصل و سود آینده به‌علت نبود سیاست محاسبه معتبر جداگانه برآورد نشده‌اند.</div>

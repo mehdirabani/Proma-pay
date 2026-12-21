@@ -33,7 +33,7 @@ $syncStart = strpos($contract, 'protected static function syncInstallmentSchedul
 $syncEnd = strpos($contract, 'public static function applyApprovedAmendmentSchedule(', $syncStart ?: 0);
 $assert($syncStart !== false && $syncEnd !== false, 'Guarded schedule synchronization is missing.');
 $syncBody = substr($contract, $syncStart, $syncEnd - $syncStart);
-$assert(strpos($syncBody, 'approvedScheduleSyncAmendmentId') !== false && strpos($syncBody, "\$amendment['status'] ?? '') !== 'approved'") !== false, 'syncInstallmentSchedule does not require an approved amendment context.');
+$assert(strpos($syncBody, 'approvedScheduleSyncAmendmentId') !== false && strpos($contract, "'admin_amendment'") !== false, 'Schedule synchronization must use a locked administrative or approved amendment.');
 $assert(strpos($syncBody, 'has_history') !== false && strpos($syncBody, "SET status = 'cancelled'") !== false, 'Protected installments are not preserved and superseded logically.');
 $assert(stripos($syncBody, 'DELETE FROM installments') === false, 'syncInstallmentSchedule physically deletes installment history.');
 

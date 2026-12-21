@@ -558,7 +558,7 @@ class Contract extends Model
         }
     }
 
-    public static function updateContract($id, array $data, array $guarantorIds = [], array $items = [], array $guarantee = [], array $guarantorPeople = [])
+    public static function updateContract($id, array $data, array $guarantorIds = [], array $items = [], array $guarantee = [], array $guarantorPeople = [], bool $adminEdit = false)
     {
         self::ensureSchema();
         $current = self::find((int) $id);
@@ -574,7 +574,7 @@ class Contract extends Model
             if (!$lockedCurrent) throw new InvalidArgumentException('قرارداد پیدا نشد.');
             $current = $lockedCurrent;
             if (self::financialTermsChanged($current, $data)) {
-                throw new InvalidArgumentException('شرایط مالی قرارداد پس از ایجاد فقط از مسیر درخواست و تأیید اصلاحیه قابل تغییر است.');
+                throw new InvalidArgumentException('شرایط مالی و ردیف‌های اقساط را در بخش اصلاحیه‌های قرارداد ثبت کنید.');
             }
             if (SchemaGuard::tableExists('merchant_contract_links')
                 && SchemaGuard::tableExists('merchant_cheque_guarantees')) {
@@ -603,7 +603,22 @@ class Contract extends Model
                 'guarantees' => ContractDocument::guarantees((int) $id),
                 'guarantor_people' => ContractDocument::guarantorPeople((int) $id),
             ];
-            self::assertUnchangedLegalTerms((int) $id, $old, $guarantorIds, $items, $guarantee, $guarantorPeople);
+            $detailChanges = self::contractDetailChanges((int) $id, $old, $guarantorIds, $items, $guarantee, $guarantorPeople);
+            if ($adminEdit) {
+                $submitted = $data['submitted_detail_fields'] ?? ['guarantors', 'items', 'guarantee', 'guarantor_people'];
+                $keys = ['links' => 'guarantors', 'items' => 'items', 'guarantee' => 'guarantee', 'people' => 'guarantor_people'];
+                $detailChanges = array_filter($detailChanges, static fn (string $change): bool => in_array($keys[$change], $submitted, true));
+            }
+            if ($detailChanges && (!$adminEdit || !self::fetch("SELECT id FROM users WHERE id = ? AND role = 'admin' AND status = 'active' AND archived_at IS NULL", [(int) ($data['updated_by'] ?? 0)]))) {
+                throw new InvalidArgumentException('ویرایش کالا، ضمانت یا ضامن فقط برای مدیر فعال مجاز است.');
+            }
+            if (in_array('items', $detailChanges, true)) ContractDocument::saveItems((int) $id, $items);
+            if (in_array('guarantee', $detailChanges, true)) {
+                if (count($old['guarantees']) > 1) throw new InvalidArgumentException('این قرارداد چند ضمانت دارد و فرم تک‌ردیفی نمی‌تواند آن‌ها را جایگزین کند.');
+                ContractDocument::saveGuarantee((int) $id, $guarantee);
+            }
+            if (in_array('people', $detailChanges, true)) ContractDocument::saveGuarantorPeople((int) $id, $guarantorPeople);
+            if (in_array('links', $detailChanges, true)) self::syncGuarantors((int) $id, $guarantorIds, $targetCustomerId);
             self::execute(
                 'UPDATE contracts SET customer_id = :customer_id, principal_amount = :principal_amount,
                  down_payment_amount = :down_payment_amount,
@@ -627,8 +642,6 @@ class Contract extends Model
                     'notes' => $data['notes'] ?? '',
                 ]
             );
-            // Legal/product/guarantee terms were proven unchanged above. Do not
-            // delete-and-recreate their rows while an admin edits metadata.
             if (SchemaGuard::tableExists('merchant_contract_links')
                 && SchemaGuard::tableExists('merchant_cheque_guarantees')) {
                 MerchantChequeGuaranteeRepository::assertCurrentScheduleMatchesConfirmedGuarantee((int) $id);
@@ -1355,8 +1368,8 @@ class Contract extends Model
             throw new LogicException('همگام‌سازی برنامه اقساط فقط در تراکنش اصلاحیهٔ تأییدشده مجاز است.');
         }
         $contractId = (int) $contractId;
-        $amendment = self::fetch('SELECT id, contract_id, status, approved_by, amendment_number, reason, effective_on, proposed_snapshot_json FROM contract_amendments WHERE id = ? FOR UPDATE', [$amendmentId]);
-        if (!$amendment || (int) $amendment['contract_id'] !== $contractId || ($amendment['status'] ?? '') !== 'approved' || empty($amendment['approved_by'])) {
+        $amendment = self::fetch('SELECT id, contract_id, status, requested_by, approved_by, amendment_number, reason, effective_on, proposed_snapshot_json FROM contract_amendments WHERE id = ? FOR UPDATE', [$amendmentId]);
+        if (!$amendment || (int) $amendment['contract_id'] !== $contractId) {
             throw new LogicException('نسخه مجاز برای همگام‌سازی برنامه اقساط پیدا نشد.');
         }
         $proposed = json_decode((string) $amendment['proposed_snapshot_json'], true);
@@ -1397,11 +1410,11 @@ class Contract extends Model
         foreach ($currentById as $id => $row) {
             if (isset($proposedById[$id])) continue;
             $reason = 'جایگزین‌شده در اصلاحیه قرارداد ' . (int) $amendment['amendment_number'] . ': ' . trim((string) $amendment['reason']);
-            self::execute("UPDATE installments SET status = 'cancelled', cancelled_at = NOW(), cancelled_by = ?, cancellation_reason = ?, updated_at = NOW() WHERE id = ? AND contract_id = ? AND COALESCE(is_custom, 0) = 0 AND status != 'cancelled'", [(int) $amendment['approved_by'], $reason, (int) $id, $contractId]);
+            self::execute("UPDATE installments SET status = 'cancelled', cancelled_at = NOW(), cancelled_by = ?, cancellation_reason = ?, updated_at = NOW() WHERE id = ? AND contract_id = ? AND COALESCE(is_custom, 0) = 0 AND status != 'cancelled'", [(int) ($amendment['approved_by'] ?: $amendment['requested_by']), $reason, (int) $id, $contractId]);
             if (SchemaGuard::tableExists('installment_voids')) {
                 $alreadyVoided = self::fetch('SELECT installment_id FROM installment_voids WHERE installment_id = ? LIMIT 1', [(int) $id]);
                 if (!$alreadyVoided) {
-                    self::execute('INSERT INTO installment_voids (installment_id, contract_id, previous_amount, previous_due_date, void_reason, voided_by, request_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())', [(int) $id, $contractId, normalize_money($row['base_amount'] ?? 0), (string) $row['due_date'], $reason, (int) $amendment['approved_by'], 'AMN-' . (int) $amendment['id'] . '-' . (int) $id]);
+                    self::execute('INSERT INTO installment_voids (installment_id, contract_id, previous_amount, previous_due_date, void_reason, voided_by, request_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())', [(int) $id, $contractId, normalize_money($row['base_amount'] ?? 0), (string) $row['due_date'], $reason, (int) ($amendment['approved_by'] ?: $amendment['requested_by']), 'AMN-' . (int) $amendment['id'] . '-' . (int) $id]);
                 }
             }
         }
@@ -1436,11 +1449,15 @@ class Contract extends Model
     }
 
     /** Apply only an approved amendment's stored values; callers cannot provide arbitrary schedule payloads. */
-    public static function applyApprovedAmendmentSchedule(int $amendmentId): void
+    public static function applyApprovedAmendmentSchedule(int $amendmentId, ?int $directActorId = null): void
     {
         if (!Model::db()->inTransaction()) throw new LogicException('اعمال اصلاحیه باید در تراکنش مالک انجام شود.');
         $amendment = self::fetch('SELECT * FROM contract_amendments WHERE id = ? FOR UPDATE', [$amendmentId]);
-        if (!$amendment || ($amendment['status'] ?? '') !== 'approved' || empty($amendment['approved_by']) || empty($amendment['approved_at'])) {
+        $changes = json_decode((string) ($amendment['requested_changes_json'] ?? ''), true);
+        $direct = $directActorId !== null && ($amendment['status'] ?? '') === 'draft'
+            && (int) $amendment['requested_by'] === $directActorId && ($changes['registration'] ?? '') === 'admin_amendment'
+            && self::fetch("SELECT id FROM users WHERE id = ? AND role = 'admin' AND status = 'active' AND archived_at IS NULL", [$directActorId]);
+        if (!$direct && (!$amendment || ($amendment['status'] ?? '') !== 'approved' || empty($amendment['approved_by']) || empty($amendment['approved_at']))) {
             throw new InvalidArgumentException('اصلاحیهٔ تأییدشده برای اعمال پیدا نشد.');
         }
         if ((string) ($amendment['effective_on'] ?? '') > date('Y-m-d')) {
@@ -1452,6 +1469,12 @@ class Contract extends Model
         if (!is_array($terms)) throw new InvalidArgumentException('شرایط Snapshot اصلاحیه معتبر نیست.');
         self::validateFinancialData($terms);
         $contractId = (int) $amendment['contract_id'];
+        $hasMerchantGuaranteeSchema = SchemaGuard::tableExists('merchant_contract_links')
+            && SchemaGuard::tableExists('merchant_cheque_guarantees');
+        if ($hasMerchantGuaranteeSchema) {
+            MerchantChequeGuaranteeRepository::lockForContractScheduleEdit($contractId);
+            MerchantChequeGuaranteeRepository::assertScheduleDateChangeAllowed($contractId, (string) $terms['first_due_date']);
+        }
         self::execute('UPDATE contracts SET principal_amount = ?, down_payment_amount = ?, monthly_interest_rate = ?, interest_type = ?, months = ?, start_date = ?, first_due_date = ?, updated_at = NOW() WHERE id = ?', [
             normalize_money($terms['principal_amount']), normalize_money($terms['down_payment_amount']),
             MoneyMath::rateLabel(MoneyMath::rateUnits($terms['monthly_interest_rate'])), $terms['interest_type'] === 'compound' ? 'compound' : 'simple',
@@ -1462,6 +1485,9 @@ class Contract extends Model
             self::syncInstallmentSchedule($contractId, $proposal);
         } finally {
             self::$approvedScheduleSyncAmendmentId = null;
+        }
+        if ($hasMerchantGuaranteeSchema) {
+            MerchantChequeGuaranteeRepository::assertCurrentScheduleMatchesConfirmedGuarantee($contractId);
         }
     }
 
@@ -1480,8 +1506,9 @@ class Contract extends Model
         return in_array(true, $comparisons, true);
     }
 
-    private static function assertUnchangedLegalTerms(int $contractId, array $old, array $guarantorIds, array $items, array $guarantee, array $guarantorPeople): void
+    private static function contractDetailChanges(int $contractId, array $old, array $guarantorIds, array $items, array $guarantee, array $guarantorPeople): array
     {
+        $changes = [];
         $normalizeItems = static function (array $rows): array {
             $result = [];
             foreach ($rows as $row) {
@@ -1498,7 +1525,7 @@ class Contract extends Model
             return $result;
         };
         if ($normalizeItems($old['items'] ?? []) !== $normalizeItems($items)) {
-            throw new InvalidArgumentException('تغییر کالا یا شناسه آن شرط قراردادی است و از ویرایش مستقیم قابل انجام نیست.');
+            $changes[] = 'items';
         }
 
         $oldGuarantees = [];
@@ -1526,7 +1553,7 @@ class Contract extends Model
             ];
         }
         if ($oldGuarantees !== $newGuarantees) {
-            throw new InvalidArgumentException('تغییر نوع یا مبلغ ضمانت شرط قراردادی است و از ویرایش مستقیم قابل انجام نیست.');
+            $changes[] = 'guarantee';
         }
 
         $normalizePeople = static function (array $rows): array {
@@ -1548,7 +1575,7 @@ class Contract extends Model
             return $result;
         };
         if ($normalizePeople($old['guarantor_people'] ?? []) !== $normalizePeople($guarantorPeople)) {
-            throw new InvalidArgumentException('تغییر هویت یا تعهد ضامن از ویرایش مستقیم مجاز نیست.');
+            $changes[] = 'people';
         }
 
         $oldGuarantors = array_map('intval', array_column(self::fetchAll('SELECT guarantor_id FROM contract_guarantors WHERE contract_id = ? ORDER BY guarantor_id', [$contractId]), 'guarantor_id'));
@@ -1556,8 +1583,9 @@ class Contract extends Model
         sort($oldGuarantors);
         sort($newGuarantors);
         if ($oldGuarantors !== $newGuarantors) {
-            throw new InvalidArgumentException('تغییر ضامن‌های متصل‌شده از ویرایش مستقیم مجاز نیست.');
+            $changes[] = 'links';
         }
+        return $changes;
     }
 
     public static function financedAmount(array $data)

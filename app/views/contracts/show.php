@@ -18,7 +18,7 @@ $deletionPreview = Contract::deletionPreview((int) $contract['id']);
 $canPermanentlyDelete = !empty($deletionPreview['eligible_for_permanent_delete']);
 $canViewLegalDetails = $canViewLegalDetails ?? in_array(Auth::role(), ['admin', 'lawyer'], true);
 $canViewContractDocument = $canViewContractDocument ?? Auth::role() !== 'operator';
-$canViewAmendmentWorkspace = $canViewAmendmentWorkspace ?? Auth::role() !== 'operator';
+$canViewAmendmentWorkspace = $canViewAmendmentWorkspace ?? in_array(Auth::role(), ['admin', 'lawyer'], true);
 $isOperator = Auth::role() === 'operator';
 $isInternalViewer = Auth::role() !== 'customer';
 $isCancelledContract = ($contract['status'] ?? '') === 'cancelled';
@@ -67,20 +67,25 @@ $renderedDocumentHeader = trim((string) ($document['rendered_header'] ?? '')) ?:
   </div>
   <div class="card-body" data-contract-tab-panel="summary">
     <div class="proma-preview-grid">
+      <?php if ($isInternalViewer): ?>
       <span><small>مبلغ اصل قرارداد</small><strong><?= money_toman($contract['principal_amount']) ?></strong></span>
       <span><small>پیش‌پرداخت</small><strong><?= money_toman($contract['down_payment_amount'] ?? 0) ?></strong></span>
       <span><small>مانده قابل تقسیط</small><strong><?= money_toman(max(0, normalize_money($contract['principal_amount'] ?? 0) - normalize_money($contract['down_payment_amount'] ?? 0))) ?></strong></span>
-      <span><small>تعداد اقساط</small><strong><?= to_persian_digits($contract['months']) ?></strong></span>
+      <?php endif; ?>
+      <span><small>تعداد اقساط</small><strong><?= to_persian_digits($isInternalViewer ? $contract['months'] : count(array_filter($installments ?? [], static fn ($row) => ($row['status'] ?? '') !== 'cancelled'))) ?></strong></span>
       <span><small>تاریخ قرارداد</small><strong><?= e(jdate($contract['start_date'])) ?></strong></span>
       <?php if (!$isOperator): ?>
-        <span><small>مدل کالای خریداری‌شده</small><strong><?= e($firstItem['product_model'] ?? 'ثبت نشده') ?></strong></span>
-        <span><small>نوع ضمانت</small><strong><?= e($firstGuarantee['guarantee_type'] ?? 'ثبت نشده') ?></strong></span>
+        <span><small>مدل کالای خریداری‌شده</small><strong><?= e(implode('، ', array_unique(array_filter(array_column($items, 'product_model')))) ?: 'ثبت نشده') ?></strong></span>
+        <span><small>نوع ضمانت</small><strong><?= e(implode('، ', array_unique(array_filter(array_column($guarantees, 'guarantee_type')))) ?: 'ثبت نشده') ?></strong></span>
+        <?php if ($isInternalViewer): ?>
         <span><small>مبلغ ضمانت</small><strong><?= money_toman($firstGuarantee['guarantee_amount'] ?? 0) ?></strong></span>
         <span><small>سریال ضمانت</small><strong dir="ltr"><?= e(to_persian_digits($firstGuarantee['guarantee_serial'] ?? 'ثبت نشده')) ?></strong></span>
+        <?php endif; ?>
         <span><small>تعداد ضامن‌ها</small><strong><?= to_persian_digits(count($guarantors)) ?></strong></span>
+        <?php if (!$isInternalViewer): ?><span><small>ضامن پرونده</small><strong><?= e(implode('، ', array_filter(array_column($guarantors, 'full_name'))) ?: 'ثبت نشده') ?></strong></span><?php endif; ?>
       <?php endif; ?>
     </div>
-    <?php if (!$isOperator && ($items || $guarantees)): ?>
+    <?php if ($isInternalViewer && !$isOperator && ($items || $guarantees)): ?>
       <div class="proma-contract-summary-strip">
         <?php if ($items): ?>
           <article>
@@ -269,6 +274,7 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
     <?php endif; ?>
   </section><?php endif; ?>
 
+  <?php if ($isInternalViewer): ?>
   <section class="card" data-contract-tab-panel="summary">
     <div class="card-header card-no-border"><h2>کالاهای قرارداد</h2></div>
     <div class="table-wrap">
@@ -321,6 +327,7 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
     </div>
   </section>
   <?php endif; ?>
+  <?php endif; ?>
 
 <div class="proma-contract-workspace" id="contract-installments" data-contract-tab-panel="installments" hidden>
   <section class="card proma-contract-installments-card">
@@ -367,7 +374,7 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
             <?php if ($canManageActiveContract): ?>
               <td class="actions" data-label="عملیات">
                 <?php if (!empty($installment['payment_allowed'])): ?><button class="btn small success" type="button" data-open-modal="pay-installment-<?= (int) $installment['id'] ?>">پرداخت</button><?php endif; ?>
-                <?php if (empty($installment['is_custom'])): ?><button class="btn small secondary" type="button" data-open-modal="edit-installment-<?= (int) $installment['id'] ?>">درخواست اصلاح</button><button class="btn small danger" type="button" data-open-modal="void-installment-<?= (int) $installment['id'] ?>">ابطال</button><?php else: ?><span class="text-muted" title="قسط سفارشی با این گردش حفظ می‌شود">قسط سفارشی: تغییر/ابطال فعلاً غیرفعال</span><?php endif; ?>
+                <?php if (empty($installment['is_custom'])): ?><button class="btn small secondary" type="button" data-open-modal="edit-installment-<?= (int) $installment['id'] ?>">ویرایش</button><button class="btn small danger" type="button" data-open-modal="void-installment-<?= (int) $installment['id'] ?>">ابطال</button><?php else: ?><span class="text-muted" title="قسط سفارشی با این گردش حفظ می‌شود">قسط سفارشی: تغییر/ابطال فعلاً غیرفعال</span><?php endif; ?>
               </td>
             <?php endif; ?>
           </tr>
@@ -619,13 +626,13 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
         <?= csrf_field() ?>
         <input type="hidden" name="idempotency_key" value="<?= e(bin2hex(random_bytes(24))) ?>">
         <div class="modal-body form-grid">
-          <p>مبلغ این قسط پس از تأیید مدیر دوم و اعمال اصلاحیه به برنامه قرارداد اضافه می‌شود.</p>
+          <p>با ثبت مدیر، قسط بلافاصله به فهرست اقساط قرارداد اضافه می‌شود.</p>
           <label>سررسید شمسی<input name="due_date" data-jalali-input inputmode="numeric" placeholder="<?= e(jdate(date('Y-m-d'))) ?>" required></label>
           <label>مبلغ به تومان<input name="base_amount" data-money inputmode="numeric" required></label>
           <label><input type="checkbox" name="early_reward_enabled" value="1"> این قسط می‌تواند مشمول پاداش تسویهٔ زودهنگام شود</label>
           <label>علت افزودن<textarea name="reason" minlength="5" maxlength="4000" required></textarea></label>
         </div>
-        <div class="modal-footer"><button class="btn" type="submit">ثبت درخواست افزودن</button><button class="btn secondary" type="button" data-close-modal>انصراف</button></div>
+        <div class="modal-footer"><button class="btn" type="submit">ثبت قسط دلخواه</button><button class="btn secondary" type="button" data-close-modal>انصراف</button></div>
       </form>
     </div>
   </div>
@@ -664,7 +671,7 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
         <form method="post" action="<?= e(url('contracts/changeInstallment/' . (int) $contract['id'])) ?>" data-disable-on-submit>
           <?= csrf_field() ?><input type="hidden" name="installment_id" value="<?= (int) $installment['id'] ?>"><input type="hidden" name="version_token" value="<?= e($installmentVersionToken) ?>">
           <div class="modal-body form-grid two">
-            <div class="notice info full">این فرم فقط درخواست ثبت می‌کند؛ برنامه قسط تا تأیید مدیر دوم تغییر نمی‌کند. مبلغ قبلی: <?= money_toman($installment['base_amount']) ?> | سررسید قبلی: <?= e(jdate($installment['due_date'])) ?> | مانده اصل: <?= money_toman($installment['remaining_principal'] ?? 0) ?></div>
+            <div class="notice info full">تغییر پس از ثبت مدیر اعمال می‌شود. مبلغ قبلی: <?= money_toman($installment['base_amount']) ?> | سررسید قبلی: <?= e(jdate($installment['due_date'])) ?> | مانده اصل: <?= money_toman($installment['remaining_principal'] ?? 0) ?></div>
             <label>تاریخ سررسید جدید<input name="due_date" value="<?= e(jdate($installment['due_date'])) ?>" required></label>
             <label>مبلغ جدید<input name="base_amount" data-money value="<?= e(number_format(normalize_money($installment['base_amount']), 0)) ?>" required></label>
             <label>عنوان قسط<input name="custom_title" maxlength="100" value="<?= e($installment['custom_title'] ?? '') ?>"></label>
@@ -684,7 +691,7 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
         <form method="post" action="<?= e(url('contracts/voidInstallment/' . (int) $contract['id'])) ?>" data-disable-on-submit>
           <?= csrf_field() ?><input type="hidden" name="installment_id" value="<?= (int) $installment['id'] ?>"><input type="hidden" name="version_token" value="<?= e($installmentVersionToken) ?>">
           <div class="modal-body form-grid">
-            <div class="notice warning full">ابطال از مسیر اصلاحیهٔ قرارداد انجام می‌شود. قسط <?= to_persian_digits($installment['installment_number']) ?>، مبلغ <?= money_toman($installment['base_amount']) ?> و سررسید <?= e(jdate($installment['due_date'])) ?> تا تأیید مدیر دوم و اعمال اصلاحیه باقی می‌ماند.</div>
+            <div class="notice warning full">ابطال از مسیر اصلاحیهٔ قرارداد انجام می‌شود. قسط <?= to_persian_digits($installment['installment_number']) ?>، مبلغ <?= money_toman($installment['base_amount']) ?> و سررسید <?= e(jdate($installment['due_date'])) ?> با ثبت مدیر از چرخه وصول خارج می‌شود.</div>
             <label class="full required-field">علت ابطال<textarea name="reason" required minlength="3" rows="3"></textarea></label>
             <label class="full required-field">برای تأیید دقیقاً بنویسید: <strong><?= e('ابطال قسط شماره ' . to_persian_digits($installment['installment_number'])) ?></strong><input name="typed_confirmation" required autocomplete="off"></label>
             <label class="proma-confirm-check full"><input type="checkbox" name="confirm_void" value="1" required> اثر ابطال بر مانده قرارداد و پیگیری‌ها را بررسی کردم.</label>
