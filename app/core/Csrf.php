@@ -12,7 +12,10 @@ class Csrf
 
     public static function validate($token)
     {
-        return is_string($token) && hash_equals($_SESSION['_csrf_token'] ?? '', $token);
+        $sessionToken = $_SESSION['_csrf_token'] ?? null;
+        return is_string($sessionToken) && $sessionToken !== ''
+            && is_string($token) && $token !== ''
+            && hash_equals($sessionToken, $token);
     }
 
     public static function verify()

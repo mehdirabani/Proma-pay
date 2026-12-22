@@ -1,24 +1,46 @@
 <?php
 
-// Regression: standard core route slugs resolve, while path-like controller
-// segments never reach the dynamic require path (including Windows separators).
 require dirname(__DIR__) . '/app/core/Router.php';
-
-$resolver = new ReflectionMethod(Router::class, 'controllerTarget');
+require dirname(__DIR__) . '/app/core/Controller.php';
 
 $router = new Router();
+$resolve = new ReflectionMethod(Router::class, 'coreTarget');
+$alias = new ReflectionMethod(Router::class, 'resolveSafeActionAlias');
 
-$safe = $resolver->invoke($router, 'auth');
-if (!is_array($safe) || $safe[0] !== 'AuthController' || basename($safe[1]) !== 'AuthController.php') {
-    fwrite(STDERR, "A valid core route did not resolve to its controller.\n");
-    exit(1);
-}
-
-foreach (['../auth', '..\\..\\core\\Auth', 'plugin/sign-connect'] as $unsafe) {
-    if ($resolver->invoke($router, $unsafe) !== null) {
-        fwrite(STDERR, "An unsafe controller path was accepted: " . $unsafe . "\n");
-        exit(1);
+foreach (require dirname(__DIR__) . '/app/core/routes.php' as $class => $actions) {
+    $slug = strtolower(preg_replace('/(?<!^)[A-Z]/', '-$0', substr($class, 0, -10)));
+    foreach ($actions as $action) {
+        $target = $resolve->invoke($router, $slug, $action);
+        if ($target === null || $target[0] !== $class || $target[2] !== $action) {
+            throw new RuntimeException("Registered route {$slug}/{$action} did not resolve.");
+        }
+        require_once $target[1];
+        $method = new ReflectionMethod($class, $action);
+        if (!$method->isPublic() || $method->isStatic() || $method->getDeclaringClass()->name !== $class) {
+            throw new RuntimeException("Invalid handler for {$slug}/{$action}.");
+        }
     }
 }
 
-echo "Controller route path regression passed.\n";
+if ($alias->invoke($router, 'users/retire/42') !== 'users/delete/42'
+    || ($resolve->invoke($router, 'cron', 'calendar-reminders')[2] ?? null) !== 'calendarreminders'
+    || ($resolve->invoke($router, 'contracts', 'search-customers')[2] ?? null) !== 'searchCustomers') {
+    throw new RuntimeException('A legacy route spelling did not resolve.');
+}
+
+foreach ([
+    ['../auth', 'login'],
+    ['..\\..\\core\\Auth', 'login'],
+    ['plugin/sign-connect', 'index'],
+    ['auth', 'lo!gin'],
+    ['auth', 'render'],
+    ['auth', 'onlyPost'],
+    ['health', 'respond'],
+    ['auth', 'unregistered'],
+] as [$slug, $action]) {
+    if ($resolve->invoke($router, $slug, $action) !== null) {
+        throw new RuntimeException("Unregistered route {$slug}/{$action} resolved.");
+    }
+}
+
+echo "Controller route allowlist regression passed.\n";

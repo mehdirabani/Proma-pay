@@ -52,13 +52,12 @@ class Router
         $action = $parts[1] ?? 'index';
         $params = array_slice($parts, 2);
 
-        $controllerTarget = $this->controllerTarget($controllerPart);
-        if ($controllerTarget === null) {
+        $target = $this->coreTarget($controllerPart, $action);
+        if ($target === null) {
             $this->notFound();
             return;
         }
-        [$controllerName, $controllerFile] = $controllerTarget;
-        $actionName = preg_replace('/[^a-zA-Z0-9_]/', '', $action);
+        [$controllerName, $controllerFile, $actionName] = $target;
 
         if (!is_file($controllerFile)) {
             $this->notFound();
@@ -70,7 +69,7 @@ class Router
             return;
         }
         $controller = new $controllerName();
-        if (!method_exists($controller, $actionName)) {
+        if (!is_callable([$controller, $actionName])) {
             $this->notFound();
             return;
         }
@@ -78,16 +77,23 @@ class Router
         RequestTelemetry::recordSpan('route.core', $requestStartedAt, ['controller' => $controllerName, 'action' => $actionName]);
     }
 
-    /** Resolve only ordinary route slugs; never let route data add path separators. */
-    protected function controllerTarget($controllerPart)
+    protected function coreTarget(string $controllerPart, string $action): ?array
     {
-        $controllerPart = (string) $controllerPart;
-        if (!preg_match('/\A[a-zA-Z0-9_-]+\z/', $controllerPart)) {
+        if (!preg_match('/\A[a-zA-Z0-9_-]+\z/', $controllerPart)
+            || !preg_match('/\A[a-zA-Z0-9_-]+\z/', $action)) {
             return null;
         }
 
+        $routes = require __DIR__ . '/routes.php';
         $controllerName = str_replace(' ', '', ucwords(str_replace(['-', '_'], ' ', $controllerPart))) . 'Controller';
-        return [$controllerName, __DIR__ . '/../controllers/' . $controllerName . '.php'];
+        // Keep camel-case and kebab-case spellings of registered actions.
+        $action = str_replace('-', '', $action);
+        foreach ($routes[$controllerName] ?? [] as $registeredAction) {
+            if (strcasecmp($registeredAction, $action) === 0) {
+                return [$controllerName, __DIR__ . '/../controllers/' . $controllerName . '.php', $registeredAction];
+            }
+        }
+        return null;
     }
 
     protected function resolveSafeActionAlias($route)

@@ -15,11 +15,12 @@ $assert = static function (bool $ok, string $message): void {
 };
 $assert(is_array(app_config()), 'Application configuration must load from the repository root.');
 $assert(app_version() !== '', 'Application version must load from the repository root.');
-$resolver = new ReflectionMethod(Router::class, 'controllerTarget');
-foreach (['auth', 'health', 'customers', 'payments'] as $slug) {
-    $target = $resolver->invoke(new Router(), $slug);
+$resolver = new ReflectionMethod(Router::class, 'coreTarget');
+foreach (['auth' => 'login', 'customers' => 'index', 'payments' => 'index'] as $slug => $action) {
+    $target = $resolver->invoke(new Router(), $slug, $action);
     $assert(is_array($target) && is_file($target[1]), 'Missing relocated controller: ' . $slug);
 }
+$assert(is_file($root . '/app/controllers/HealthController.php'), 'Missing health probe controller.');
 foreach (RetiredCoreFiles::relocations() as $old => $new) {
     $assert(!is_file($root . '/' . $old), 'Former application path remains: ' . $old);
     $assert(is_file($root . '/' . $new), 'Relocated application file is missing: ' . $new);

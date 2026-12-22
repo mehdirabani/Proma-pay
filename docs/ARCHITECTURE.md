@@ -18,7 +18,7 @@
 ```
 
 - `index.php` نقطهٔ ورود HTTP است و `bootstrap.php` بارگذاری کد، تنظیمات و مؤلفه‌های مشترک را انجام می‌دهد.
-- `app/core/Router.php` route را انتخاب می‌کند؛ Controller ورودی را اعتبارسنجی می‌کند و عملیات دامنه را به Model یا سرویس مربوط می‌سپارد.
+- `app/core/Router.php` اکشن‌های HTTP هسته را از فهرست `app/core/routes.php` انتخاب می‌کند. برای افزودن مسیر هسته، اکشن را در همین فهرست ثبت کنید. Controller ورودی را اعتبارسنجی می‌کند و عملیات دامنه را به Model یا سرویس مربوط می‌سپارد.
 - `app/core/Auth.php`, `app/core/Csrf.php` و permissionهای کاربر برای نشست، درخواست‌های تغییردهنده و دسترسی به قابلیت‌ها استفاده می‌شوند.
 - `app/core/Model.php` دسترسی PDO به دیتابیس را فراهم می‌کند. اتصال واقعی نصب در `config/database.php` است؛ نمونهٔ بدون secret در `config/database.sample.php` نگه‌داری می‌شود.
 - صفحات HTML/PHP زیر `app/views/` و assetهای عمومی زیر `assets/` هستند. `html/RTL/` مجموعهٔ قالب و assetهای جانبی رابط است و نقطهٔ ورود منطق مالی Core محسوب نمی‌شود.
@@ -66,4 +66,4 @@ Proma Pay قرارداد، اقساط، پرداخت، سوابق مالی و ا
 
 ## اجرای محلی و بررسی
 
-برای نصب و پیش‌نیازها به [README.md](../README.md) و [INSTALL.md](../INSTALL.md) مراجعه کنید. گیت ایستا و واحد با `php tools/release-gate.php --static-only` اجرا می‌شود. گیت کامل فقط در محیط QA دورریختنی با دیتابیس `proma_qa_v204` و URL روی loopback قابل اجراست؛ اجرای گیت کامل روی دیتابیس واقعی مجاز نیست.
+گیت ایستا و واحد با `pnpm test:static` اجرا می‌شود. فرمان `pnpm test` گیت کامل دیتابیس و HTTP را در محیط QA دورریختنی با دیتابیس `proma_qa_v204` و URL روی loopback اجرا می‌کند. پیش‌نیازها در [README.md](../README.md) و [راهنمای نصب](INSTALLATION.md) آمده‌اند.

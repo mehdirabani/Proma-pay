@@ -129,6 +129,8 @@ $staticTests = [
     'tests/Availability/SessionLockConcurrencyTest.php',
     'tests/Security/CustomerCredentialPolicyTest.php',
     'tests/Security/AuthPasswordChangeRevokesSessionsTest.php',
+    'tests/Security/CsrfTokenValidationTest.php',
+    'tests/router_controller_path.php',
 ];
 $integrationTests = [
     'tests/integration_zarinpal_v134.php',
