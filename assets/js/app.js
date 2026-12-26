@@ -2057,6 +2057,7 @@
           showError('مبلغ پیش‌پرداخت نمی‌تواند بیشتر از مبلغ اصل قرارداد باشد.');
           return;
         }
+        if (form.hasAttribute('data-contract-edit')) return;
         if (customerMode === 'new' && form.dataset.identityConflict === '1') {
           event.preventDefault();
           showError('اطلاعات مشتری جدید با سوابق موجود تعارض دارد. مشتری موجود را انتخاب کنید یا اطلاعات را اصلاح کنید.');

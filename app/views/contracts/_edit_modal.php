@@ -8,7 +8,7 @@
   <div class="modal" id="edit-contract-<?= (int) $contract['id'] ?>">
     <div class="modal-content proma-modal-xl">
       <div class="modal-header"><h3>ویرایش قرارداد</h3><button class="icon-btn" type="button" data-close-modal>×</button></div>
-      <form method="post" action="<?= e(url('contracts/update/' . $contract['id'])) ?>" data-disable-on-submit>
+      <form method="post" action="<?= e(url('contracts/update/' . $contract['id'])) ?>" data-contract-form data-contract-edit data-disable-on-submit>
         <div class="modal-body proma-contract-form">
           <?= csrf_field() ?>
           <?php if (!empty($editFromDetail)): ?><input type="hidden" name="return_to_detail" value="1"><?php endif; ?>
@@ -34,16 +34,29 @@
           </section>
 
           <section class="proma-form-section">
-            <div class="proma-section-title"><h4>اطلاعات مالی</h4><span>تغییرات مالی در همان مودال به‌صورت نسخهٔ اصلاحیه ثبت می‌شود.</span></div>
+            <div class="proma-section-title"><h4>اطلاعات مالی</h4><span>تغییر شرایط مالی به‌صورت اصلاحیه ثبت می‌شود.</span></div>
             <input type="hidden" name="financial_edit" value="1">
-            <div class="form-grid four">
-              <label>اصل قرارداد<input name="principal_amount" data-money inputmode="numeric" value="<?= e(money_grouped($contract['principal_amount'] ?? 0)) ?>" required></label>
-              <label>پیش‌پرداخت<input name="down_payment_amount" data-money inputmode="numeric" value="<?= e(money_grouped($contract['down_payment_amount'] ?? 0)) ?>" required></label>
+            <div class="form-grid three">
+              <label>مبلغ اصل قرارداد<input name="principal_amount" data-money inputmode="numeric" value="<?= e(money_grouped($contract['principal_amount'] ?? 0)) ?>" required></label>
+              <label>مبلغ پیش‌پرداخت<input name="down_payment_amount" data-money inputmode="numeric" value="<?= e(money_grouped($contract['down_payment_amount'] ?? 0)) ?>" required></label>
+              <div class="proma-live-card"><span>مانده قابل تقسیط</span><strong data-financed-balance><?= money_toman(max(0, normalize_money($contract['principal_amount']) - normalize_money($contract['down_payment_amount']))) ?></strong></div>
               <label>نرخ سود ماهانه<input name="monthly_interest_rate" type="number" min="0" step="0.0001" value="<?= e((string) ($contract['monthly_interest_rate'] ?? 0)) ?>" required></label>
-              <label>روش سود<select name="interest_type"><option value="simple" <?= ($contract['interest_type'] ?? '') === 'simple' ? 'selected' : '' ?>>ساده</option><option value="compound" <?= ($contract['interest_type'] ?? '') === 'compound' ? 'selected' : '' ?>>مرکب</option></select></label>
               <label>تعداد اقساط<input name="months" type="number" min="1" max="240" value="<?= (int) ($contract['months'] ?? 1) ?>" required></label>
-              <label>تاریخ شروع<input name="start_date" type="date" value="<?= e((string) ($contract['start_date'] ?? '')) ?>" required></label>
-              <label>اولین سررسید<input name="first_due_date" type="date" value="<?= e((string) ($contract['first_due_date'] ?? '')) ?>" required></label>
+              <div>
+                <span class="field-title">نوع سود</span>
+                <div class="switch-options" data-exclusive>
+                  <label><input type="checkbox" name="interest_type" value="simple" <?= $contract['interest_type'] === 'simple' ? 'checked' : '' ?>><span>ساده ماهانه</span></label>
+                  <label><input type="checkbox" name="interest_type" value="compound" <?= $contract['interest_type'] === 'compound' ? 'checked' : '' ?>><span>مرکب روی مانده</span></label>
+                </div>
+              </div>
+            </div>
+            <div class="proma-inline-error" data-contract-error hidden></div>
+          </section>
+          <section class="proma-form-section">
+            <div class="proma-section-title"><h4>زمان‌بندی اقساط</h4><span>تاریخ‌ها را به شمسی وارد کنید.</span></div>
+            <div class="form-grid two">
+              <label>تاریخ شروع<input name="start_date" value="<?= e(jdate($contract['start_date'])) ?>" required></label>
+              <label>نخستین سررسید<input name="first_due_date" value="<?= e(jdate($contract['first_due_date'])) ?>" required></label>
             </div>
           </section>
 
