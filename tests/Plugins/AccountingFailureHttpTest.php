@@ -51,6 +51,9 @@ try {
     if ($core['status'] !== 200 || $live['status'] !== 200 || strpos($live['body'], '"ok":true') === false) {
         throw new RuntimeException('Core did not remain responsive after plugin bootstrap failure.');
     }
+    if ($pdo->query("SELECT status FROM system_plugins WHERE plugin_id='proma-accounting'")->fetchColumn() !== 'error') {
+        throw new RuntimeException('The invalid accounting manifest was not recorded as a bootstrap failure.');
+    }
     echo "PASSED AccountingFailureHttpTest\n";
 } finally {
     $restore = $pdo->prepare("UPDATE system_plugins SET status=?, manifest_json=?, last_error=NULL WHERE plugin_id='proma-accounting'");

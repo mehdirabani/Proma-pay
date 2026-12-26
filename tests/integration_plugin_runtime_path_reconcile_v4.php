@@ -30,6 +30,7 @@ $manifest = PluginManifest::read($repairRoot);
 $pluginId = (string) $manifest['id'];
 $original = PluginRegistry::findAny($pluginId);
 $stalePath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'proma-qa-old-root-' . bin2hex(random_bytes(8)) . DIRECTORY_SEPARATOR . 'PromaRepair';
+$brokenPeerId = 'qa-broken-peer-' . bin2hex(random_bytes(5));
 $assert = static function (bool $condition, string $message): void {
     if (!$condition) {
         throw new RuntimeException($message);
@@ -38,6 +39,7 @@ $assert = static function (bool $condition, string $message): void {
 
 try {
     PluginRegistry::upsert($manifest, $stalePath, null, PluginStatus::ACTIVE);
+    PluginRegistry::upsert(['id' => $brokenPeerId, 'name' => 'Broken QA peer', 'version' => '1.0.0'], $stalePath, null, PluginStatus::ACTIVE);
     PluginManager::boot();
 
     $resolved = PluginRegistry::find($pluginId);
@@ -50,7 +52,10 @@ try {
     $expectedStalePath = str_replace('\\', '/', $stalePath);
     $assert($storedPath === $expectedStalePath, 'Runtime resolution should not rewrite historical registry metadata.');
     $assert(PluginManager::roleAvailable('repair_technician'), 'An active plugin role should remain available after a backup restore to a new path.');
+    $assert((PluginRegistry::find($brokenPeerId)['status'] ?? '') === PluginStatus::ERROR, 'The broken peer should be recorded as failed.');
 } finally {
+    $delete = $pdo->prepare('DELETE FROM system_plugins WHERE plugin_id = ?');
+    $delete->execute([$brokenPeerId]);
     if ($original) {
         $restore = $pdo->prepare(
             'UPDATE system_plugins SET name = ?, description = ?, version = ?, path = ?, status = ?, installed_at = ?, activated_at = ?, deactivated_at = ?, updated_at = ?, installed_by = ?, last_error = ?, manifest_json = ?, deleted_at = ? WHERE plugin_id = ?'
@@ -61,7 +66,6 @@ try {
             $original['installed_by'], $original['last_error'], $original['manifest_json'], $original['deleted_at'], $pluginId,
         ]);
     } else {
-        $delete = $pdo->prepare('DELETE FROM system_plugins WHERE plugin_id = ?');
         $delete->execute([$pluginId]);
     }
 }

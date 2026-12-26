@@ -80,18 +80,15 @@ try {
 
     $detail = $request($routeUrl('contracts/show/' . $contractId), $cookieFile);
     $assert($detail['status'] === 200, 'Contract detail returned HTTP ' . $detail['status'] . '.');
-    foreach ([
-        'id="add-contract-installment"',
-        'data-disable-on-submit',
-        '<span class="proma-form-label">توضیح قسط برای مشتری</span>',
-        '<span class="proma-form-label">یادداشت داخلی</span>',
-    ] as $requiredMarkup) {
-        $assert(strpos($detail['body'], $requiredMarkup) !== false, 'Custom installment modal is missing: ' . $requiredMarkup);
-    }
     $assert(
-        preg_match('/<form[^>]+action="[^"]*route=installments(?:%2F|\/)store[^"]*"[^>]+data-disable-on-submit/i', $detail['body']) === 1,
-        'Custom installment form action or duplicate-submit guard is missing.'
+        preg_match('/id="add-contract-installment".*?(<form\b[^>]*>.*?<\/form>)/s', $detail['body'], $modal) === 1,
+        'Custom installment modal form is missing.'
     );
+    $form = rawurldecode($modal[1]);
+    $assert(str_contains($form, 'route=contracts/requestAdditionalInstallment/' . $contractId . '"'), 'Custom installment form action is missing.');
+    foreach (['data-disable-on-submit', 'name="_csrf"', 'name="idempotency_key"', 'name="due_date"', 'name="base_amount"', 'name="early_reward_enabled"', 'name="reason"'] as $requiredMarkup) {
+        $assert(str_contains($form, $requiredMarkup), 'Custom installment modal is missing: ' . $requiredMarkup);
+    }
     $assert(!preg_match('/Fatal error|Uncaught|Parse error|SQLSTATE\[|Warning:\s/i', $detail['body']), 'Contract detail exposed a runtime failure.');
 
     $forms = $request($baseUrl . '/assets/css/components/forms.css', $cookieFile);

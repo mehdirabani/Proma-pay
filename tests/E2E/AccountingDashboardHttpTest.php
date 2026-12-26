@@ -52,6 +52,9 @@ try {
         if ($response['status'] !== 200 || stripos($response['body'], 'SQLSTATE[') !== false || stripos($response['body'], 'Fatal error') !== false) {
             throw new RuntimeException('Accounting dashboard HTTP regression at iteration ' . $iteration . ', status ' . $response['status']);
         }
+        if (!str_contains($response['body'], 'proma-accounting-kpi-label') || str_contains($response['body'], 'موقتاً در دسترس نیست')) {
+            throw new RuntimeException('Healthy accounting dashboard did not render its metrics at iteration ' . $iteration . '.');
+        }
         if (strpos(urldecode($response['url']), 'route=plugin/accounting/dashboard') === false) {
             throw new RuntimeException('Accounting dashboard redirected away from the tested route at iteration ' . $iteration . '.');
         }

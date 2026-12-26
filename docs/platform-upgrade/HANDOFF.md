@@ -58,7 +58,7 @@ Event envelope/automation/collections/API/webhooks/branch isolation، پوشش �
 
 1. راه‌اندازی MariaDB disposable روی port `33387` با دیتابیس `proma_qa_v204` و HTTP QA محلی.
 2. تنظیم متغیرهای `PROMA_TEST_DB_*`, `PROMA_QA_BASE_URL` و `PROMA_TEST_ALLOW_DESTRUCTIVE=1` فقط در shell همان QA session.
-3. اجرای `tools/release-gate.php --local` با PHP 8.2 و فعال‌بودن ZIP extension برای runner و child processها.
+3. اجرای `pnpm test` با افزونه‌های PDO MySQL، cURL و ZIP در PHP CLI. ابزار برای سه سناریوی مخرب، schemaهای موقت `proma_qa_contract_amendment_*` و `proma_qa_collection_ops_*` را از SQL نصب می‌سازد و پس از آزمون پاک می‌کند.
 4. رفع شکست‌ها، سپس آزمون تازه‌نصب/ارتقای V2.0.3/restore؛ در صورت پاس شدن، build رسمی و `tools/verify-release.php` اجرا شود.
 
 جزئیات ZIP و SHA256 در `docs/platform-upgrade/32_CANDIDATE_ARTIFACTS.md` است. برای اجرای verifier کاندید: `php -d extension=zip tools/verify-candidate-artifacts.php`.
@@ -73,7 +73,10 @@ $env:PROMA_TEST_DB_USER = 'root'
 $env:PROMA_TEST_DB_PASSWORD = '<QA-only password>'
 $env:PROMA_QA_BASE_URL = 'http://127.0.0.1:8000'
 $env:PROMA_TEST_ALLOW_DESTRUCTIVE = '1'
-& 'C:\xampp\php\php.exe' 'tools/release-gate.php' '--local'
+php tools/package-woocommerce-plugin.php
+pnpm test
 ```
+
+متغیرهای `PROMA_QA_ADMIN_USER`، `PROMA_QA_OPERATOR_USER`، `PROMA_QA_LAWYER_USER` و `PROMA_QA_CUSTOMER_USER` و متغیر `PASSWORD` متناظر هر نقش را از حساب‌های آزمایشی تعریف‌شده در `tests/qa_seed_roles_v150.php` تنظیم کنید. سرور QA و گیت را با یک checkout و یک DSN اجرا کنید تا هر دو همان فایل‌ها و رجیستری افزونه را ببینند.
 
 پیش‌نیاز: PHP 8.2 CLI باید برای child processها هم ZIP extension را بارگذاری کند؛ در غیر این صورت آزمون‌های ZIP را PASSED اعلام نکن.

@@ -35,7 +35,7 @@ class PluginManager
             }
             $pluginStartedAt = microtime(true);
             try {
-                $manager->assertPluginRouteCompatibility($plugin, true);
+                $manager->assertPluginRouteCompatibility($manager->manifestFromRegistered($plugin), true);
                 $manager->loadProvider($plugin);
                 if (class_exists('RequestTelemetry', false)) {
                     RequestTelemetry::recordPlugin($plugin['plugin_id'] ?? 'unknown');
@@ -1134,7 +1134,16 @@ class PluginManager
             if ($otherId === '' || $otherId === $pluginId || !in_array($otherStatus, $eligibleStatuses, true)) {
                 continue;
             }
-            $otherManifest = $this->manifestFromRegistered($registered);
+            try {
+                $otherManifest = $this->manifestFromRegistered($boot ? self::resolveRuntimePlugin($registered) : $registered);
+            } catch (InvalidArgumentException $error) {
+                if (!$boot) {
+                    throw $error;
+                }
+                // This plugin's own boot records its failure. It cannot claim
+                // routes from a valid plugin before its manifest is validated.
+                continue;
+            }
             if (!self::pluginManifestsConflict($manifest, $otherManifest)) {
                 continue;
             }

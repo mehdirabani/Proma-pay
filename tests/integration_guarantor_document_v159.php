@@ -86,7 +86,7 @@ $assert(User::find($createdCustomer['id'])['password_hash'] === $originalHash, '
 $assert(count(ContractDocument::guarantorsForDocument($reuseContract)) === 1, 'Account link duplicated printed guarantor.');
 
 $emptyContract = Contract::createWithInstallments($payload);
-Contract::updateContract($emptyContract, $payload + ['updated_by' => $adminId], [], [], [], [$newPerson]);
+Contract::updateContract($emptyContract, $payload + ['updated_by' => $adminId], [], [], [], [$newPerson], true);
 $assert(count(ContractDocument::guarantorsForDocument($emptyContract)) === 1, 'Editing contract did not create guarantor link.');
 
 $secondPerson = $newPerson;

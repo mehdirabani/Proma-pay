@@ -32,7 +32,7 @@ foreach ([
 }
 
 $registry = (string) file_get_contents($root . '/app/models/PluginRegistry.php');
-$manager = (string) file_get_contents($root . '/app/core/PluginManager.php');
+$manager = str_replace("\r\n", "\n", (string) file_get_contents($root . '/app/core/PluginManager.php'));
 $executeSqlBranch = <<<'CODE'
         if (preg_match('/^\s*EXECUTE\b/i', $sql)) {
             $statement = $connection->query($sql);
@@ -55,6 +55,6 @@ recordMigration($manifest['id'], $name, hash('sha256', $sql), 'failed'
 CODE;
 $assert(strpos($registry, "'success'])") !== false, 'failed plugin migrations must remain retryable');
 $assert(strpos($manager, $failureRecord) !== false, 'plugin migration failures must be recorded');
-$assert(strpos($manager, $executeSqlBranch) !== false, 'SQL-level EXECUTE result sets must be drained and closed before the next migration statement');
+$assert(strpos($manager, str_replace("\r\n", "\n", $executeSqlBranch)) !== false, 'SQL-level EXECUTE result sets must be drained and closed before the next migration statement');
 
 echo "PLUGIN_MIGRATION_RETRY_SAFETY_OK\n";

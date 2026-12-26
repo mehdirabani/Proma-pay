@@ -72,6 +72,6 @@ php scripts/build.php
 
 فرمان ساخت، بررسی PHP و تست‌های ایستا و واحد را اجرا می‌کند و بسته نصب، آپدیت تفاضلی، افزونه‌ها و نصب‌کننده کامل را همراه با manifest و SHA-256 در `bild/candidates/` می‌سازد و بررسی می‌کند. این خروجی candidate است؛ تأیید تست دیتابیس و HTTP به محیط آزمایشی ایزوله نیاز دارد.
 
-`pnpm test` گیت کامل QA را اجرا می‌کند و به `PROMA_TEST_DB_DSN` برای دیتابیس دورریختنی `proma_qa_v204`، `PROMA_QA_BASE_URL` روی loopback و `PROMA_TEST_ALLOW_DESTRUCTIVE=1` نیاز دارد. `pnpm test:static` فقط بررسی PHP و آزمون‌های ایستا و واحد را اجرا می‌کند. راه‌اندازی محیط ایزوله در [راهنمای QA](docs/platform-upgrade/HANDOFF.md) آمده است.
+`pnpm test` گیت کامل QA را اجرا می‌کند و به `PROMA_TEST_DB_DSN` برای دیتابیس دورریختنی `proma_qa_v204`، `PROMA_QA_BASE_URL` روی loopback و `PROMA_TEST_ALLOW_DESTRUCTIVE=1` نیاز دارد. حساب دیتابیس QA باید بتواند schemaهای موقت آزمون را بسازد و پاک کند. `pnpm test:static` بررسی PHP و آزمون‌های ایستا و واحد را اجرا می‌کند. تنظیم حساب‌های آزمایشی HTTP در [راهنمای QA](docs/platform-upgrade/HANDOFF.md) آمده است.
 
 `pnpm build` فرمان ساخت بالا را اجرا می‌کند. `pnpm build:desktop` خروجی دسکتاپ را در `bild/core/v<hyphenated-version>/desktop/` می‌سازد. بسته‌های قدیمی برای مبنای ارتقا در `bild/archive/` حفظ شده‌اند. اسکیل‌ها بیرون از پروژه در پوشه Codex نصب شده‌اند و کپی‌های اضافی آن‌ها از روت حذف شده‌اند. مسیرهای عمومی برنامه و شناسه افزونه‌ها ثابت هستند.

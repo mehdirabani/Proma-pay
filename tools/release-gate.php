@@ -136,7 +136,6 @@ $integrationTests = [
     'tests/integration_zarinpal_v134.php',
     'tests/integration_v138_file_registry.php',
     'tests/integration_v139_contract_print_schema.php',
-    'tests/integration_v139_custom_installments.php',
     'tests/integration_v140_core_workflows.php',
     'tests/integration_v141_release_blockers.php',
     'tests/integration_v143_release.php',
@@ -154,17 +153,22 @@ $integrationTests = [
     'tests/merchant_dashboard_phase9.php',
     'tests/integration_installment_settlement_v150.php',
     'tests/integration_installment_settlement_concurrency_v150.php',
-    'tests/integration_collection_operations_v704.php',
     'tests/integration_legal_workflow_v150.php',
     'tests/integration_legal_penalty_projection_v156.php',
-    'tests/integration_contract_installment_management_v157.php',
     'tests/integration_legal_financial_summary_v158.php',
     'tests/integration_v600_features.php',
     'tests/integration_guarantor_document_v159.php',
     'tests/integration_overdue_aggregation_v153.php',
+    'tests/Performance/AccountingDashboardMariaDbTest.php',
+];
+$isolatedDatabaseTests = [
+    'tests/integration_v139_custom_installments.php' => 'proma_qa_contract_amendment_',
+    'tests/integration_contract_installment_management_v157.php' => 'proma_qa_contract_amendment_',
+    'tests/integration_collection_operations_v704.php' => 'proma_qa_collection_ops_',
+];
+$httpTests = [
     'tests/http_v141_role_smoke.php',
     'tests/http_v143_modal_smoke.php',
-    'tests/Performance/AccountingDashboardMariaDbTest.php',
     'tests/E2E/AccountingDashboardHttpTest.php',
     'tests/Plugins/AccountingFailureHttpTest.php',
 ];
@@ -252,7 +256,10 @@ foreach (['PROMA_TEST_DB_DSN', 'PROMA_QA_BASE_URL', 'PROMA_TEST_ALLOW_DESTRUCTIV
     }
 }
 $testDsn = trim((string) getenv('PROMA_TEST_DB_DSN'));
-if ($testDsn !== '' && !preg_match('/(?:^|;)dbname=proma_qa_v204(?:;|$)/i', $testDsn)) {
+$databaseField = '/(?<=[:;])dbname=proma_qa_v204(?=;|$)/i';
+if ($testDsn !== '' && (!str_starts_with($testDsn, 'mysql:')
+    || preg_match_all('/(?:^|;)dbname=/i', substr($testDsn, 6)) !== 1
+    || !preg_match($databaseField, $testDsn))) {
     $failed[] = 'PROMA_TEST_DB_DSN (release integration tests are restricted to the disposable proma_qa_v204 database)';
 }
 if (trim((string) getenv('PROMA_TEST_ALLOW_DESTRUCTIVE')) !== '1') {
@@ -265,16 +272,66 @@ if ($qaBaseUrl !== '') {
         $failed[] = 'PROMA_QA_BASE_URL (release HTTP tests are restricted to localhost/loopback)';
     }
 }
+foreach (['ADMIN', 'OPERATOR', 'LAWYER', 'CUSTOMER'] as $role) {
+    foreach (['USER', 'PASSWORD'] as $field) {
+        $key = "PROMA_QA_{$role}_{$field}";
+        if (trim((string) getenv($key)) === '') {
+            $failed[] = $key . ' (required for HTTP role smoke tests)';
+        }
+    }
+}
 
 if (!$failed) {
-    echo "[PHASE] Database and HTTP integration tests\n";
-    // A few integration tests intentionally exercise plugin state. Rebuild the
-    // isolated QA fixture immediately before the HTTP suite so its result is
-    // independent of the static-test execution order.
+    // Some CLI tests call bootstrap before substituting their PDO connection.
+    putenv('PROMA_DB_DSN=' . $testDsn);
+    putenv('PROMA_DB_USER=' . (getenv('PROMA_TEST_DB_USER') ?: 'root'));
+    putenv('PROMA_DB_PASSWORD=' . (string) getenv('PROMA_TEST_DB_PASSWORD'));
+    echo "[PHASE] Database integration tests\n";
     $run('tests/qa_seed_roles_v150.php');
     if (!$failed) {
         foreach ($integrationTests as $test) {
             $run($test);
+        }
+        try {
+            $username = getenv('PROMA_TEST_DB_USER') ?: 'root';
+            $password = (string) getenv('PROMA_TEST_DB_PASSWORD');
+            $adminConnection = new PDO($testDsn, $username, $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+            $schema = file_get_contents($root . '/database/proma-pay-install.sql');
+            if ($schema === false) {
+                throw new RuntimeException('Canonical QA install schema is unavailable.');
+            }
+            foreach ($isolatedDatabaseTests as $test => $prefix) {
+                $database = $prefix . bin2hex(random_bytes(5));
+                $dsn = preg_replace($databaseField, 'dbname=' . $database, $testDsn);
+                $adminConnection->exec("CREATE DATABASE `{$database}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+                try {
+                    $connection = new PDO($dsn, $username, $password, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+                    $result = $connection->query($schema);
+                    while ($result->nextRowset()) {
+                    }
+                    $result = $connection = null;
+                    putenv('PROMA_TEST_DB_DSN=' . $dsn);
+                    putenv('PROMA_DB_DSN=' . $dsn);
+                    $run($test);
+                } finally {
+                    $result = $connection = null;
+                    putenv('PROMA_TEST_DB_DSN=' . $testDsn);
+                    putenv('PROMA_DB_DSN=' . $testDsn);
+                    $adminConnection->exec("DROP DATABASE `{$database}`");
+                }
+            }
+        } catch (Throwable $error) {
+            $failed[] = 'isolated database fixture (' . get_class($error) . ', code ' . $error->getCode() . ')';
+        }
+        // CLI integration tests exercise plugin lifecycle changes. Restore the
+        // installed accounting fixture before the HTTP suite.
+        echo "[PHASE] HTTP integration tests\n";
+        $failureCount = count($failed);
+        $run('tests/qa_seed_roles_v150.php');
+        if (count($failed) === $failureCount) {
+            foreach ($httpTests as $test) {
+                $run($test);
+            }
         }
     }
 }
