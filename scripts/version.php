@@ -29,12 +29,19 @@ final class ReleaseVersion
         if (!self::valid($next) || !version_compare($next, (string) $info['application'], '>')) {
             throw new InvalidArgumentException('Choose a newer MAJOR.MINOR.PATCH version.');
         }
+        $previous = (string) $info['application'];
+        $recent = array_merge([$previous], $info['update_baselines'] ?? []);
+        $info['update_baselines'] = array_slice(array_values(array_unique(array_filter(
+            $recent,
+            static fn (string $version): bool => self::valid($version) && !str_contains($version, '-')
+        ))), 0, 3);
         $info['application'] = $next;
         $info['display'] = 'V' . $next;
         if (str_contains($next, '-')) throw new InvalidArgumentException('New versions must use MAJOR.MINOR.PATCH without a suffix.');
         // A numeric version does not assert production certification.
         $info['release_channel'] = 'candidate';
-        $files = ['config/version.php' => "<?php\n\nreturn " . var_export($info, true) . ";\n"];
+        $export = preg_replace('/[ \t]+$/m', '', var_export($info, true));
+        $files = ['config/version.php' => "<?php\n\nreturn " . $export . ";\n"];
         foreach (['package.json', 'manifest.json'] as $name) {
             $source = (string) file_get_contents($root . '/' . $name);
             $value = $name === 'manifest.json' ? 'v' . $next : $next;
@@ -58,6 +65,23 @@ final class ReleaseVersion
                 throw new RuntimeException('Cannot write version metadata: ' . $name);
             }
         }
+    }
+
+    public static function updateBaselines(array $info): array
+    {
+        $baselines = $info['update_baselines'] ?? [];
+        if (!is_array($baselines) || !$baselines || count($baselines) > 3) {
+            throw new InvalidArgumentException('Specify one to three exact Core update baselines in config/version.php.');
+        }
+        $newer = (string) $info['application'];
+        foreach ($baselines as $baseline) {
+            if (!is_string($baseline) || !self::valid($baseline) || str_contains($baseline, '-')
+                || !version_compare($baseline, $newer, '<')) {
+                throw new InvalidArgumentException('Core update baselines must be distinct numeric versions in descending order.');
+            }
+            $newer = $baseline;
+        }
+        return array_values($baselines);
     }
 }
 

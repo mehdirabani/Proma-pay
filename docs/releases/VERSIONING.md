@@ -32,8 +32,16 @@ bild/
 
 Plugins use their own manifest versions, independently of Core. An unchanged
 plugin version is reused only after checking its inventory and archive hashes;
-changed plugin files require a new plugin version. Update archives compare the
-new Core with the preceding delivered Core, without including fresh-install SQL.
+changed plugin files require a new plugin version. Version synchronization
+keeps the previous Core version and up to two older upgrade baselines. The
+build requires the original Core installer for each version listed in
+`config/version.php`. It verifies each differential against its own installer
+inventory and emits a separate archive for each source version. The default
+archive targets the newest baseline and the remaining archives include
+`-from-v<source>` in their names. Publish all supported update archives and
+label the default asset with its source version alongside the checksums.
+Users select the archive for the exact installed version. Fresh-install SQL
+stays in the installer.
 Historical distributions remain intact in their original or archive directories.
 
 Git stores source, tests, documentation and automation. GitHub release assets

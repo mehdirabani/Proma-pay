@@ -7,8 +7,10 @@ require_once dirname(__DIR__) . '/app/helpers/RetiredCoreFiles.php';
 
 $root = dirname(__DIR__);
 require_once $root . '/scripts/release-artifact-paths.php';
+require_once $root . '/scripts/version.php';
 $versionInfo = require $root . '/config/version.php';
 $version = (string) ($versionInfo['application'] ?? '0.0.0');
+$requiredBaselines = ReleaseVersion::updateBaselines($versionInfo);
 $candidateBuildId = trim((string) getenv('PROMA_CANDIDATE_BUILD_ID'));
 if ($candidateBuildId !== '' && !preg_match('/^[a-z0-9][a-z0-9-]{0,22}$/i', $candidateBuildId)) {
     throw new RuntimeException('Candidate build ID must be a short alphanumeric suffix.');
@@ -133,6 +135,7 @@ $assert(($updateManifest['release_gate_status'] ?? '') === ($coreManifest['relea
 $assert(($updateManifest['production_availability_certified'] ?? true) === false, 'Update candidate must not claim production certification.');
 $assert($update->locateName('UPDATE_README.md') !== false, 'Update instructions are missing.');
 $baselineVersion = (string) ($updateManifest['baseline']['version'] ?? '');
+$assert($baselineVersion === $requiredBaselines[0], 'Primary Update must target the newest required baseline.');
 $assert(($updateManifest['minimum_version'] ?? '') === $baselineVersion, 'Update minimum version differs from its baseline.');
 $baselineCandidates = [
     $root . '/bild/core/v' . str_replace('.', '-', $baselineVersion) . '/install/PromaPay-v' . $baselineVersion . '.zip',
@@ -198,6 +201,8 @@ foreach (($updateManifest['retired_files'] ?? []) as $retiredFile) {
     $seenRetiredFiles[strtolower($retiredPath)] = true;
 }
 $updatePayloadBytes = 0;
+$expectedTargets = array_diff_assoc($coreHashes, $baselineHashes);
+unset($expectedTargets['database/proma-pay-install.sql']);
 foreach (($updateManifest['files'] ?? []) as $file) {
     $path = (string) ($file['source'] ?? '');
     $assert($path !== '' && isset($coreHashes[$path]), 'Update points to a file outside its Core candidate: ' . $path);
@@ -210,7 +215,9 @@ foreach (($updateManifest['files'] ?? []) as $file) {
     $assert(($coreHashes[$path] ?? '') === $hash, 'Update content differs from the complete Core candidate: ' . $path);
     $assert(($file['expected_previous_sha256'] ?? null) === ($baselineHashes[$path] ?? null), 'Update baseline checksum mismatch: ' . $path);
     $assert(($baselineHashes[$path] ?? '') !== $hash, 'Update includes an unchanged file: ' . $path);
+    unset($expectedTargets[$path]);
 }
+$assert($expectedTargets === [], 'Primary Update omits changed Core files.');
 $assert(count($updateManifest['files'] ?? []) < count($coreHashes) && $updatePayloadBytes < $corePayloadBytes, 'Update candidate is not differential.');
 $update->close();
 
@@ -225,8 +232,24 @@ $expectedChecksums = [
 foreach (currentPluginArchives($root) as $pluginArchive) {
     $expectedChecksums[artifactChecksumName($root, $version, $pluginArchive)] = hash_file('sha256', $pluginArchive);
 }
-foreach (glob($candidateRoot . '/update/*-from-v*.zip') ?: [] as $baselineUpdate) {
+foreach (array_slice($requiredBaselines, 1) as $olderBaseline) {
+    $baselineUpdate = $candidateRoot . '/update/PromaPay-Update-v' . $version . '-from-v' . $olderBaseline . '.zip';
+    $reference = $open(ReleaseArtifactPaths::core($root, $olderBaseline));
+    $referenceRaw = $reference->getFromName('release-manifest.json');
+    $reference->close();
+    $assert(is_string($referenceRaw), 'Reference installer manifest is missing: ' . $olderBaseline);
+    $referenceManifest = json_decode($referenceRaw, true, 512, JSON_THROW_ON_ERROR);
+    $assert(($referenceManifest['version'] ?? '') === $olderBaseline, 'Reference installer version is incorrect: ' . $olderBaseline);
+    $referenceHashes = array_column($referenceManifest['files'], 'sha256', 'path');
+    $expectedTargets = array_diff_assoc($coreHashes, $referenceHashes);
+    unset($expectedTargets['database/proma-pay-install.sql']);
+    $expectedMigrations = orderedUpdateMigrations(array_filter(
+        array_keys($expectedTargets),
+        static fn (string $path): bool => str_starts_with($path, 'database/migrations/') && !isset($referenceHashes[$path])
+    ));
+    $expectedRetired = array_diff_key($referenceHashes, $coreHashes);
     $baselineArchive = $open($baselineUpdate);
+    $assertSafeNames($baselineArchive, 'Baseline update archive');
     $baselineManifestRaw = $baselineArchive->getFromName('proma-update.json');
     $assert(is_string($baselineManifestRaw), 'Baseline update manifest is missing: ' . basename($baselineUpdate));
     $baselineManifest = json_decode($baselineManifestRaw, true, 512, JSON_THROW_ON_ERROR);
@@ -234,14 +257,33 @@ foreach (glob($candidateRoot . '/update/*-from-v*.zip') ?: [] as $baselineUpdate
     $assert(($baselineManifest['candidate_only'] ?? false) === true, 'Baseline update candidate marker is missing: ' . basename($baselineUpdate));
     $assert(($baselineManifest['release_gate_status'] ?? '') === ($coreManifest['release_gate_status'] ?? ''), 'Baseline update release gate status differs from Core: ' . basename($baselineUpdate));
     $assert(($baselineManifest['production_availability_certified'] ?? true) === false, 'Baseline update incorrectly claims production certification: ' . basename($baselineUpdate));
+    $assert(($baselineManifest['minimum_version'] ?? '') === $olderBaseline
+        && ($baselineManifest['baseline']['version'] ?? '') === $olderBaseline
+        && ($baselineManifest['baseline']['release_manifest_sha256'] ?? '') === hash('sha256', $referenceRaw),
+        'Update does not match the exact reference installer: ' . $olderBaseline);
+    $assert(($baselineManifest['migrations'] ?? []) === $expectedMigrations, 'Update migration list differs from the baseline delta: ' . $olderBaseline);
+    foreach (($baselineManifest['retired_files'] ?? []) as $file) {
+        $path = (string) ($file['path'] ?? '');
+        $assert(RetiredCoreFiles::allows($path) && isset($expectedRetired[$path])
+            && ($file['expected_previous_sha256'] ?? null) === $expectedRetired[$path], 'Invalid retired target: ' . $path);
+        unset($expectedRetired[$path]);
+    }
+    $assert($expectedRetired === [], 'Baseline update omits retired files: ' . $olderBaseline);
     foreach (($baselineManifest['files'] ?? []) as $file) {
         $source = (string) ($file['source'] ?? '');
         $content = $baselineArchive->getFromName($source);
-        $assert($source !== '' && is_string($content), 'Baseline update file is missing: ' . $source);
-        $assert(hash_equals(strtolower((string) ($file['sha256'] ?? '')), hash('sha256', $content)), 'Baseline update checksum mismatch: ' . $source);
+        $assert(isset($expectedTargets[$source]) && ($file['target'] ?? '') === $source
+            && ($file['expected_previous_sha256'] ?? null) === ($referenceHashes[$source] ?? null),
+            'Incorrect or duplicate baseline update target: ' . $source);
+        $assert(is_string($content) && ($file['sha256'] ?? '') === $expectedTargets[$source]
+            && hash_equals($expectedTargets[$source], hash('sha256', $content)), 'Baseline update checksum mismatch: ' . $source);
+        unset($expectedTargets[$source]);
     }
+    $assert($expectedTargets === [], 'Baseline update omits changed Core files: ' . $olderBaseline);
     $baselineArchive->close();
-    $expectedChecksums[basename($baselineUpdate)] = hash_file('sha256', $baselineUpdate);
+    $baselineSidecar = json_decode((string) file_get_contents(substr($baselineUpdate, 0, -4) . '-manifest.json'), true, 512, JSON_THROW_ON_ERROR);
+    $assert($baselineSidecar === $baselineManifest, 'Baseline update sidecar does not match the embedded manifest: ' . $olderBaseline);
+    $expectedChecksums[artifactChecksumName($root, $version, $baselineUpdate)] = hash_file('sha256', $baselineUpdate);
 }
 foreach ($checksumLines as $line) {
     $parts = preg_split('/\s{2}/', trim((string) $line), 2);

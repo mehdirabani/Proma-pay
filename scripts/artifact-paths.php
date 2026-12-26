@@ -31,3 +31,15 @@ function artifactChecksumName(string $root, string $version, string $path): stri
     if (str_starts_with($path, $plugins)) return '../../plugins/' . substr($path, strlen($plugins));
     throw new InvalidArgumentException('Artifact is outside the distribution tree.');
 }
+
+/** Sort same-day phased migrations by phase number before the subject. */
+function orderedUpdateMigrations(array $paths): array
+{
+    $key = static fn (string $path): string => preg_replace_callback(
+        '/^(.*\/\d{4}_\d{2}_\d{2})_(.*)_phase(\d+)\.sql$/',
+        static fn (array $match): string => $match[1] . '_phase' . str_pad($match[3], 4, '0', STR_PAD_LEFT) . '_' . $match[2],
+        $path
+    );
+    usort($paths, static fn (string $a, string $b): int => strcmp($key($a), $key($b)));
+    return $paths;
+}

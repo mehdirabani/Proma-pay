@@ -34,4 +34,13 @@ $assert(!empty($upgrade['is_installable']) && $upgrade['state'] === 'upgrade', '
 $incompatible = $method->invoke(null, ['version' => $minimumAfterNext, 'minimum_version' => $minimumAfterNext]);
 $assert(empty($incompatible['is_installable']) && $incompatible['state'] === 'incompatible', 'Minimum-version guard is not enforced.');
 
+$exact = ['version' => $nextVersion, 'minimum_version' => '1.4.2', 'baseline' => ['version' => '1.4.2']];
+$wrongBaseline = $method->invoke(null, $exact);
+$assert($wrongBaseline['state'] === 'incompatible' && str_contains($wrongBaseline['message'], $currentVersion), 'A differential for another installed version passed compatibility.');
+$exact['baseline']['version'] = $currentVersion;
+$assert($method->invoke(null, $exact)['is_installable'], 'An exact-baseline package was rejected.');
+$exact['baseline']['version'] = '1.4.2';
+$exact['update_mode'] = 'replace_all_core_files';
+$assert($method->invoke(null, $exact)['is_installable'], 'A universal update lost minimum-version compatibility.');
+
 echo "UPDATE_V144_OK\n";

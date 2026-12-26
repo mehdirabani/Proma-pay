@@ -373,15 +373,7 @@ foreach ($coreFiles as $archivePath => $sourcePath) {
 }
 ksort($updateFiles, SORT_STRING);
 $migrations = array_values(array_filter(array_keys($updateFiles), static fn (string $path): bool => strpos($path, 'database/migrations/') === 0));
-$newMigrations = array_values(array_filter($migrations, static fn (string $path): bool => !array_key_exists($path, $baselineFiles)));
-// Same-day phased migrations depend on earlier phases, not filename order.
-usort($newMigrations, static function (string $a, string $b): int {
-    $key = static function (string $path): string {
-        return preg_replace_callback('/^(.*\/\d{4}_\d{2}_\d{2})_(.*)_phase(\d+)\.sql$/',
-            static fn (array $match): string => $match[1] . '_phase' . str_pad($match[3], 4, '0', STR_PAD_LEFT) . '_' . $match[2], $path);
-    };
-    return strcmp($key($a), $key($b));
-});
+$newMigrations = orderedUpdateMigrations(array_filter($migrations, static fn (string $path): bool => !array_key_exists($path, $baselineFiles)));
 
 $updateManifestFiles = [];
 foreach ($updateFiles as $archivePath => $sourcePath) {

@@ -942,6 +942,17 @@ class ScriptUpdateService
             ];
         }
 
+        $baseline = self::normalizeVersion($manifest['baseline']['version'] ?? '');
+        if ($baseline !== '' && ($manifest['update_mode'] ?? '') !== 'replace_all_core_files'
+            && version_compare($current, $baseline, '!=')) {
+            return [
+                'is_installable' => false,
+                'state' => 'incompatible',
+                'message' => 'این بسته مخصوص ارتقا از نسخه ' . $baseline . ' به ' . $target
+                    . ' است. بستهٔ مبدأ ' . $current . ' را انتخاب کنید.',
+            ];
+        }
+
         return [
             'is_installable' => true,
             'state' => 'upgrade',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Reviewable local build. Production releases keep their stricter release gate.
 $root = dirname(__DIR__);
 require_once __DIR__ . '/version.php';
+require_once __DIR__ . '/release-artifact-paths.php';
 if (in_array('--help', $argv, true)) {
     echo "Usage: php scripts/build.php [--release]\n";
     echo "Default: lint, static/unit tests, candidate Core, Update, plugins and full bundle in bild/.\n";
@@ -17,6 +18,29 @@ if (!class_exists(ZipArchive::class) || !extension_loaded('mbstring') || !extens
 }
 $versionInfo = require $root . '/config/version.php';
 ReleaseVersion::assertBuildRevision($root, (string) $versionInfo['application']);
+$baselines = ReleaseVersion::updateBaselines($versionInfo);
+$baselineArchives = [];
+$explicitBaseline = trim((string) getenv('PROMA_BASELINE_ARCHIVE'));
+foreach ($baselines as $index => $baseline) {
+    $archive = $index === 0 && $explicitBaseline !== '' ? $explicitBaseline : ReleaseArtifactPaths::core($root, $baseline);
+    if (!is_file($archive)) {
+        throw new RuntimeException("Required Core installer for update baseline {$baseline} is missing: {$archive}");
+    }
+    $zip = new ZipArchive();
+    if ($zip->open($archive, ZipArchive::RDONLY) !== true) {
+        throw new RuntimeException("Cannot read the required Core installer for update baseline {$baseline}.");
+    }
+    try {
+        $manifest = json_decode((string) $zip->getFromName('release-manifest.json'), true, 512, JSON_THROW_ON_ERROR);
+        if (($manifest['app'] ?? '') !== 'proma-pay' || ($manifest['type'] ?? '') !== 'core-installer'
+            || ($manifest['version'] ?? '') !== $baseline) {
+            throw new RuntimeException("Update baseline {$baseline} does not match the selected Core installer: {$archive}");
+        }
+    } finally {
+        $zip->close();
+    }
+    $baselineArchives[] = $archive;
+}
 if (($versionInfo['release_channel'] ?? '') === 'stable' && !in_array('--release', $argv, true)) {
     throw new RuntimeException('Stable versions require php scripts/build.php --release and the complete production gate.');
 }
@@ -50,7 +74,13 @@ if (in_array('--release', $argv, true)) {
     $run('tools/release-gate.php', ['--local', '--static-only']);
     putenv('PROMA_CANDIDATE_GATE_STATUS=LOCAL_STATIC_UNIT_PASSED_INTEGRATION_BLOCKED');
 }
+putenv('PROMA_BASELINE_ARCHIVE=' . $baselineArchives[0]);
 $run('scripts/build-candidate-artifacts.php');
+foreach (array_slice($baselines, 1, null, true) as $index => $baseline) {
+    putenv('PROMA_BASELINE_ARCHIVE=' . $baselineArchives[$index]);
+    $run('scripts/build-candidate-update-for-installed-version.php', [$baseline]);
+}
+putenv('PROMA_BASELINE_ARCHIVE=' . $baselineArchives[0]);
 $run('scripts/build-candidate-plugin-artifacts.php');
 $run('tools/verify-candidate-artifacts.php');
 require_once __DIR__ . '/artifact-paths.php';

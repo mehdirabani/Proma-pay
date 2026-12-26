@@ -6,6 +6,7 @@ require_once __DIR__ . '/artifact-paths.php';
 // Build one exact-baseline update candidate from an existing Core installer.
 $root = dirname(__DIR__);
 require_once $root . '/scripts/release-artifact-paths.php';
+require_once $root . '/app/helpers/RetiredCoreFiles.php';
 $versionInfo = require $root . '/config/version.php';
 $version = (string) ($versionInfo['application'] ?? '0.0.0');
 $baselineVersion = (string) ($argv[1] ?? '');
@@ -115,15 +116,18 @@ try {
             throw new RuntimeException('Current Core file checksum mismatch: ' . $path);
         }
         $currentHashes[$path] = $expected;
-        if (($baselineHashes[$path] ?? null) !== $expected) {
+        if ($path !== 'database/proma-pay-install.sql' && ($baselineHashes[$path] ?? null) !== $expected) {
             $updateFiles[$path] = $bytes;
         }
     }
-    $removed = array_values(array_diff(array_keys($baselineHashes), array_keys($currentHashes)));
-    if ($removed) {
-        throw new RuntimeException('Updater cannot remove baseline runtime files: ' . implode(', ', $removed));
+    $retiredFiles = [];
+    foreach (array_diff_key($baselineHashes, $currentHashes) as $path => $hash) {
+        if (!RetiredCoreFiles::allows($path)) {
+            throw new RuntimeException('Updater cannot remove baseline runtime file: ' . $path);
+        }
+        $retiredFiles[] = ['path' => $path, 'expected_previous_sha256' => $hash];
     }
-    if (!$updateFiles) {
+    if (!$updateFiles && !$retiredFiles) {
         throw new RuntimeException('This baseline has no changed files.');
     }
 } finally {
@@ -141,10 +145,11 @@ foreach ($updateFiles as $path => $bytes) {
         'sha256' => hash('sha256', $bytes),
         'expected_previous_sha256' => $baselineHashes[$path] ?? null,
     ];
-    if (strpos($path, 'database/migrations/') === 0) {
+    if (str_starts_with($path, 'database/migrations/') && !isset($baselineHashes[$path])) {
         $migrations[] = $path;
     }
 }
+$migrations = orderedUpdateMigrations($migrations);
 $updateManifest = [
     'app' => 'proma-pay',
     'name' => 'بستهٔ کاندید بروزرسانی Proma Pay V' . $version . ' از V' . $baselineVersion,
@@ -160,6 +165,7 @@ $updateManifest = [
     'release_gate_status' => $releaseGateStatus,
     'production_availability_certified' => false,
     'files' => $updateEntries,
+    'retired_files' => $retiredFiles,
     'migrations' => $migrations,
     'preserves' => ['config/database.php', 'plugins/', 'storage/', 'uploads/'],
 ];
@@ -204,7 +210,7 @@ if (!is_string($storedManifest) || !hash_equals(hash('sha256', $updateJson), has
 
 $checksumPath = $candidateRoot . '/SHA256SUMS.txt';
 $lines = is_file($checksumPath) ? preg_split('/\r?\n/', trim((string) file_get_contents($checksumPath))) : [];
-$lines[] = strtolower(hash_file('sha256', $updatePath)) . '  ' . basename($updatePath);
+$lines[] = strtolower(hash_file('sha256', $updatePath)) . '  ' . artifactChecksumName($root, $version, $updatePath);
 if (file_put_contents($checksumPath, implode(PHP_EOL, array_filter($lines, static fn ($line): bool => $line !== '')) . PHP_EOL) === false) {
     throw new RuntimeException('Cannot update candidate checksum manifest.');
 }
