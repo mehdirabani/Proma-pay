@@ -94,8 +94,12 @@ final class ContractAmendmentService
             $amendment['history'] = Model::fetchAll('SELECT h.*, u.full_name AS actor_name FROM contract_amendment_history h LEFT JOIN users u ON u.id = h.actor_id WHERE h.amendment_id = ? ORDER BY h.id ASC', [(int) $amendment['id']]);
         }
         unset($amendment);
-        $editor = self::editableFutureSchedule((int) $contractId, date('Y-m-d'));
-        return ['current_version' => $current, 'versions' => $versions, 'amendments' => $amendments, 'schedule_editor' => $editor];
+        $schedule = self::snapshot((int) $contractId)['schedule'];
+        $editor = self::candidateSchedule($schedule, date('Y-m-d'));
+        return [
+            'current_version' => $current, 'versions' => $versions, 'amendments' => $amendments, 'schedule_editor' => $editor,
+            'editable_installment_ids' => array_column(array_filter($schedule, [self::class, 'isInstallmentEditable']), 'id'),
+        ];
     }
 
     /** Rebuild contract terms and installment state from one immutable, checksum-verified snapshot. */
@@ -194,7 +198,7 @@ final class ContractAmendmentService
         return self::submitRequest($contractId, $input, $actorId, false, true);
     }
 
-    private static function submitRequest($contractId, array $input, $actorId, bool $customAddition = false, bool $direct = false): array
+    private static function submitRequest($contractId, array $input, $actorId, bool $customAddition = false, bool $direct = false, ?int $editedInstallmentId = null): array
     {
         self::requireSchema();
         $contractId = (int) $contractId;
@@ -241,12 +245,43 @@ final class ContractAmendmentService
             if ($previewFingerprint === '' || !hash_equals(self::fingerprint($before), $previewFingerprint)) {
                 throw new InvalidArgumentException('پیش‌نمایش لازم است و نسخه مالی درخواستی باید همان نسخه نمایش‌داده‌شده باشد.');
             }
-            $schedule = self::normaliseProposedSchedule($effectiveOn, $input['schedule'], $before['schedule'], $customAddition);
-            $future = self::candidateSchedule($before['schedule'], $effectiveOn);
-            self::validateProtectedSchedule($future, $schedule);
+            $metadataChanged = false;
+            if ($editedInstallmentId !== null) {
+                $rows = array_column($before['schedule'], null, 'id');
+                $current = $rows[$editedInstallmentId] ?? [];
+                $line = $input['schedule'][0];
+                if (!self::isInstallmentEditable($current)) {
+                    throw new InvalidArgumentException('قسط ابطال‌شده یا دارای سابقهٔ پرداخت و مالی قابل ویرایش نیست.');
+                }
+                if (!hash_equals(InstallmentChangeService::versionToken($current), $line['version_token'])) {
+                    throw new InvalidArgumentException('قسط تغییر کرده است. صفحه را تازه‌سازی کنید.');
+                }
+                unset($line['version_token']);
+                if ($line['due_date'] !== $current['due_date']) {
+                    if ($line['due_date'] < $effectiveOn) {
+                        throw new InvalidArgumentException('سررسید جدید باید امروز یا پس از آن باشد.');
+                    }
+                    foreach ($rows as $other) {
+                        if ($editedInstallmentId !== (int) $other['id'] && empty($current['is_custom']) && empty($other['is_custom'])
+                            && $other['status'] !== 'cancelled' && $other['due_date'] === $line['due_date']) {
+                            throw new InvalidArgumentException('قسط عادی دیگری با این سررسید وجود دارد.');
+                        }
+                    }
+                }
+                foreach (['custom_title', 'custom_description', 'internal_note'] as $field) {
+                    $line[$field] = $line[$field] ?? $current[$field] ?? '';
+                    $metadataChanged = $metadataChanged || $line[$field] !== (string) ($current[$field] ?? '');
+                }
+                $future = [$current];
+                $schedule = [$line];
+            } else {
+                $schedule = self::normaliseProposedSchedule($effectiveOn, $input['schedule'], $before['schedule'], $customAddition);
+                $future = self::candidateSchedule($before['schedule'], $effectiveOn);
+                self::validateProtectedSchedule($future, $schedule);
+            }
             $impact = self::impact($terms, $schedule, $future);
             $changes = self::changedTerms($before['terms'], $terms);
-            if (!$changes && !$impact['schedule_changed']) throw new InvalidArgumentException('هیچ تغییر مالی مؤثری برای ثبت وجود ندارد.');
+            if (!$changes && !$impact['schedule_changed'] && !$metadataChanged) throw new InvalidArgumentException('تغییری برای ثبت وجود ندارد.');
             $latest = Model::fetch('SELECT COALESCE(MAX(amendment_number), 0) AS n FROM contract_amendments WHERE contract_id = ?', [$contractId]);
             $number = (int) ($latest['n'] ?? 0) + 1;
             $proposed = ['terms' => $terms, 'future_schedule' => $schedule, 'effective_on' => $effectiveOn, 'calculation_version' => self::CALCULATION_VERSION];
@@ -255,7 +290,7 @@ final class ContractAmendmentService
             $status = 'pending_approval';
             if ($direct) {
                 $status = 'draft';
-                $requestChanges['registration'] = $customAddition ? 'admin_custom_installment' : 'admin_amendment';
+                $requestChanges['registration'] = $editedInstallmentId !== null ? 'admin_installment_edit' : ($customAddition ? 'admin_custom_installment' : 'admin_amendment');
             }
             Model::execute(
                 'INSERT INTO contract_amendments (contract_id, amendment_number, base_version_id, status, reason, effective_on, base_fingerprint, requested_changes_json, before_snapshot_json, proposed_snapshot_json, impact_snapshot_json, requested_by, requested_at, idempotency_key)
@@ -282,7 +317,7 @@ final class ContractAmendmentService
             if ($direct) {
                 $amendment = Model::fetch('SELECT * FROM contract_amendments WHERE id = ?', [$amendmentId]);
                 Contract::applyApprovedAmendmentSchedule($amendmentId, $actorId);
-                self::finalizeApplication($amendment, $actorId, $before, 'admin_amendment');
+                self::finalizeApplication($amendment, $actorId, $before, $requestChanges['registration']);
                 Model::commit();
                 return ['id' => $amendmentId, 'amendment_number' => $number, 'status' => 'applied', 'duplicate' => false];
             }
@@ -378,6 +413,7 @@ final class ContractAmendmentService
         $event = match ($registration) {
             'admin_custom_installment' => 'custom_installment_registered',
             'admin_amendment' => 'admin_amendment_applied',
+            'admin_installment_edit' => 'admin_installment_edited',
             default => 'amendment_applied',
         };
         $previousStatus = $direct ? 'draft' : 'approved';
@@ -505,6 +541,13 @@ final class ContractAmendmentService
         $contractId = (int) $row['owning_contract_id'];
         $effective = date('Y-m-d');
         $snapshot = self::snapshot($contractId);
+        if ($direct && !$void) {
+            return self::submitRequest($contractId, [
+                'reason' => $reason, 'effective_on' => $effective, 'terms' => $snapshot['terms'],
+                'schedule' => [['installment_id' => $installmentId] + $requested],
+                'preview_fingerprint' => self::fingerprint($snapshot),
+            ], $actorId, false, true, $installmentId);
+        }
         $schedule = [];
         $found = false;
         foreach (self::candidateSchedule($snapshot['schedule'], $effective) as $line) {
@@ -605,6 +648,12 @@ final class ContractAmendmentService
                 && ($row['status'] ?? '') !== 'cancelled'
                 && (string) ($row['due_date'] ?? '') >= $effectiveOn;
         }));
+    }
+
+    public static function isInstallmentEditable(array $row): bool
+    {
+        return !empty($row['id']) && empty($row['has_history'])
+            && !in_array($row['status'] ?? '', ['cancelled', 'paid', 'partial'], true);
     }
 
     public static function normaliseTerms(array $input): array

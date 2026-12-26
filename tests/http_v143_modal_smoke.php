@@ -80,6 +80,20 @@ try {
 
     $detail = $request($routeUrl('contracts/show/' . $contractId), $cookieFile);
     $assert($detail['status'] === 200, 'Contract detail returned HTTP ' . $detail['status'] . '.');
+    $assert(str_contains($detail['body'], 'data-open-modal="edit-contract-' . $contractId . '"')
+        && str_contains($detail['body'], 'id="edit-contract-' . $contractId . '"'),
+        'Contract detail does not open the edit modal for its own contract.');
+    $assert(preg_match('/name="_csrf"[^>]*value="([^"]+)"/', $detail['body'], $editToken) === 1, 'Contract edit CSRF token is unavailable.');
+    $update = $request($routeUrl('contracts/update/' . $contractId), $cookieFile, [
+        '_csrf' => html_entity_decode($editToken[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+        'seller_user_id' => (int) $pdo->query('SELECT seller_user_id FROM contracts WHERE id = ' . $contractId)->fetchColumn(),
+        'notes' => 'QA generated contract metadata update',
+        'return_to_detail' => 1,
+    ]);
+    $assert($update['status'] === 200
+        && str_contains(urldecode($update['url']), 'route=contracts/show/' . $contractId)
+        && $pdo->query('SELECT notes FROM contracts WHERE id = ' . $contractId)->fetchColumn() === 'QA generated contract metadata update',
+        'Saving contract metadata from its details page did not persist.');
     $assert(
         preg_match('/id="add-contract-installment".*?(<form\b[^>]*>.*?<\/form>)/s', $detail['body'], $modal) === 1,
         'Custom installment modal form is missing.'

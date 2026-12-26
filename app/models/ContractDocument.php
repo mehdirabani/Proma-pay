@@ -463,10 +463,10 @@ TEXT;
         return $rendered;
     }
 
-    public static function saveRenderedBody($contractId, $body, $userId, $reason, $title = null, $header = null)
+    public static function saveRenderedBody($contractId, $body, $userId, $reason, $title = null, $header = null, bool $draftOnly = false)
     {
         self::ensureSchema();
-        self::assertEditableContract($contractId);
+        self::assertEditableContract($contractId, $draftOnly);
         $body = trim((string) $body);
         if ($body === '') {
             throw new InvalidArgumentException('متن قرارداد نمی‌تواند خالی باشد.');
@@ -474,6 +474,23 @@ TEXT;
         $body = ContractTemplateRenderer::sanitizeHtml($body);
         $title = trim((string) ($title ?? '')) ?: self::renderTitle((int) $contractId);
         $header = trim((string) ($header ?? '')) ?: self::renderHeader((int) $contractId);
+        if ($draftOnly) {
+            self::begin();
+            try {
+                self::fetch('SELECT id FROM contracts WHERE id = ? FOR UPDATE', [(int) $contractId]);
+                self::assertEditableContract($contractId, true);
+                $version = self::recordVersion((int) $contractId, $title, $header, $body, 'manual', $userId, null, true);
+                if ($version === null) {
+                    throw new InvalidArgumentException('ذخیره پیش‌نویس به جدول نسخه‌های سند نیاز دارد.');
+                }
+                self::log((int) $contractId, 'edit_document_draft', null, ['version_id' => $version], $reason ?: 'ویرایش پیش‌نویس قرارداد', $userId);
+                self::commit();
+                return;
+            } catch (Throwable $e) {
+                self::rollBack();
+                throw $e;
+            }
+        }
         $existing = self::document((int) $contractId);
         self::execute(
             'INSERT INTO generated_contract_documents (contract_id, rendered_title, rendered_header, rendered_body, generated_by, created_at, updated_at)
@@ -604,17 +621,18 @@ TEXT;
         return (int) self::lastInsertId();
     }
 
-    protected static function recordVersion($contractId, $title, $header, $body, $source, $userId = null, $templateVersionId = null)
+    protected static function recordVersion($contractId, $title, $header, $body, $source, $userId = null, $templateVersionId = null, bool $draftOnly = false)
     {
         try {
             $checksum = hash('sha256', (string) $title . "\0" . (string) $header . "\0" . (string) $body);
             $latest = self::fetch('SELECT * FROM contract_document_versions WHERE contract_id = ? ORDER BY version_number DESC, id DESC LIMIT 1', [(int) $contractId]);
-            if ($latest && hash_equals((string) $latest['checksum'], $checksum)) {
+            if ($latest && (!$draftOnly || (($latest['source'] ?? '') === 'manual' && empty($latest['is_published']) && empty($latest['is_finalized'])))
+                && hash_equals((string) $latest['checksum'], $checksum)) {
                 return (int) $latest['id'];
             }
             $versionNumber = ((int) ($latest['version_number'] ?? 0)) + 1;
             $finalized = self::fetch('SELECT id FROM contract_document_versions WHERE contract_id = ? AND is_finalized = 1 LIMIT 1', [(int) $contractId]);
-            $published = $finalized ? 0 : 1;
+            $published = ($draftOnly || $finalized) ? 0 : 1;
             if ($published) {
                 self::execute('UPDATE contract_document_versions SET is_published = 0 WHERE contract_id = ?', [(int) $contractId]);
             }
@@ -632,7 +650,7 @@ TEXT;
         }
     }
 
-    protected static function assertEditableContract($contractId)
+    protected static function assertEditableContract($contractId, bool $draftOnly = false)
     {
         $contract = Contract::find((int) $contractId);
         if (!$contract) {
@@ -641,7 +659,7 @@ TEXT;
         if (($contract['status'] ?? '') === 'cancelled') {
             throw new InvalidArgumentException('قرارداد لغوشده فقط قابل مشاهده و چاپ است و متن آن قابل تغییر نیست.');
         }
-        if (self::hasUnconsentedAmendment((int) $contractId)) {
+        if (!$draftOnly && self::hasUnconsentedAmendment((int) $contractId)) {
             throw new InvalidArgumentException('پس از اعمال داخلی اصلاحیه، تولید، انتشار یا نهایی‌سازی سند تا ثبت مستند رضایت طرف قرارداد متوقف است.');
         }
     }

@@ -573,6 +573,9 @@ class Contract extends Model
             $lockedCurrent = self::fetch('SELECT * FROM contracts WHERE id = ? FOR UPDATE', [(int) $id]);
             if (!$lockedCurrent) throw new InvalidArgumentException('قرارداد پیدا نشد.');
             $current = $lockedCurrent;
+            if (($current['status'] ?? '') === 'cancelled') {
+                throw new InvalidArgumentException('قرارداد لغو شده قابل ویرایش نیست.');
+            }
             if (self::financialTermsChanged($current, $data)) {
                 throw new InvalidArgumentException('شرایط مالی و ردیف‌های اقساط را در بخش اصلاحیه‌های قرارداد ثبت کنید.');
             }
@@ -596,7 +599,6 @@ class Contract extends Model
                     throw new InvalidArgumentException('قرارداد را نمی‌توان به مشتری غیرفعال یا بایگانی‌شده منتقل کرد.');
                 }
             }
-            self::validateFinancialData($data);
             $old = [
                 'contract' => self::find((int) $id),
                 'items' => ContractDocument::items((int) $id),
@@ -1454,8 +1456,9 @@ class Contract extends Model
         if (!Model::db()->inTransaction()) throw new LogicException('اعمال اصلاحیه باید در تراکنش مالک انجام شود.');
         $amendment = self::fetch('SELECT * FROM contract_amendments WHERE id = ? FOR UPDATE', [$amendmentId]);
         $changes = json_decode((string) ($amendment['requested_changes_json'] ?? ''), true);
+        $registration = $changes['registration'] ?? '';
         $direct = $directActorId !== null && ($amendment['status'] ?? '') === 'draft'
-            && (int) $amendment['requested_by'] === $directActorId && ($changes['registration'] ?? '') === 'admin_amendment'
+            && (int) $amendment['requested_by'] === $directActorId && in_array($registration, ['admin_amendment', 'admin_installment_edit'], true)
             && self::fetch("SELECT id FROM users WHERE id = ? AND role = 'admin' AND status = 'active' AND archived_at IS NULL", [$directActorId]);
         if (!$direct && (!$amendment || ($amendment['status'] ?? '') !== 'approved' || empty($amendment['approved_by']) || empty($amendment['approved_at']))) {
             throw new InvalidArgumentException('اصلاحیهٔ تأییدشده برای اعمال پیدا نشد.');
@@ -1474,6 +1477,19 @@ class Contract extends Model
         if ($hasMerchantGuaranteeSchema) {
             MerchantChequeGuaranteeRepository::lockForContractScheduleEdit($contractId);
             MerchantChequeGuaranteeRepository::assertScheduleDateChangeAllowed($contractId, (string) $terms['first_due_date']);
+        }
+        if ($direct && $registration === 'admin_installment_edit') {
+            $line = $proposal['future_schedule'][0];
+            self::execute(
+                'UPDATE installments SET due_date = ?, base_amount = ?, remaining_amount = ?, status = ?,
+                 custom_title = ?, custom_description = ?, internal_note = ?, updated_at = NOW() WHERE id = ? AND contract_id = ?',
+                [$line['due_date'], $line['base_amount'], $line['base_amount'], FinanceHelper::status($line['base_amount'], 0, $line['due_date']),
+                    $line['custom_title'], $line['custom_description'], $line['internal_note'], $line['installment_id'], $contractId]
+            );
+            if ($hasMerchantGuaranteeSchema) {
+                MerchantChequeGuaranteeRepository::assertCurrentScheduleMatchesConfirmedGuarantee($contractId);
+            }
+            return;
         }
         self::execute('UPDATE contracts SET principal_amount = ?, down_payment_amount = ?, monthly_interest_rate = ?, interest_type = ?, months = ?, start_date = ?, first_due_date = ?, updated_at = NOW() WHERE id = ?', [
             normalize_money($terms['principal_amount']), normalize_money($terms['down_payment_amount']),

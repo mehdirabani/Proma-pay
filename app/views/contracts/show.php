@@ -23,6 +23,7 @@ $isOperator = Auth::role() === 'operator';
 $isInternalViewer = Auth::role() !== 'customer';
 $isCancelledContract = ($contract['status'] ?? '') === 'cancelled';
 $canManageActiveContract = $canManageDocument && !in_array(($contract['status'] ?? ''), ['cancelled', 'completed', 'closed'], true);
+$editableInstallmentIds = array_fill_keys($amendmentWorkspace['editable_installment_ids'] ?? [], true);
 $guarantors = $guarantors ?? [];
 $items = $items ?? [];
 $guarantees = $guarantees ?? [];
@@ -30,6 +31,15 @@ $firstItem = $items[0] ?? [];
 $firstGuarantee = $guarantees[0] ?? [];
 $renderedDocumentTitle = trim((string) ($document['rendered_title'] ?? '')) ?: ($documentTitle ?? '');
 $renderedDocumentHeader = trim((string) ($document['rendered_header'] ?? '')) ?: ($documentHeader ?? '');
+$latestManualDraft = null;
+foreach (($documentVersions ?? []) as $version) {
+  if (($version['source'] ?? '') === 'manual' && empty($version['is_published']) && empty($version['is_finalized'])) {
+    $latestManualDraft = $version;
+    break;
+  }
+}
+$documentDraftOnly = !empty($latestManualDraft) || !empty($document['is_finalized'])
+    || !empty(array_filter($amendmentWorkspace['amendments'] ?? [], static fn ($row) => ($row['status'] ?? '') === 'applied'));
 ?>
 <div class="proma-contract-detail" data-contract-tabs-root>
 <section class="card proma-contract-header">
@@ -43,6 +53,7 @@ $renderedDocumentHeader = trim((string) ($document['rendered_header'] ?? '')) ?:
       <div class="actions">
         <a class="btn" href="#contract-installments" data-contract-tab-link="installments"><i data-feather="credit-card"></i> اقساط و پرداخت</a>
         <a class="btn secondary" href="#contract-settlement" data-contract-tab-link="settlement">تسویه قرارداد</a>
+        <?php if ($canManageDocument && !$isCancelledContract): ?><a class="btn secondary" href="#contract-files" data-contract-tab-link="files">ویرایش متن قرارداد</a><?php endif; ?>
         <?php if ($canManageActiveContract): ?><button class="btn danger" type="button" data-open-modal="cancel-contract-show-<?= (int) $contract['id'] ?>"><i data-feather="slash"></i> لغو قرارداد</button><?php endif; ?>
         <details class="proma-contract-action-menu">
           <summary class="btn secondary"><i data-feather="more-horizontal"></i> بیشتر</summary>
@@ -51,8 +62,8 @@ $renderedDocumentHeader = trim((string) ($document['rendered_header'] ?? '')) ?:
         <a class="btn secondary" href="<?= e(url('contracts/booklet/' . $contract['id'])) ?>" target="_blank" rel="noopener">چاپ دفترچه</a>
         <?php if ($canViewContractDocument): ?><a class="btn secondary" href="<?= e(url('contracts/printDocument/' . $contract['id'])) ?>" target="_blank" rel="noopener">چاپ قرارداد</a><?php endif; ?>
         <?php if ($canManageDocument): ?>
-          <?php if ($canManageActiveContract): ?>
-            <a class="btn secondary icon-only" href="<?= e(url('contracts', ['open' => 'edit-contract-' . (int) $contract['id']])) ?>" title="ویرایش" aria-label="ویرایش"><i data-feather="edit-2"></i></a>
+          <?php if (!$isCancelledContract): ?>
+            <button type="button" class="btn secondary" data-open-modal="edit-contract-<?= (int) $contract['id'] ?>"><i data-feather="edit-2"></i> ویرایش قرارداد</button>
           <?php endif; ?>
            <button class="btn danger" type="button" data-open-modal="delete-contract-show-<?= (int) $contract['id'] ?>"><i data-feather="trash-2"></i> حذف دائمی</button>
           <?php if ($canManageActiveContract): ?><form method="post" action="<?= e(url('contracts/generateDocument/' . $contract['id'])) ?>">
@@ -255,15 +266,16 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
         <div class="empty">هنوز متن قرارداد تولید نشده است.</div>
       <?php endif; ?>
     </div>
-    <?php if ($canManageActiveContract): ?>
+    <?php if ($canManageDocument && !$isCancelledContract): ?>
       <div class="card-body">
         <form method="post" action="<?= e(url('contracts/saveDocument/' . $contract['id'])) ?>" class="form-grid">
           <?= csrf_field() ?>
-          <label class="full">عنوان چاپی قرارداد<input name="rendered_title" value="<?= e($renderedDocumentTitle) ?>" required></label>
-          <label class="full">هدر چاپی قرارداد<textarea name="rendered_header" rows="4"><?= e($renderedDocumentHeader) ?></textarea></label>
-          <label class="full">ویرایش دستی متن قرارداد<textarea name="rendered_body" rows="18" data-rich-editor data-rich-editor-height="520" required><?= e($document['rendered_body'] ?? ContractDocument::render((int) $contract['id'])) ?></textarea></label>
-          <label class="full">دلیل ویرایش<input name="change_reason" required placeholder="علت ویرایش نسخه نهایی"></label>
-           <div class="actions"><button class="btn" type="submit">ذخیره نسخه نهایی</button></div>
+          <?php if ($documentDraftOnly): ?><input type="hidden" name="draft_only" value="1"><p class="full">ویرایش به‌صورت پیش‌نویس ذخیره می‌شود تا سند منتشرشده حفظ شود.</p><?php endif; ?>
+          <label class="full">عنوان چاپی قرارداد<input name="rendered_title" value="<?= e($latestManualDraft['rendered_title'] ?? $renderedDocumentTitle) ?>" required></label>
+          <label class="full">هدر چاپی قرارداد<textarea name="rendered_header" rows="4"><?= e($latestManualDraft['rendered_header'] ?? $renderedDocumentHeader) ?></textarea></label>
+          <label class="full">ویرایش دستی متن قرارداد<textarea name="rendered_body" rows="18" data-rich-editor data-rich-editor-height="520" required><?= e($latestManualDraft['rendered_body'] ?? $document['rendered_body'] ?? ContractDocument::render((int) $contract['id'])) ?></textarea></label>
+          <label class="full">دلیل ویرایش<input name="change_reason" required></label>
+           <div class="actions"><button class="btn" type="submit"><?= $documentDraftOnly ? 'ذخیره پیش‌نویس' : 'ذخیره نسخه ویرایش‌شده' ?></button></div>
          </form>
          <?php if (!empty($documentVersions)): ?>
            <div class="table-wrap mt-3"><table><thead><tr><th scope="col">نسخه</th><th scope="col">منبع</th><th scope="col">تاریخ</th><th scope="col">وضعیت</th><th scope="col">عملیات</th></tr></thead><tbody>
@@ -374,7 +386,10 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
             <?php if ($canManageActiveContract): ?>
               <td class="actions" data-label="عملیات">
                 <?php if (!empty($installment['payment_allowed'])): ?><button class="btn small success" type="button" data-open-modal="pay-installment-<?= (int) $installment['id'] ?>">پرداخت</button><?php endif; ?>
-                <?php if (empty($installment['is_custom'])): ?><button class="btn small secondary" type="button" data-open-modal="edit-installment-<?= (int) $installment['id'] ?>">ویرایش</button><button class="btn small danger" type="button" data-open-modal="void-installment-<?= (int) $installment['id'] ?>">ابطال</button><?php else: ?><span class="text-muted" title="قسط سفارشی با این گردش حفظ می‌شود">قسط سفارشی: تغییر/ابطال فعلاً غیرفعال</span><?php endif; ?>
+                <?php if (isset($editableInstallmentIds[(int) $installment['id']])): ?>
+                  <button class="btn small secondary" type="button" data-open-modal="edit-installment-<?= (int) $installment['id'] ?>">ویرایش</button>
+                  <?php if (empty($installment['is_custom']) && $installment['due_date'] >= date('Y-m-d')): ?><button class="btn small danger" type="button" data-open-modal="void-installment-<?= (int) $installment['id'] ?>">ابطال</button><?php endif; ?>
+                <?php endif; ?>
               </td>
             <?php endif; ?>
           </tr>
@@ -618,6 +633,7 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
 <?php endif; ?>
 
 </div><!-- contract tabs root: modals remain outside the panel tree -->
+<?php if ($canManageDocument && !$isCancelledContract): $editFromDetail = true; require __DIR__ . '/_edit_modal.php'; endif; ?>
 <?php if ($canManageActiveContract && $canManageAmendments && empty($amendmentWorkspace['migration_required'])): ?>
   <div class="modal" id="add-contract-installment">
     <div class="modal-content">
@@ -665,19 +681,19 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
     </div>
     <?php endif; ?>
 
-    <?php if (empty($installment['is_custom'])): ?><div class="modal" id="edit-installment-<?= (int) $installment['id'] ?>">
+    <?php if (isset($editableInstallmentIds[(int) $installment['id']])): ?><div class="modal" id="edit-installment-<?= (int) $installment['id'] ?>">
       <div class="modal-content proma-modal-lg">
         <div class="modal-header"><h3>ویرایش امن قسط <?= to_persian_digits($installment['installment_number']) ?></h3><button class="icon-btn" type="button" data-close-modal>×</button></div>
         <form method="post" action="<?= e(url('contracts/changeInstallment/' . (int) $contract['id'])) ?>" data-disable-on-submit>
           <?= csrf_field() ?><input type="hidden" name="installment_id" value="<?= (int) $installment['id'] ?>"><input type="hidden" name="version_token" value="<?= e($installmentVersionToken) ?>">
           <div class="modal-body form-grid two">
             <div class="notice info full">تغییر پس از ثبت مدیر اعمال می‌شود. مبلغ قبلی: <?= money_toman($installment['base_amount']) ?> | سررسید قبلی: <?= e(jdate($installment['due_date'])) ?> | مانده اصل: <?= money_toman($installment['remaining_principal'] ?? 0) ?></div>
-            <label>تاریخ سررسید جدید<input name="due_date" value="<?= e(jdate($installment['due_date'])) ?>" required></label>
+            <label>تاریخ سررسید جدید<input name="due_date" data-jalali-input value="<?= e(jdate($installment['due_date'])) ?>" required></label>
             <label>مبلغ جدید<input name="base_amount" data-money value="<?= e(number_format(normalize_money($installment['base_amount']), 0)) ?>" required></label>
             <label>عنوان قسط<input name="custom_title" maxlength="100" value="<?= e($installment['custom_title'] ?? '') ?>"></label>
             <label>روش اختلاف مبلغ<select name="difference_mode"><option value="manual_schedule">ثبت مبلغ صریح در اصلاحیه قرارداد</option></select></label>
-            <label class="full">توضیح قابل نمایش<input name="custom_description" value="<?= e($installment['custom_description'] ?? $installment['notes'] ?? '') ?>"></label>
-            <label class="full">یادداشت داخلی<textarea name="internal_note" rows="3"><?= e($installment['internal_note'] ?? '') ?></textarea></label>
+            <label class="full">توضیح قابل نمایش<input name="custom_description" maxlength="4000" value="<?= e($installment['custom_description'] ?? $installment['notes'] ?? '') ?>"></label>
+            <label class="full">یادداشت داخلی<textarea name="internal_note" maxlength="4000" rows="3"><?= e($installment['internal_note'] ?? '') ?></textarea></label>
             <label class="full required-field">علت تغییر<input name="reason" required minlength="5" maxlength="4000" placeholder="اثر مالی و علت تغییر را بنویسید"></label>
           </div>
           <div class="modal-footer"><button class="btn" type="submit">بررسی و ثبت تغییر</button><button class="btn secondary" type="button" data-close-modal>انصراف</button></div>
@@ -685,7 +701,7 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
       </div>
     </div><?php endif; ?>
 
-    <?php if (empty($installment['is_custom'])): ?><div class="modal" id="void-installment-<?= (int) $installment['id'] ?>">
+    <?php if (isset($editableInstallmentIds[(int) $installment['id']]) && empty($installment['is_custom']) && $installment['due_date'] >= date('Y-m-d')): ?><div class="modal" id="void-installment-<?= (int) $installment['id'] ?>">
       <div class="modal-content">
         <div class="modal-header"><h3>لغو / ابطال امن قسط</h3><button class="icon-btn" type="button" data-close-modal>×</button></div>
         <form method="post" action="<?= e(url('contracts/voidInstallment/' . (int) $contract['id'])) ?>" data-disable-on-submit>

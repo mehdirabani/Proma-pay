@@ -224,13 +224,16 @@ class ContractsController extends Controller
         }
         try {
             $payload = $this->buildContractUpdatePayload($contract, $_POST);
-            $payload['submitted_detail_fields'] = array_intersect(['guarantors', 'items', 'guarantee', 'guarantor_people'], array_keys($_POST));
+            $payload['submitted_detail_fields'] = array_filter(
+                ['guarantors', 'items', 'guarantee', 'guarantor_people'],
+                static fn ($field) => array_key_exists($field, $_POST) || isset($_POST[$field . '_present'])
+            );
             Contract::updateContract((int) $id, $payload, $_POST['guarantors'] ?? [], $_POST['items'] ?? [], $_POST['guarantee'] ?? [], $_POST['guarantor_people'] ?? [], true);
             set_flash('success', 'قرارداد به‌روزرسانی شد.');
         } catch (Throwable $e) {
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'ویرایش قرارداد انجام نشد. داده‌های ورودی را بررسی کنید.');
         }
-        redirect('contracts');
+        redirect(!empty($_POST['return_to_detail']) ? 'contracts/show/' . (int) $id : 'contracts');
     }
 
     public function bulkUpdate()
@@ -319,7 +322,20 @@ class ContractsController extends Controller
             }
         }
 
+        $contractEdit = [];
+        if (Auth::role() === 'admin' && ($contract['status'] ?? '') !== 'cancelled') {
+            $operator = !empty($contract['assigned_operator_id']) ? User::find((int) $contract['assigned_operator_id']) : null;
+            $contract['operator_name'] = $operator['full_name'] ?? '';
+            $contractEdit = [
+                'contractGuarantors' => Contract::guarantorsForContracts([$contractId]),
+                'contractItems' => ContractDocument::itemsForContracts([$contractId]),
+                'contractGuarantees' => ContractDocument::guaranteesForContracts([$contractId]),
+                'contractGuarantorPeople' => ContractDocument::guarantorPeopleForContracts([$contractId]),
+                'salesPeople' => User::all(null, null, 'active', ['roles' => ['admin', 'operator', 'lawyer', 'repair_technician'], 'limit' => 100]),
+            ];
+        }
         $this->render('contracts/show', [
+            ...$contractEdit,
             'title' => 'جزئیات قرارداد',
             'contract' => $contract,
             'document' => $contractDocument['document'],
@@ -378,7 +394,7 @@ class ContractsController extends Controller
         } catch (Throwable $e) {
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'ویرایش امن قسط انجام نشد.');
         }
-        redirect('contracts/show/' . (int) $contractId . '#contract-amendments');
+        redirect('contracts/show/' . (int) $contractId . '#contract-installments');
     }
 
     public function requestAdditionalInstallment($contractId)
@@ -763,12 +779,13 @@ class ContractsController extends Controller
         $this->requireRole('admin');
         $this->onlyPost();
         try {
-            ContractDocument::saveRenderedBody((int) $id, $_POST['rendered_body'] ?? '', Auth::id(), $_POST['change_reason'] ?? '', $_POST['rendered_title'] ?? '', $_POST['rendered_header'] ?? '');
-            set_flash('success', 'نسخه نهایی قرارداد ذخیره شد.');
+            $draftOnly = ContractDocument::hasUnconsentedAmendment((int) $id) || !empty($_POST['draft_only']);
+            ContractDocument::saveRenderedBody((int) $id, $_POST['rendered_body'] ?? '', Auth::id(), $_POST['change_reason'] ?? '', $_POST['rendered_title'] ?? '', $_POST['rendered_header'] ?? '', $draftOnly);
+            set_flash('success', $draftOnly ? 'پیش‌نویس ویرایش ذخیره شد.' : 'نسخه ویرایش‌شده ذخیره شد.');
         } catch (Throwable $e) {
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'ذخیره متن قرارداد انجام نشد.');
         }
-        redirect('contracts/show/' . (int) $id);
+        redirect('contracts/show/' . (int) $id . '#contract-files');
     }
 
     public function publishDocumentVersion($id)
@@ -1288,11 +1305,13 @@ class ContractsController extends Controller
         $assignedOperatorId = null;
         if (array_key_exists('assigned_operator_id', $input)) {
             $rawOperator = trim((string) $input['assigned_operator_id']);
-            if ($rawOperator !== '') {
+            if ($rawOperator !== '' && $rawOperator !== '0') {
                 $assignedOperatorId = (int) $rawOperator;
-                $operator = User::find($assignedOperatorId);
-                if (!$operator || !in_array($operator['role'] ?? '', ['admin', 'operator', 'lawyer'], true)) {
-                    throw new InvalidArgumentException('اپراتور انتخاب‌شده معتبر نیست.');
+                if ($assignedOperatorId !== (int) ($contract['assigned_operator_id'] ?? 0)) {
+                    $operator = User::find($assignedOperatorId);
+                    if (!$operator || !in_array($operator['role'] ?? '', ['admin', 'operator', 'lawyer'], true)) {
+                        throw new InvalidArgumentException('اپراتور انتخاب‌شده معتبر نیست.');
+                    }
                 }
             }
         } elseif (array_key_exists('assigned_operator_id', $contract)) {
@@ -1309,8 +1328,12 @@ class ContractsController extends Controller
             'start_date' => $startDate,
             'first_due_date' => $firstDue,
             'assigned_operator_id' => $assignedOperatorId,
-            'seller_user_id' => $this->resolveAttributionUserId($input['seller_user_id'] ?? ($contract['seller_user_id'] ?? ''), 'فروشنده', false),
-            'marketer_user_id' => $this->resolveAttributionUserId($input['marketer_user_id'] ?? ($contract['marketer_user_id'] ?? ''), 'بازاریاب', true),
+            'seller_user_id' => (int) ($input['seller_user_id'] ?? $contract['seller_user_id'] ?? 0) === (int) ($contract['seller_user_id'] ?? 0)
+                ? ($contract['seller_user_id'] ?? null)
+                : $this->resolveAttributionUserId($input['seller_user_id'], 'فروشنده', false),
+            'marketer_user_id' => (int) ($input['marketer_user_id'] ?? $contract['marketer_user_id'] ?? 0) === (int) ($contract['marketer_user_id'] ?? 0)
+                ? ($contract['marketer_user_id'] ?? null)
+                : $this->resolveAttributionUserId($input['marketer_user_id'], 'بازاریاب', true),
             'notes' => array_key_exists('notes', $input) ? $input['notes'] : ($contract['notes'] ?? ''),
             'updated_by' => Auth::id(),
             'change_reason' => trim((string) ($input['change_reason'] ?? '')) ?: 'ویرایش قرارداد',

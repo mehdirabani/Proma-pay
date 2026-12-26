@@ -30,20 +30,12 @@ foreach ([12, 13, 122, 123, 480] as $term) {
     $assert($preview['installment_amount'] === $expected, "Incorrect payment at {$term} months.");
     $assert($preview['total_payable'] === $expected * $term, "Incorrect total at {$term} months.");
 }
-$assert(FinanceHelper::installmentAmount(13000000, 13, '5', 'compound') === 1400000, 'Compound installment at 13 months is incorrect.');
-$previous = PHP_INT_MAX;
-foreach ([1 => 10800000, 12 => 1400000, 13 => 1300000, 24 => 1000000, 480 => 900000] as $term => $expected) {
-    $preview = FinanceHelper::contractPreview(11000000, 1000000, $term, '8', 'compound');
-    $payment = $preview['installment_amount'];
-    $assert($payment === $expected && $payment <= $previous, "Incorrect reducing-balance payment for {$term} months.");
-    $assert($preview['total_payable'] === $payment * $term, "Incorrect scheduled total for {$term} months.");
-    $balance = $lowerPaymentBalance = 10000000;
-    for ($month = 0; $month < $term; $month++) {
-        $balance = max(0, MoneyMath::applyMonthlyRate($balance, 80000) - $payment);
-        $lowerPaymentBalance = max(0, MoneyMath::applyMonthlyRate($lowerPaymentBalance, 80000) - ($payment - 100000));
-    }
-    $assert($balance === 0 && $lowerPaymentBalance > 0, 'Payment must be the smallest supported step that covers the balance.');
-    $previous = $payment;
+$assert(FinanceHelper::installmentAmount(13000000, 13, '5', 'compound') === 1900000, 'Compound installment at 13 months is incorrect.');
+foreach ([1 => 10800000, 6 => 2700000, 12 => 2100000, 24 => 2700000] as $term => $expected) {
+    $preview = FinanceHelper::contractPreview(15000000, 5000000, $term, '8', 'compound');
+    $assert($preview['financed_amount'] === 10000000, 'Compound interest must exclude the down payment.');
+    $assert($preview['installment_amount'] === $expected, "Incorrect full-principal compound installment at {$term} months.");
+    $assert($preview['total_payable'] === $expected * $term, "Incorrect scheduled total for {$term} months.");
 }
 try {
     FinanceHelper::installmentAmount(9999999999999999, 1, '100', 'compound');

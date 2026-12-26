@@ -7,7 +7,7 @@ require_once __DIR__ . '/CustomerPenaltyPresentationService.php';
 
 class FinanceHelper
 {
-    public const CONTRACT_CALCULATION_VERSION = 'contract-finance-v2';
+    public const CONTRACT_CALCULATION_VERSION = 'contract-finance-v3';
     private const INSTALLMENT_STEP = 100000;
     private const MAX_STORED_AMOUNT = 9999999999999999;
 
@@ -23,45 +23,25 @@ class FinanceHelper
         }
         $rate = MoneyMath::rateUnits($monthlyRate);
         if ($interestType === 'compound' && $rate > 0) {
-            $installment = self::levelCompoundPayment($principal, $months, $rate);
+            $total = $principal;
+            for ($month = 0; $month < $months; $month++) {
+                $total = MoneyMath::applyMonthlyRate($total, $rate);
+                if ($total === PHP_INT_MAX) {
+                    throw new InvalidArgumentException('مبلغ کل اقساط از محدودهٔ قابل محاسبه بیشتر است.');
+                }
+            }
         } else {
             $interest = MoneyMath::ceilMulDiv($principal, $rate * $months, MoneyMath::PERCENT_DENOMINATOR);
             if ($interest > PHP_INT_MAX - $principal) {
                 throw new InvalidArgumentException('مبلغ کل اقساط از محدودهٔ قابل محاسبه بیشتر است.');
             }
             $total = $principal + $interest;
-            $installment = self::roundInstallmentAmount(MoneyMath::ceilDiv($total, $months));
         }
+        $installment = self::roundInstallmentAmount(MoneyMath::ceilDiv($total, $months));
         if ($installment > self::MAX_STORED_AMOUNT || $installment > intdiv(PHP_INT_MAX, $months)) {
             throw new InvalidArgumentException('مبلغ اقساط از محدودهٔ قابل ثبت بیشتر است.');
         }
         return $installment;
-    }
-
-    private static function levelCompoundPayment(int $principal, int $months, int $rate): int
-    {
-        $scale = MoneyMath::PERCENT_DENOMINATOR;
-        $factor = $scale + $rate;
-        $low = 1;
-        $high = MoneyMath::ceilDiv(MoneyMath::applyMonthlyRate($principal, $rate), self::INSTALLMENT_STEP);
-        while ($low < $high) {
-            $middle = intdiv($low + $high, 2);
-            $payment = $middle * self::INSTALLMENT_STEP;
-            $capacity = 0;
-            // Work backward from a zero balance. Each step finds the largest
-            // opening balance covered by this payment and the remaining term.
-            for ($period = 0; $period < $months && $capacity < $principal; $period++) {
-                $available = $capacity + $payment;
-                $capacity = intdiv($available, $factor) * $scale
-                    + intdiv(($available % $factor) * $scale, $factor);
-            }
-            if ($capacity >= $principal) {
-                $high = $middle;
-            } else {
-                $low = $middle + 1;
-            }
-        }
-        return $low * self::INSTALLMENT_STEP;
     }
 
     public static function roundInstallmentAmount($amount)

@@ -21,11 +21,24 @@ final class InstallmentChangeService
         self::assertVersion($before, (string) ($input['version_token'] ?? ''));
         $dueDate = parse_jalali_date($input['due_date'] ?? '') ?: trim((string) ($input['due_date'] ?? ''));
         $amount = normalize_money($input['base_amount'] ?? 0);
-        if (!self::validDate($dueDate) || $dueDate < date('Y-m-d') || $amount <= 0) {
-            throw new InvalidArgumentException('برای اصلاحیه آینده‌نگر، مبلغ مثبت و تاریخ سررسید آینده وارد کنید.');
+        if (!self::validDate($dueDate) || $amount <= 0 || $amount > 9999999999999999) {
+            throw new InvalidArgumentException('مبلغ مثبت و تاریخ سررسید معتبر وارد کنید.');
         }
-        $result = ContractAmendmentService::requestInstallmentChange($installmentId, ['due_date' => $dueDate, 'base_amount' => $amount], $actorId, $reason, false, true);
-        return $result;
+        $change = [
+            'due_date' => $dueDate,
+            'base_amount' => $amount,
+            'version_token' => (string) ($input['version_token'] ?? ''),
+        ];
+        foreach (['custom_title', 'custom_description', 'internal_note'] as $field) {
+            if (array_key_exists($field, $input)) {
+                $limit = $field === 'custom_title' ? 100 : 4000;
+                $change[$field] = trim((string) $input[$field]);
+                if (mb_strlen($change[$field], 'UTF-8') > $limit) {
+                    throw new InvalidArgumentException('طول عنوان یا توضیحات قسط از حد مجاز بیشتر است.');
+                }
+            }
+        }
+        return ContractAmendmentService::requestInstallmentChange($installmentId, $change, $actorId, $reason, false, true);
     }
 
     public static function void($installmentId, array $input, $actorId, $expectedContractId = null): array

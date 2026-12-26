@@ -68,6 +68,37 @@ $newInstallment = Model::fetch('SELECT * FROM installments WHERE contract_id = ?
 $assert(normalize_money($newInstallment['base_amount'] ?? 0) === 1250000, 'Approved addition did not retain the entered amount.');
 $assert((int) ($newInstallment['early_reward_enabled'] ?? 0) === 1, 'Approved addition lost the selected reward policy.');
 $assert((int) Contract::find($contractId)['months'] === $monthsBeforeAddition, 'Adding a custom installment changed the regular repayment term.');
+$customEdit = InstallmentChangeService::change((int) $newInstallment['id'], [
+    'version_token' => InstallmentChangeService::versionToken($newInstallment), 'due_date' => $newInstallment['due_date'],
+    'base_amount' => 325000, 'custom_title' => 'اصلاح قسط دلخواه', 'internal_note' => 'یادداشت آزمایشی',
+    'reason' => 'آزمون ویرایش قسط دلخواه',
+], $adminId, $contractId);
+$editedCustom = Model::fetch('SELECT * FROM installments WHERE id = ?', [$newInstallment['id']]);
+$assert($customEdit['status'] === 'applied' && (int) $editedCustom['base_amount'] === 325000
+    && (int) $editedCustom['is_custom'] === 1 && (int) $editedCustom['early_reward_enabled'] === 1
+    && $editedCustom['custom_title'] === 'اصلاح قسط دلخواه' && $editedCustom['internal_note'] === 'یادداشت آزمایشی',
+    'Editing a custom installment lost its identity, reward policy, or saved fields.');
+$compoundId = Contract::createWithInstallments([
+    'customer_id' => $customerId, 'principal_amount' => 15000000, 'down_payment_amount' => 5000000,
+    'monthly_interest_rate' => 8, 'interest_type' => 'compound', 'months' => 6,
+    'start_date' => '2025-01-01', 'first_due_date' => '2025-02-01', 'created_by' => $adminId,
+]);
+$compoundRows = Model::fetchAll('SELECT * FROM installments WHERE contract_id = ? ORDER BY installment_number', [$compoundId]);
+$assert(array_map('intval', array_column($compoundRows, 'base_amount')) === array_fill(0, 6, 2700000),
+    'Saved compound schedule differs from the preview.');
+$overdue = $compoundRows[0];
+InstallmentChangeService::change((int) $overdue['id'], [
+    'version_token' => InstallmentChangeService::versionToken($overdue), 'due_date' => $overdue['due_date'],
+    'base_amount' => 2600000, 'reason' => 'آزمون ویرایش قسط معوق بدون پرداخت',
+], $adminId, $compoundId);
+$updated = Model::fetchAll('SELECT * FROM installments WHERE contract_id = ? ORDER BY installment_number', [$compoundId]);
+$assert((int) $updated[0]['base_amount'] === 2600000 && $updated[0]['due_date'] === $overdue['due_date']
+    && array_slice($updated, 1) === array_slice($compoundRows, 1), 'Editing an overdue installment changed other rows.');
+$publishedBefore = ContractDocument::document($compoundId);
+ContractDocument::saveRenderedBody($compoundId, '<p>متن پیش‌نویس آزمایشی</p>', $adminId, 'آزمون ویرایش متن سند', null, null, true);
+$draft = ContractDocument::versions($compoundId)[0];
+$assert($draft['source'] === 'manual' && (int) $draft['is_published'] === 0 && ContractDocument::document($compoundId) === $publishedBefore,
+    'Saving a document draft modified the published contract.');
 $metadata = Contract::find($contractId);
 $metadata['updated_by'] = $adminId;
 Contract::updateContract($contractId, $metadata, [], [['product_model' => 'QA fixture model']], ['guarantee_type' => 'سفته'], [['full_name' => 'ضامن آزمایشی']], true);

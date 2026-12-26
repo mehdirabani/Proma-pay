@@ -3547,7 +3547,7 @@
         activate(buttons[next].getAttribute('data-contract-tab-open'));
       });
     });
-    root.querySelectorAll('[data-contract-tab-link]').forEach(function (link) {
+    document.querySelectorAll('[data-contract-tab-link]').forEach(function (link) {
       link.addEventListener('click', function (event) {
         const name = link.getAttribute('data-contract-tab-link');
         if (!buttons.some(function (button) { return button.getAttribute('data-contract-tab-open') === name; })) return;
