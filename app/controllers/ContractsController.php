@@ -223,7 +223,25 @@ class ContractsController extends Controller
             redirect('contracts');
         }
         try {
+            $financialEdit = !empty($_POST['financial_edit']);
+            if ($financialEdit) {
+                ContractAmendmentService::registerAdminTermsEdit((int) $id, [
+                    'principal_amount' => $_POST['principal_amount'] ?? $contract['principal_amount'],
+                    'down_payment_amount' => $_POST['down_payment_amount'] ?? $contract['down_payment_amount'],
+                    'monthly_interest_rate' => $_POST['monthly_interest_rate'] ?? $contract['monthly_interest_rate'],
+                    'interest_type' => $_POST['interest_type'] ?? $contract['interest_type'],
+                    'months' => $_POST['months'] ?? $contract['months'],
+                    'start_date' => $_POST['start_date'] ?? $contract['start_date'],
+                    'first_due_date' => $_POST['first_due_date'] ?? $contract['first_due_date'],
+                ], trim((string) ($_POST['change_reason'] ?? 'ویرایش اطلاعات مالی قرارداد')) ?: 'ویرایش اطلاعات مالی قرارداد', Auth::id());
+                $contract = Contract::find((int) $id) ?: $contract;
+            }
             $payload = $this->buildContractUpdatePayload($contract, $_POST);
+            if ($financialEdit) {
+                foreach (['principal_amount', 'down_payment_amount', 'monthly_interest_rate', 'interest_type', 'months', 'start_date', 'first_due_date'] as $field) {
+                    $payload[$field] = $contract[$field];
+                }
+            }
             $payload['submitted_detail_fields'] = array_filter(
                 ['guarantors', 'items', 'guarantee', 'guarantor_people'],
                 static fn ($field) => array_key_exists($field, $_POST) || isset($_POST[$field . '_present'])

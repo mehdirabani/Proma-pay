@@ -34,7 +34,17 @@
           </section>
 
           <section class="proma-form-section">
-            <div class="proma-section-title"><h4>اطلاعات مالی</h4><a class="btn small secondary" href="<?= e(url('contracts/show/' . (int) $contract['id'] . '#contract-amendments')) ?>"<?php if (!empty($editFromDetail)): ?> data-close-modal data-contract-tab-link="amendments"<?php endif; ?>>ویرایش شرایط مالی و اقساط</a></div>
+            <div class="proma-section-title"><h4>اطلاعات مالی</h4><span>تغییرات مالی در همان مودال به‌صورت نسخهٔ اصلاحیه ثبت می‌شود.</span></div>
+            <input type="hidden" name="financial_edit" value="1">
+            <div class="form-grid four">
+              <label>اصل قرارداد<input name="principal_amount" data-money inputmode="numeric" value="<?= e(money_grouped($contract['principal_amount'] ?? 0)) ?>" required></label>
+              <label>پیش‌پرداخت<input name="down_payment_amount" data-money inputmode="numeric" value="<?= e(money_grouped($contract['down_payment_amount'] ?? 0)) ?>" required></label>
+              <label>نرخ سود ماهانه<input name="monthly_interest_rate" type="number" min="0" step="0.0001" value="<?= e((string) ($contract['monthly_interest_rate'] ?? 0)) ?>" required></label>
+              <label>روش سود<select name="interest_type"><option value="simple" <?= ($contract['interest_type'] ?? '') === 'simple' ? 'selected' : '' ?>>ساده</option><option value="compound" <?= ($contract['interest_type'] ?? '') === 'compound' ? 'selected' : '' ?>>مرکب</option></select></label>
+              <label>تعداد اقساط<input name="months" type="number" min="1" max="240" value="<?= (int) ($contract['months'] ?? 1) ?>" required></label>
+              <label>تاریخ شروع<input name="start_date" type="date" value="<?= e((string) ($contract['start_date'] ?? '')) ?>" required></label>
+              <label>اولین سررسید<input name="first_due_date" type="date" value="<?= e((string) ($contract['first_due_date'] ?? '')) ?>" required></label>
+            </div>
           </section>
 
           <section class="proma-form-section" data-repeater="items">

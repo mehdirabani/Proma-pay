@@ -198,6 +198,29 @@ final class ContractAmendmentService
         return self::submitRequest($contractId, $input, $actorId, false, true);
     }
 
+    /** Register a complete financial-terms edit from the contract edit modal. */
+    public static function registerAdminTermsEdit(int $contractId, array $terms, string $reason, int $actorId): array
+    {
+        $before = self::snapshot($contractId);
+        $schedule = [];
+        foreach ((array) ($before['schedule'] ?? []) as $line) {
+            $schedule[] = [
+                'installment_id' => (int) ($line['id'] ?? $line['installment_id'] ?? 0),
+                'due_date' => (string) ($line['due_date'] ?? ''),
+                'base_amount' => normalize_money($line['base_amount'] ?? $line['amount'] ?? 0),
+                'early_reward_enabled' => !empty($line['early_reward_enabled']) ? 1 : 0,
+            ];
+        }
+        return self::submitRequest($contractId, [
+            'terms' => $terms,
+            'schedule' => $schedule,
+            'reason' => $reason,
+            'effective_on' => date('Y-m-d'),
+            'preview_fingerprint' => self::fingerprint($before),
+            'idempotency_key' => bin2hex(random_bytes(24)),
+        ], $actorId, false, true);
+    }
+
     private static function submitRequest($contractId, array $input, $actorId, bool $customAddition = false, bool $direct = false, ?int $editedInstallmentId = null): array
     {
         self::requireSchema();
