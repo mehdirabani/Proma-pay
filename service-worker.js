@@ -1,4 +1,4 @@
-const CACHE_PREFIX = 'proma-pay-v7-9-13-';
+const CACHE_PREFIX = 'proma-pay-v7-10-0-';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();

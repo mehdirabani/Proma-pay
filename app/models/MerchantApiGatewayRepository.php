@@ -343,6 +343,21 @@ final class MerchantApiGatewayRepository
         return (bool) preg_match('/\A[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\z/iD', $uuid);
     }
 
+    public static function pendingOriginationRequests(?int $before): array
+    {
+        $sql = "SELECT id, contract_request_uuid, merchant_id, site_id,
+                       financed_principal_toman, months, created_at
+                FROM merchant_api_order_requests
+                WHERE status = 'pending_review' AND contract_request_status = 'pending_review'
+                  AND contract_request_uuid IS NOT NULL";
+        $params = [];
+        if ($before !== null) {
+            $sql .= ' AND id < ?';
+            $params[] = $before;
+        }
+        return Model::fetchAll($sql . ' ORDER BY id DESC LIMIT 26', $params);
+    }
+
     public static function submitContractRequest(
         MerchantAccessContext $context,
         string $idempotencyKey,
