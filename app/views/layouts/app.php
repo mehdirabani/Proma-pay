@@ -282,6 +282,7 @@ $sidebarIcon = static function (array $item, string $sprite, bool $filled = fals
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/v7-reference-rhythm.css') . '&rhythm=6') ?>">
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/customer-experience.css') . '&customer-ui=1') ?>">
   <?php if (str_starts_with($route, 'risk/portfolio')): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/pages/portfolio-analytics.css')) ?>"><?php endif; ?>
+  <?php if ($route === 'legal/costs'): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/pages/legal-costs.css')) ?>"><?php endif; ?>
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/components/accessibility.css')) ?>">
   <?php if ($needsCharts): ?><script src="<?= e(asset_url('assets/vendor/chart.umd.min.js')) ?>" defer></script><?php endif; ?>
 </head>

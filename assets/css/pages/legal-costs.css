@@ -1,0 +1,239 @@
+.legal-cost-workspace {
+  display: grid;
+  gap: var(--space-4, 1rem);
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+.legal-cost-queues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+  padding: .375rem;
+  border: 1px solid var(--proma-border, #e4e8ef);
+  border-radius: .875rem;
+  background: var(--proma-surface, #fff);
+}
+
+.legal-cost-queues a {
+  display: flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding: .5rem .875rem;
+  border-radius: .625rem;
+  text-decoration: none;
+  color: var(--proma-muted, #566176);
+  font-weight: 700;
+}
+
+.legal-cost-queues a:hover,
+.legal-cost-queues a[aria-current="page"] {
+  background: var(--proma-primary-soft, #f0ebff);
+  color: var(--proma-primary, #5929df);
+}
+
+.legal-cost-queues a:focus-visible,
+.legal-cost-meta a:focus-visible,
+.legal-cost-history summary:focus-visible {
+  outline: 2px solid var(--proma-primary, #5929df);
+  outline-offset: 2px;
+}
+
+.legal-cost-workspace .legal-cost-filters {
+  margin: 0;
+  padding: .875rem 1rem;
+}
+
+.legal-cost-filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .75rem;
+}
+
+.legal-cost-filter-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  flex: 1 1 32rem;
+  min-inline-size: 0;
+  gap: .75rem;
+}
+
+.legal-cost-filter-fields label {
+  display: grid;
+  gap: .35rem;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.legal-cost-filter-fields :is(input, select) {
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.legal-cost-filter-actions,
+.legal-cost-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.legal-cost-actions form {
+  margin: 0;
+}
+
+.legal-cost-workspace :is(.legal-cost-actions, .legal-cost-filter-actions) .btn {
+  min-block-size: 2.75rem;
+  justify-content: center;
+}
+
+.legal-cost-results {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .5rem;
+  padding-inline: .25rem;
+}
+
+.legal-cost-results h2,
+.legal-cost-item h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.legal-cost-results span,
+.legal-cost-meta,
+.legal-cost-metrics dt {
+  color: var(--proma-muted, #566176);
+  font-size: .8125rem;
+}
+
+.legal-cost-list,
+.legal-cost-history ul {
+  display: grid;
+  gap: .75rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.legal-cost-item,
+.legal-cost-workspace .legal-cost-empty {
+  border: 1px solid var(--proma-border, #e4e8ef);
+  border-radius: .875rem;
+  background: var(--proma-surface, #fff);
+  padding: 1rem;
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.legal-cost-item article {
+  display: grid;
+  gap: .75rem;
+}
+
+.legal-cost-item-header,
+.legal-cost-item-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .625rem 1rem;
+  flex-wrap: wrap;
+}
+
+.legal-cost-identity,
+.legal-cost-review {
+  display: grid;
+  gap: .3rem;
+  min-inline-size: 0;
+}
+
+.legal-cost-review {
+  justify-items: end;
+}
+
+.legal-cost-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+}
+
+.legal-cost-meta a {
+  color: var(--proma-primary, #5929df);
+  font-weight: 700;
+  text-underline-offset: .18em;
+}
+
+.legal-cost-amount {
+  font-size: 1.125rem;
+  font-weight: 800;
+}
+
+.legal-cost-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .625rem;
+  margin: 0;
+}
+
+.legal-cost-metrics > div,
+.legal-cost-history li {
+  display: grid;
+  gap: .25rem;
+  align-content: start;
+  min-inline-size: 0;
+  border: 1px solid var(--proma-border, #e4e8ef);
+  border-radius: .625rem;
+  padding: .625rem .75rem;
+}
+
+.legal-cost-metrics dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.legal-cost-history summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.legal-cost-history ul {
+  margin-block-start: .625rem;
+}
+
+.legal-cost-history .btn {
+  justify-self: start;
+}
+
+.legal-cost-item-footer {
+  border-block-start: 1px solid var(--proma-border, #e4e8ef);
+  padding-block-start: .75rem;
+}
+
+.legal-cost-note {
+  margin: 0;
+  color: var(--proma-muted, #566176);
+  white-space: pre-wrap;
+}
+
+@container (max-width: 34rem) {
+  .legal-cost-review {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+  }
+
+  .legal-cost-item-footer {
+    align-items: flex-start;
+  }
+
+  .legal-cost-actions {
+    inline-size: 100%;
+  }
+}
