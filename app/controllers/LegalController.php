@@ -181,7 +181,7 @@ class LegalController extends Controller
     {
         $this->requireRole(['admin', 'lawyer']);
         $isAdmin = Auth::role() === 'admin';
-        $status = in_array($_GET['status'] ?? '', ['pending_approval', 'approved', 'reversed'], true) ? $_GET['status'] : 'pending_approval';
+        $status = in_array($_GET['status'] ?? '', ['pending_approval', 'approved', 'rejected', 'reversed'], true) ? $_GET['status'] : 'pending_approval';
         $companyPayment = $isAdmin && in_array($_GET['company_payment'] ?? '', ['unpaid', 'partial', 'paid'], true)
             ? (string) $_GET['company_payment']
             : 'all';
@@ -248,7 +248,7 @@ class LegalController extends Controller
             $companyRemaining = max(0, $companyCostAmount - max(0, $cost['company_paid_amount_toman']));
             $cost['company_payment_remaining_toman'] = $companyRemaining;
             $cost['company_payment_status'] = ($cost['approval_status'] ?? '') !== 'approved'
-                ? 'awaiting_approval'
+                ? (($cost['approval_status'] ?? '') === 'pending_approval' ? 'awaiting_approval' : 'not_payable')
                 : (!empty($cost['reimburse_lawyer_id'])
                     ? 'lawyer_reimbursement'
                     : ($companyCostAmount <= 0 ? 'not_payable' : ($companyRemaining <= 0 ? 'paid' : ($cost['company_paid_amount_toman'] > 0 ? 'partial' : 'unpaid'))));
@@ -286,11 +286,13 @@ class LegalController extends Controller
         $this->onlyPost();
         try {
             LegalCaseCostService::approve((int) $id, (int) Auth::id());
-            set_flash('success', 'هزینه حقوقی تأیید شد و در محاسبات قابل مطالبه وارد شد.');
+            set_flash('success', 'هزینه حقوقی تأیید شد.');
         } catch (Throwable $e) {
+            if (!$e instanceof InvalidArgumentException) ErrorHandler::log('legal_cost_approval', $e);
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'تأیید هزینه حقوقی انجام نشد.');
+            redirect('legal/costs');
         }
-        redirect('legal/costs');
+        redirect('legal/costs', ['status' => 'approved']);
     }
 
     public function reverseCost($id)
@@ -298,12 +300,14 @@ class LegalController extends Controller
         $this->requireRole('admin');
         $this->onlyPost();
         try {
-            LegalCaseCostService::reverse((int) $id, (string) ($_POST['reason'] ?? ''), (int) Auth::id());
-            set_flash('success', 'هزینه حقوقی با حفظ تاریخچه برگشت داده شد.');
+            $status = LegalCaseCostService::reverse((int) $id, (string) ($_POST['reason'] ?? ''), (int) Auth::id(), (string) ($_POST['expected_status'] ?? 'approved'));
+            set_flash('success', $status === 'rejected' ? 'هزینه حقوقی رد شد.' : 'هزینه حقوقی با حفظ تاریخچه برگشت داده شد.');
         } catch (Throwable $e) {
-            set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'برگشت هزینه حقوقی انجام نشد.');
+            if (!$e instanceof InvalidArgumentException) ErrorHandler::log('legal_cost_reversal', $e);
+            set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'رد یا برگشت هزینه حقوقی انجام نشد.');
+            redirect('legal/costs');
         }
-        redirect('legal/costs');
+        redirect('legal/costs', ['status' => $status]);
     }
 
     public function recordThirdPartyCostPayment($id)

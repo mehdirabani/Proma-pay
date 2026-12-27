@@ -151,12 +151,13 @@ final class LegalCaseCostService
         if (!self::tableAvailable()) return;
         $amount = normalize_money($payload['cost_amount'] ?? 0);
         $existing = Model::fetch('SELECT * FROM legal_case_costs WHERE source_legal_log_id = ?', [$logId]);
+        if (($existing['approval_status'] ?? '') === 'rejected') return;
         if ($amount <= 0) {
             if ($existing && in_array((string) ($existing['approval_status'] ?? ''), ['approved', 'reversed'], true)) {
                 throw new InvalidArgumentException('هزینه تأییدشده فقط با گردش برگشت قابل اصلاح است.');
             }
             if ($existing) self::assertNoOutstandingThirdPartyDisbursements((int) $existing['id']);
-            if ($existing) Model::execute("UPDATE legal_case_costs SET approval_status = 'reversed', reversed_at = NOW(), reversal_reason = ? WHERE id = ?", ['حذف مبلغ از اقدام حقوقی پیش از تأیید', (int) $existing['id']]);
+            if ($existing) Model::execute("UPDATE legal_case_costs SET approval_status = 'reversed', reversed_at = NOW(), reversal_reason = ? WHERE id = ? AND approval_status = 'pending_approval'", ['حذف مبلغ از اقدام حقوقی پیش از تأیید', (int) $existing['id']]);
             return;
         }
         $reimburseLawyerId = array_key_exists('reimburse_lawyer_id', $payload)
@@ -183,8 +184,8 @@ final class LegalCaseCostService
         }
         if ($existing) {
             Model::execute(
-                "UPDATE legal_case_costs SET legal_case_id = ?, category = ?, title = ?, amount_toman = ?, cost_date = ?, description = ?, reimburse_lawyer_id = ?, approval_status = 'pending_approval', reversed_at = NULL, reversal_reason = NULL WHERE id = ?",
-                [$values[0], $values[3], $values[4], $values[5], $values[6], $values[7], $values[9], (int) $existing['id']]
+                "UPDATE legal_case_costs SET legal_case_id = ?, category = ?, title = ?, amount_toman = ?, cost_date = ?, description = ?, reimburse_lawyer_id = ?, approval_status = 'pending_approval', reversed_at = NULL, reversal_reason = NULL WHERE id = ? AND approval_status = ?",
+                [$values[0], $values[3], $values[4], $values[5], $values[6], $values[7], $values[9], (int) $existing['id'], $existing['approval_status']]
             );
             return;
         }
@@ -199,11 +200,11 @@ final class LegalCaseCostService
     {
         if (!self::tableAvailable()) return;
         $existing = Model::fetch('SELECT * FROM legal_case_costs WHERE source_legal_log_id = ?', [$logId]);
-        if (!$existing || ($existing['approval_status'] ?? '') !== 'approved') return;
+        if (!$existing || !in_array($existing['approval_status'] ?? '', ['approved', 'rejected'], true)) return;
         $amount = normalize_money($payload['cost_amount'] ?? 0);
         $date = (string) ($payload['action_date'] ?? '');
         if ($amount <= 0 || normalize_money($existing['amount_toman'] ?? 0) !== $amount || (string) ($existing['cost_date'] ?? '') !== $date) {
-            throw new InvalidArgumentException('هزینه تأییدشده فقط با ثبت برگشت و هزینه جدید قابل اصلاح است.');
+            throw new InvalidArgumentException('مبلغ یا تاریخ هزینهٔ بررسی‌شده قابل ویرایش نیست. در صورت نیاز هزینهٔ جدید ثبت کنید.');
         }
     }
 
@@ -347,9 +348,18 @@ final class LegalCaseCostService
         }
     }
 
+    public static function canSelfApprove(int $actorId, bool $lock = false): bool
+    {
+        $admins = Model::fetchAll(
+            "SELECT id FROM users WHERE role = 'admin' AND status = 'active' AND archived_at IS NULL ORDER BY id LIMIT 2"
+            . ($lock ? ' FOR UPDATE' : '')
+        );
+        return count($admins) === 1 && (int) $admins[0]['id'] === $actorId;
+    }
+
     public static function approve(int $costId, int $actorId): void
     {
-        if (Auth::role() !== 'admin' || (int) Auth::id() !== $actorId) {
+        if ($actorId <= 0 || Auth::role() !== 'admin' || (int) Auth::id() !== $actorId) {
             throw new InvalidArgumentException('فقط مدیر واردشده می‌تواند هزینه حقوقی را تأیید کند.');
         }
         if (!self::tableAvailable()) throw new RuntimeException('ساختار هزینه حقوقی هنوز بروزرسانی نشده است.');
@@ -357,33 +367,60 @@ final class LegalCaseCostService
         try {
             $cost = Model::fetch('SELECT * FROM legal_case_costs WHERE id = ? FOR UPDATE', [$costId]);
             if (!$cost || ($cost['approval_status'] ?? '') !== 'pending_approval') throw new InvalidArgumentException('این هزینه در وضعیت قابل تأیید نیست.');
-            if ((int) ($cost['created_by'] ?? 0) > 0 && (int) $cost['created_by'] === $actorId) {
+            $selfApproval = $actorId > 0 && (int) ($cost['created_by'] ?? 0) === $actorId;
+            if ($selfApproval && !self::canSelfApprove($actorId, true)) {
                 throw new InvalidArgumentException('ثبت‌کننده نمی‌تواند هزینه حقوقی خودش را تأیید کند؛ تأیید را به مدیر دیگری بسپارید.');
             }
             Model::execute("UPDATE legal_case_costs SET approval_status = 'approved', approved_by = ?, approved_at = NOW() WHERE id = ?", [$actorId, $costId]);
             FinancialLedgerService::approveLegalCost($cost, $actorId);
+            if ($selfApproval) {
+                AuditLog::record('legal_cost', 'legal_cost_approved', 'legal_case_cost', $costId, [
+                    'actor_user_id' => $actorId,
+                    'contract_id' => (int) $cost['contract_id'],
+                    'old_values' => ['approval_status' => 'pending_approval'],
+                    'new_values' => ['approval_status' => 'approved', 'single_admin_self_approval' => true],
+                ]);
+            }
             Model::commit();
-            self::audit('legal_cost_approved', $cost, ['approval_status' => 'approved'], $actorId);
+            if (!$selfApproval) self::audit('legal_cost_approved', $cost, ['approval_status' => 'approved'], $actorId);
         } catch (Throwable $e) {
             Model::rollBack();
             throw $e;
         }
     }
 
-    public static function reverse(int $costId, string $reason, int $actorId): void
+    public static function reverse(int $costId, string $reason, int $actorId, ?string $expectedStatus = null): string
     {
+        if ($actorId <= 0 || Auth::role() !== 'admin' || (int) Auth::id() !== $actorId) {
+            throw new InvalidArgumentException('فقط مدیر واردشده می‌تواند هزینه حقوقی را رد یا برگشت دهد.');
+        }
         if (!self::tableAvailable()) throw new RuntimeException('ساختار هزینه حقوقی هنوز بروزرسانی نشده است.');
         $reason = trim($reason);
-        if (mb_strlen($reason, 'UTF-8') < 3) throw new InvalidArgumentException('علت برگشت هزینه را کامل وارد کنید.');
+        if (mb_strlen($reason, 'UTF-8') < 3 || mb_strlen($reason, 'UTF-8') > 1000) {
+            throw new InvalidArgumentException('علت رد یا برگشت هزینه باید بین ۳ تا ۱۰۰۰ نویسه باشد.');
+        }
         Model::begin();
         try {
             $cost = Model::fetch('SELECT * FROM legal_case_costs WHERE id = ? FOR UPDATE', [$costId]);
-            if (!$cost || ($cost['approval_status'] ?? '') === 'reversed') throw new InvalidArgumentException('هزینه برای برگشت معتبر نیست.');
+            if (!$cost || !in_array($cost['approval_status'] ?? '', ['pending_approval', 'approved'], true)) {
+                throw new InvalidArgumentException('این هزینه در وضعیت قابل رد یا برگشت نیست.');
+            }
+            if ($expectedStatus !== null && $cost['approval_status'] !== $expectedStatus) {
+                throw new InvalidArgumentException('وضعیت هزینه تغییر کرده است. وضعیت فعلی را دوباره بررسی کنید.');
+            }
             self::assertNoOutstandingThirdPartyDisbursements($costId);
-            FinancialLedgerService::reverseLegalCost($cost, $actorId, $reason);
-            Model::execute("UPDATE legal_case_costs SET approval_status = 'reversed', reversed_at = NOW(), reversal_reason = ? WHERE id = ?", [$reason, $costId]);
+            $rejected = $cost['approval_status'] === 'pending_approval';
+            $status = $rejected ? 'rejected' : 'reversed';
+            if (!$rejected) {
+                FinancialLedgerService::reverseLegalCost($cost, $actorId, $reason);
+            }
+            Model::execute(
+                "UPDATE legal_case_costs SET approval_status = ?, reversed_at = CASE WHEN ? = 'reversed' THEN NOW() ELSE NULL END, reversal_reason = ? WHERE id = ?",
+                [$status, $status, $reason, $costId]
+            );
             Model::commit();
-            self::audit('legal_cost_reversed', $cost, ['approval_status' => 'reversed', 'reason' => $reason], $actorId);
+            self::audit('legal_cost_' . $status, $cost, ['approval_status' => $status, 'reason' => $reason], $actorId);
+            return $status;
         } catch (Throwable $e) {
             Model::rollBack();
             throw $e;

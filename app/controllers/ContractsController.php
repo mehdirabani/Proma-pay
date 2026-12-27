@@ -557,11 +557,12 @@ class ContractsController extends Controller
             $cost = Model::fetch('SELECT id FROM legal_case_costs WHERE id = ? AND contract_id = ?', [(int) $costId, (int) $contractId]);
             if (!$cost) throw new InvalidArgumentException('هزینه حقوقی متعلق به این قرارداد نیست.');
             LegalCaseCostService::approve((int) $costId, (int) Auth::id());
-            set_flash('success', 'هزینه حقوقی تأیید شد و در مبلغ قابل مطالبه قرارداد وارد شد.');
+            set_flash('success', 'هزینه حقوقی تأیید شد.');
         } catch (Throwable $e) {
+            if (!$e instanceof InvalidArgumentException) ErrorHandler::log('contract_legal_cost_approval', $e);
             set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'تأیید هزینه حقوقی انجام نشد.');
         }
-        redirect('contracts/show/' . (int) $contractId . '#legal');
+        redirect('contracts/show/' . (int) $contractId . '#contract-legal');
     }
 
     public function reverseLegalCost($contractId, $costId)
@@ -573,12 +574,13 @@ class ContractsController extends Controller
         try {
             $cost = Model::fetch('SELECT id FROM legal_case_costs WHERE id = ? AND contract_id = ?', [(int) $costId, (int) $contractId]);
             if (!$cost) throw new InvalidArgumentException('هزینه حقوقی متعلق به این قرارداد نیست.');
-            LegalCaseCostService::reverse((int) $costId, (string) ($_POST['reason'] ?? ''), (int) Auth::id());
-            set_flash('success', 'برگشت هزینه حقوقی با حفظ تاریخچه ثبت شد.');
+            $status = LegalCaseCostService::reverse((int) $costId, (string) ($_POST['reason'] ?? ''), (int) Auth::id(), (string) ($_POST['expected_status'] ?? 'approved'));
+            set_flash('success', $status === 'rejected' ? 'هزینه حقوقی رد شد.' : 'برگشت هزینه حقوقی با حفظ تاریخچه ثبت شد.');
         } catch (Throwable $e) {
-            set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'برگشت هزینه حقوقی انجام نشد.');
+            if (!$e instanceof InvalidArgumentException) ErrorHandler::log('contract_legal_cost_reversal', $e);
+            set_flash('error', $e instanceof InvalidArgumentException ? $e->getMessage() : 'رد یا برگشت هزینه حقوقی انجام نشد.');
         }
-        redirect('contracts/show/' . (int) $contractId . '#legal');
+        redirect('contracts/show/' . (int) $contractId . '#contract-legal');
     }
 
     public function storeLegalLog($contractId)

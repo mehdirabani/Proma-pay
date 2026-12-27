@@ -462,7 +462,45 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
           </div>
           <div class="table-wrap"><table><thead><tr><th scope="col">عنوان</th><th scope="col">تاریخ</th><th scope="col">مبلغ</th><th scope="col">وضعیت</th><th scope="col">قابل مطالبه</th><?php if (Auth::role() === 'admin'): ?><th scope="col">عملیات</th><?php endif; ?></tr></thead><tbody>
           <?php foreach ($legalCosts as $legalCost): ?>
-            <tr><td><?= e($legalCost['title']) ?><small class="d-block"><?= e($legalCost['category']) ?></small></td><td><?= e(jdate($legalCost['cost_date'])) ?></td><td><?= money_toman($legalCost['amount_toman']) ?></td><td><span class="badge <?= ($legalCost['approval_status'] ?? '') === 'approved' ? 'success' : (($legalCost['approval_status'] ?? '') === 'reversed' ? 'danger' : 'warning') ?>"><?= e(($legalCost['approval_status'] ?? '') === 'approved' ? 'تأییدشده' : (($legalCost['approval_status'] ?? '') === 'reversed' ? 'برگشت‌خورده' : 'در انتظار تأیید')) ?></span></td><td><?= !empty($legalCost['chargeable_to_customer']) ? 'بله' : 'خیر' ?></td><?php if (Auth::role() === 'admin'): ?><td class="actions"><?php if (($legalCost['approval_status'] ?? '') === 'pending_approval'): ?><form method="post" action="<?= e(url('contracts/approveLegalCost/' . (int) $contract['id'] . '/' . (int) $legalCost['id'])) ?>"><?= csrf_field() ?><button class="btn success small" type="submit">تأیید</button></form><?php endif; ?><?php if (($legalCost['approval_status'] ?? '') !== 'reversed'): ?><button class="btn danger small" type="button" data-open-modal="reverse-legal-cost-<?= (int) $legalCost['id'] ?>">برگشت</button><?php endif; ?></td><?php endif; ?></tr>
+            <?php
+            $costStatus = $legalCost['approval_status'] ?? '';
+            [$costLabel, $costClass] = match ($costStatus) {
+                'pending_approval' => ['در انتظار تأیید', 'warning'],
+                'approved' => ['تأییدشده', 'success'],
+                'rejected' => ['ردشده', 'danger'],
+                'reversed' => ['برگشت‌خورده', 'danger'],
+                default => ['نامشخص', 'muted'],
+            };
+            ?>
+            <tr>
+              <td><?= e($legalCost['title']) ?><small class="d-block"><?= e($legalCost['category']) ?></small></td>
+              <td><?= e(jdate($legalCost['cost_date'])) ?></td>
+              <td><?= money_toman($legalCost['amount_toman']) ?></td>
+              <td>
+                <span class="badge <?= e($costClass) ?>"><?= e($costLabel) ?></span>
+                <?php if (in_array($costStatus, ['rejected', 'reversed'], true) && !empty($legalCost['reversal_reason'])): ?>
+                  <small class="d-block"><?= e($legalCost['reversal_reason']) ?></small>
+                <?php endif; ?>
+              </td>
+              <td><?= !empty($legalCost['chargeable_to_customer']) ? 'بله' : 'خیر' ?></td>
+              <?php if (Auth::role() === 'admin'): ?>
+                <td class="actions">
+                  <?php if ($costStatus === 'pending_approval'): ?>
+                    <?php if ((int) ($legalCost['created_by'] ?? 0) !== (int) Auth::id() || ($canSelfApproveLegalCost ??= LegalCaseCostService::canSelfApprove((int) Auth::id()))): ?>
+                      <form method="post" action="<?= e(url('contracts/approveLegalCost/' . (int) $contract['id'] . '/' . (int) $legalCost['id'])) ?>">
+                        <?= csrf_field() ?>
+                        <button class="btn success small" type="submit">تأیید</button>
+                      </form>
+                    <?php else: ?>
+                      <small class="muted">تأیید توسط مدیر دیگری انجام می‌شود.</small>
+                    <?php endif; ?>
+                  <?php endif; ?>
+                  <?php if (in_array($costStatus, ['pending_approval', 'approved'], true)): ?>
+                    <button class="btn danger small" type="button" data-open-modal="reverse-legal-cost-<?= (int) $legalCost['id'] ?>"><?= $costStatus === 'pending_approval' ? 'رد' : 'برگشت' ?></button>
+                  <?php endif; ?>
+                </td>
+              <?php endif; ?>
+            </tr>
           <?php endforeach; ?>
           <?php if (!$legalCosts): ?><tr><td colspan="<?= Auth::role() === 'admin' ? 6 : 5 ?>" class="empty">هزینه ثبت‌شده‌ای وجود ندارد.</td></tr><?php endif; ?>
           </tbody></table></div>
@@ -572,8 +610,22 @@ $settlementPreview['full_settlement_total'] = normalize_money($settlementPreview
 
 <?php if ($canViewLegalDetails && Auth::role() === 'admin'): ?>
   <?php foreach ($legalCosts as $legalCost): ?>
-    <?php if (($legalCost['approval_status'] ?? '') !== 'reversed'): ?>
-      <div class="modal" id="reverse-legal-cost-<?= (int) $legalCost['id'] ?>"><div class="modal-content"><div class="modal-header"><h3>برگشت هزینه حقوقی</h3><button class="icon-btn" type="button" data-close-modal>×</button></div><form method="post" action="<?= e(url('contracts/reverseLegalCost/' . (int) $contract['id'] . '/' . (int) $legalCost['id'])) ?>"><div class="modal-body form-grid"><?= csrf_field() ?><div class="notice warning full"><?= e($legalCost['title']) ?> به مبلغ <?= money_toman($legalCost['amount_toman']) ?> از محاسبات آتی خارج می‌شود؛ سابقه آن حذف نمی‌شود.</div><label class="full required-field">علت برگشت<textarea name="reason" rows="3" required minlength="3"></textarea></label></div><div class="modal-footer"><button class="btn danger" type="submit">ثبت برگشت</button><button class="btn secondary" type="button" data-close-modal>انصراف</button></div></form></div></div>
+    <?php if (in_array($legalCost['approval_status'] ?? '', ['pending_approval', 'approved'], true)): ?>
+      <?php $costAction = $legalCost['approval_status'] === 'pending_approval' ? 'رد' : 'برگشت'; ?>
+      <div class="modal" id="reverse-legal-cost-<?= (int) $legalCost['id'] ?>">
+        <div class="modal-content">
+          <div class="modal-header"><h3><?= e($costAction) ?> هزینه حقوقی</h3><button class="icon-btn" type="button" data-close-modal aria-label="بستن">×</button></div>
+          <form method="post" action="<?= e(url('contracts/reverseLegalCost/' . (int) $contract['id'] . '/' . (int) $legalCost['id'])) ?>">
+            <div class="modal-body form-grid">
+              <?= csrf_field() ?>
+              <input type="hidden" name="expected_status" value="<?= e($legalCost['approval_status']) ?>">
+              <p class="full"><?= e($legalCost['title']) ?> · <?= money_toman($legalCost['amount_toman']) ?></p>
+              <label class="full required-field">علت <?= e($costAction) ?><textarea name="reason" rows="3" required minlength="3" maxlength="1000"></textarea></label>
+            </div>
+            <div class="modal-footer"><button class="btn danger" type="submit">ثبت <?= e($costAction) ?></button><button class="btn secondary" type="button" data-close-modal>انصراف</button></div>
+          </form>
+        </div>
+      </div>
     <?php endif; ?>
   <?php endforeach; ?>
 <?php endif; ?>

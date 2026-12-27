@@ -18,11 +18,13 @@ $costsPageUrl = static function ($page) use ($status, $companyPayment, $search, 
 $statusLabels = [
     'pending_approval' => 'در انتظار تأیید',
     'approved' => 'تأییدشده',
+    'rejected' => 'ردشده',
     'reversed' => 'برگشت‌خورده',
 ];
 $statusClass = [
     'pending_approval' => 'warning',
     'approved' => 'success',
+    'rejected' => 'danger',
     'reversed' => 'danger',
 ];
 $companyStatusLabels = [
@@ -41,7 +43,7 @@ $companyStatusLabels = [
       <div>
         <h2><?= $canManageCosts ? 'تأیید هزینه‌های حقوقی و پرداخت به مرجع' : 'هزینه‌های حقوقی پرونده‌های من' ?></h2>
         <p><?= $canManageCosts ? 'هزینه را ابتدا تأیید کنید؛ سپس پرداخت انجام‌شده به مرجع را با تاریخ و شناسه پیگیری ثبت کنید. ثبت پرداخت مرجع، بدهی یا دریافتی مشتری را تغییر نمی‌دهد.' : 'هزینه‌های ثبت‌شده تا زمان تأیید مدیریت وارد مبلغ قابل مطالبه مشتری نمی‌شوند.' ?></p>
-        <?php if ($canManageCosts): ?><small class="proma-form-help">ثبت‌کنندهٔ هزینه نمی‌تواند همان هزینه را تأیید کند؛ تأیید باید توسط مدیر دیگری انجام شود.</small><?php endif; ?>
+        <?php if ($canManageCosts): ?><small class="proma-form-help">در سامانهٔ تک‌مدیره، تأیید هزینه توسط ثبت‌کننده در تاریخچه ثبت می‌شود. در سامانه با چند مدیر فعال، مدیر دیگری باید هزینه را تأیید کند.</small><?php endif; ?>
       </div>
       <span class="badge <?= e($statusClass[$status] ?? 'info') ?>"><?= e($statusLabels[$status] ?? $status) ?></span>
     </div>
@@ -150,6 +152,7 @@ $companyStatusLabels = [
             <td>
               <span class="badge <?= e($statusClass[$cost['approval_status'] ?? ''] ?? 'muted') ?>"><?= e($statusLabels[$cost['approval_status'] ?? ''] ?? ($cost['approval_status'] ?? '-')) ?></span>
               <?php if (!empty($cost['approved_by_name'])): ?><small>توسط <?= e($cost['approved_by_name']) ?></small><?php endif; ?>
+              <?php if (in_array($cost['approval_status'] ?? '', ['rejected', 'reversed'], true) && !empty($cost['reversal_reason'])): ?><small><?= e($cost['reversal_reason']) ?></small><?php endif; ?>
             </td>
             <?php if ($canManageCosts && $thirdPartyLedgerReady): ?>
               <?php [$companyStatusLabel, $companyStatusClass] = $companyStatusLabels[$cost['company_payment_status'] ?? ''] ?? ['نامشخص', 'muted']; ?>
@@ -157,7 +160,7 @@ $companyStatusLabels = [
             <?php endif; ?>
             <td>
               <div class="proma-table-actions">
-                <a class="btn small secondary" href="<?= e(url('contracts/show/' . (int) ($cost['contract_id'] ?? 0) . '#legal')) ?>">قرارداد</a>
+                <a class="btn small secondary" href="<?= e(url('contracts/show/' . (int) ($cost['contract_id'] ?? 0) . '#contract-legal')) ?>">قرارداد</a>
                 <?php if ($canManageCosts && !empty($cost['can_pay_to_authority'])): ?>
                   <button class="btn small secondary" type="button" data-open-modal="legal-cost-third-party-<?= $costId ?>">ثبت پرداخت به مرجع</button>
                 <?php endif; ?>
@@ -168,7 +171,7 @@ $companyStatusLabels = [
                   </form>
                 <?php endif; ?>
                   <?php if ($canManageCosts && ($cost['approval_status'] ?? '') === 'pending_approval'): ?>
-                    <?php if ((int) ($cost['created_by'] ?? 0) !== (int) Auth::id()): ?>
+                    <?php if ((int) ($cost['created_by'] ?? 0) !== (int) Auth::id() || ($canSelfApproveLegalCost ??= LegalCaseCostService::canSelfApprove((int) Auth::id()))): ?>
                       <form method="post" action="<?= e(url('legal/approveCost/' . $costId)) ?>">
                         <?= csrf_field() ?>
                         <button class="btn small success" type="submit">تأیید</button>
@@ -177,8 +180,8 @@ $companyStatusLabels = [
                       <small class="muted">تأیید باید توسط مدیر دیگری انجام شود.</small>
                     <?php endif; ?>
                 <?php endif; ?>
-                <?php if ($canManageCosts && ($cost['approval_status'] ?? '') !== 'reversed'): ?>
-                  <button class="btn small danger" type="button" data-open-modal="legal-cost-reverse-<?= $costId ?>">برگشت</button>
+                <?php if ($canManageCosts && in_array($cost['approval_status'] ?? '', ['pending_approval', 'approved'], true)): ?>
+                  <button class="btn small danger" type="button" data-open-modal="legal-cost-reverse-<?= $costId ?>"><?= $cost['approval_status'] === 'pending_approval' ? 'رد' : 'برگشت' ?></button>
                 <?php endif; ?>
               </div>
             </td>
@@ -194,23 +197,25 @@ $companyStatusLabels = [
 
 <?php if ($canManageCosts): foreach ($costs as $cost): ?>
   <?php $costId = (int) $cost['id']; ?>
-  <?php if (($cost['approval_status'] ?? '') !== 'reversed'): ?>
+  <?php if (in_array($cost['approval_status'] ?? '', ['pending_approval', 'approved'], true)): ?>
+  <?php $costAction = $cost['approval_status'] === 'pending_approval' ? 'رد' : 'برگشت'; ?>
   <div class="modal" id="legal-cost-reverse-<?= $costId ?>">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>برگشت هزینه حقوقی</h3>
+        <h3><?= e($costAction) ?> هزینه حقوقی</h3>
         <button class="icon-btn" type="button" data-close-modal aria-label="بستن"><?= proma_icon('close') ?></button>
       </div>
       <form method="post" action="<?= e(url('legal/reverseCost/' . $costId)) ?>">
         <?= csrf_field() ?>
+        <input type="hidden" name="expected_status" value="<?= e($cost['approval_status']) ?>">
         <div class="modal-body form-grid">
-          <div class="notice warning">این عملیات هزینه را حذف فیزیکی نمی‌کند؛ فقط آن را از محاسبات قابل مطالبه خارج و سابقه ممیزی ثبت می‌کند.</div>
-          <label>علت برگشت
-            <textarea name="reason" rows="4" required minlength="3"></textarea>
+          <p><?= e($cost['title']) ?> · <?= money_toman($cost['amount_toman']) ?></p>
+          <label>علت <?= e($costAction) ?>
+            <textarea name="reason" rows="4" required minlength="3" maxlength="1000"></textarea>
           </label>
         </div>
         <div class="modal-footer">
-          <button class="btn danger" type="submit">ثبت برگشت</button>
+          <button class="btn danger" type="submit">ثبت <?= e($costAction) ?></button>
           <button class="btn secondary" type="button" data-close-modal>انصراف</button>
         </div>
       </form>
