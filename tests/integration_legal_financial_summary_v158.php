@@ -34,6 +34,14 @@ $before = ContractFinancialSummaryService::summarize($contractId);
 $assert(normalize_money($before['legal_costs_total'] ?? 0) === 0, 'Pending legal cost incorrectly entered current payable.');
 $beforePayable = normalize_money($before['final_collectable_amount'] ?? 0);
 $cost = Model::fetch('SELECT * FROM legal_case_costs WHERE source_legal_log_id = ?', [$logId]);
+$_SESSION['user_id'] = $adminId;
+$_SESSION['role'] = 'admin';
+try {
+    LegalCaseCostService::approve((int) $cost['id'], $adminId);
+    throw new RuntimeException('Creator self-approval succeeded despite a second active admin.');
+} catch (InvalidArgumentException $expected) {
+    $assert(!LegalCaseCostService::canSelfApprove($adminId), 'The UI exposes self-approval with multiple active admins.');
+}
 $_SESSION['user_id'] = $approverId;
 $_SESSION['role'] = 'admin';
 LegalCaseCostService::approve((int) $cost['id'], $approverId);
@@ -45,4 +53,19 @@ $assert(normalize_money($after['legal_costs_total'] ?? 0) === 75000, 'Canonical 
 $assert(normalize_money($after['final_collectable_amount'] ?? 0) === $beforePayable + 75000, 'Current payable does not reconcile with the approved legal cost.');
 $ledger = Model::fetch("SELECT COUNT(*) AS total FROM financial_ledger_events WHERE contract_id = ? AND source_type = 'legal_cost'", [$contractId]);
 $assert((int) ($ledger['total'] ?? 0) === 1, 'Approved referred legal cost was not posted to the financial ledger.');
+try {
+    LegalCaseCostService::reverse((int) $cost['id'], 'Stale rejection', $approverId, 'pending_approval');
+    throw new RuntimeException('Stale rejection reversed an approved charge.');
+} catch (InvalidArgumentException $expected) {
+    $assert(Model::fetch('SELECT approval_status FROM legal_case_costs WHERE id = ?', [(int) $cost['id']])['approval_status'] === 'approved', 'Stale rejection changed the approved cost.');
+}
+$rejectedLogId = $logId + 1000000;
+$payload = ['contract_id' => $contractId, 'legal_case_id' => $legalCaseId, 'cost_amount' => 13000, 'action_date' => '2026-03-01'];
+LegalCaseCostService::syncFromLegalLog($rejectedLogId, $payload, 'Rejected fixture', $adminId);
+$rejectedCostId = (int) Model::lastInsertId();
+$assert(LegalCaseCostService::reverse($rejectedCostId, 'Rejected fixture reason', $approverId, 'pending_approval') === 'rejected', 'Pending cost was not rejected.');
+LegalCaseCostService::syncFromLegalLog($rejectedLogId, $payload, 'Edited log', $adminId);
+$rejected = Model::fetch('SELECT approval_status, reversal_reason, reversed_at FROM legal_case_costs WHERE id = ?', [$rejectedCostId]);
+$assert($rejected['approval_status'] === 'rejected' && $rejected['reversal_reason'] === 'Rejected fixture reason' && $rejected['reversed_at'] === null, 'Rejected cost lost its decision or was recorded as a reversal.');
+$assert(!Model::fetch("SELECT id FROM financial_ledger_events WHERE source_type = 'legal_cost' AND source_id = ?", [$rejectedCostId]), 'Rejected cost posted a ledger event.');
 echo "INTEGRATION_LEGAL_FINANCIAL_SUMMARY_V158_OK\n";
