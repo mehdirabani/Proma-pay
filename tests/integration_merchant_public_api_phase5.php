@@ -317,6 +317,15 @@ Model::execute('UPDATE merchant_policy_versions SET policy_json = ? WHERE id = ?
 $contractPayload = ['order_uuid'=>$orderUuid,'external_customer_reference'=>'customer-' . $suffix . '-opaque'];
 $contractKey = 'phase5-contract-' . $suffix . '-01';
 $contractResponse = $send('POST','/contracts',$contractPayload,$contractKey);
+$contractRequestUuid = $contractResponse['body']['data']['contract_request_uuid'] ?? '';
+$queueRow = Model::fetch('SELECT id FROM merchant_api_order_requests WHERE order_uuid = ?', [$orderUuid]);
+$queueId = (int) ($queueRow['id'] ?? 0);
+$queued = MerchantApiGatewayRepository::pendingOriginationRequests($queueId + 1);
+$assert($contractRequestUuid !== '' && ($queued[0]['contract_request_uuid'] ?? '') === $contractRequestUuid,
+    'The existing merchant request did not appear in the origination queue.');
+$olderRequests = MerchantApiGatewayRepository::pendingOriginationRequests($queueId);
+$assert(!in_array($contractRequestUuid, array_column($olderRequests, 'contract_request_uuid'), true),
+    'The origination queue repeated a request when paging.');
 $assert($contractResponse['status'] === 202
     && $contractResponse['body']['data']['status'] === 'pending_review',
     'Contract request did not remain pending review.');

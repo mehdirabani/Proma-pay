@@ -87,6 +87,7 @@ if (Auth::role() === 'admin') {
         ['financial-reconciliation', 'مرکز تطبیق مالی', 'stroke-board', 'fill-board'],
         ['risk', 'ریسک اعتباری مشتری', 'stroke-user', 'fill-user'],
         ['risk/portfolio', 'تحلیل ریسک پرتفوی', 'stroke-board', 'fill-board'],
+        ['origination', 'درخواست‌های اعتبار', 'stroke-board', 'fill-board'],
         ['legal', 'حقوقی و شکایت‌ها', 'stroke-file', 'fill-file', [
             ['legal', 'پرونده‌های حقوقی'],
             ['legal/referred', 'پرونده‌های ارجاع‌شده'],

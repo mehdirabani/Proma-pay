@@ -85,6 +85,7 @@ return [
     'ProfileReviewsController' => ['index'],
     'ReviewController' => ['index'],
     'RiskController' => ['portfolio', 'portfolioDetail', 'portfolioExport', 'index', 'summary', 'profile'],
+    'OriginationController' => ['index'],
     'ServiceRequestsController' => ['index', 'mine', 'queue', 'create', 'store', 'show', 'update'],
     'SettingsController' => [
         'index', 'update', 'contracts', 'saveContractDraft', 'saveContractHeader', 'saveContractNumbering',
